@@ -1103,3 +1103,51 @@ tr.on .rad,.bcard[aria-pressed="true"] .rad{border-color:#1E56D0;background:#1E5
   .bh-brand,.bnav{width:184px}
   .skin-b .bbody>main{padding:12px 14px 24px}
 }
+
+/* ---------- 기간 설정 달력 팝업 ---------- */
+.pk .panel{width:min(720px,calc(100vw - 24px));max-width:none;padding:14px 16px 16px;border-radius:4px;background:#FFFFFF;color:#333333;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif}
+.pk .pkhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;background:#F5F5F5;border:1px solid #E2E2E2;border-radius:0;padding:16px 26px;margin:0 0 14px}
+.pk .pky{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:700;color:#444444}
+.pkst{display:inline-flex;align-items:stretch;height:30px;border:1px solid #C4C4C4;border-radius:3px;background:#FFFFFF;overflow:hidden}
+.pkst button{width:24px;border:0;background:#FFFFFF;color:#777777;font-size:18px;line-height:1;padding:0;cursor:pointer}
+.pkst b{display:flex;align-items:center;justify-content:center;min-width:64px;border-left:1px solid #DADADA;border-right:1px solid #DADADA;font-size:14.5px;font-weight:700;color:#333333}
+.pk .pkr{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#333333}
+.pk .pkr input,.pk .pkr input[type=text]{width:9.4em;min-height:0;height:30px;padding:0 2px;border:1px solid transparent;border-radius:3px;background:transparent;font:inherit;font-weight:700;color:#333333;text-align:center;box-shadow:none}
+.pk .pkr input:hover{border-color:#D0D0D0;background:#FFFFFF}
+.pk .pkr input:focus{border-color:#3A8EDB;background:#FFFFFF;outline:none;box-shadow:none}
+.pk .pkq{display:grid;gap:6px;margin:0 0 6px}
+.pk .pkq0,.pk .pkq1{grid-template-columns:repeat(7,minmax(0,1fr))}
+.pk .pkq2{grid-template-columns:repeat(12,minmax(0,1fr))}
+.pk .pkq button{min-height:0;height:46px;border:1px solid #CFCFCF;border-radius:0;background:#FFFFFF;color:#333333;font-size:14px;font-weight:400;padding:0 2px;white-space:nowrap;cursor:pointer}
+.pk .pkq button:hover{background:#F7F7F7}
+.pk .pkq button[aria-pressed="true"]{border-color:#3A8EDB;color:#1E6FC0;background:#F2F8FE;font-weight:700}
+.pk .pktabs{display:none!important}
+.pk .pkcals{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);gap:0;align-items:center;margin-top:14px}
+.pk .pktil{display:block;text-align:center;color:#666666;font-size:14px}
+.pk .pkcal,.pk .pkcal.on{display:block;border:1px solid #BDBDBD;border-radius:4px;padding:6px 6px 8px;background:#FFFFFF}
+.pk .calh{display:flex;align-items:center;gap:4px;padding:5px 8px;margin:0 0 8px;border:1px solid #C2C2C2;border-radius:4px;background:linear-gradient(#EFEFEF,#D3D3D3)}
+.pk .calh button{width:18px;height:18px;flex:none;border:0;border-radius:50%;background:#2B2B2B;color:#FFFFFF;font-size:8px;line-height:18px;padding:0;text-align:center;cursor:pointer}
+.pk .calh select{flex:1;min-width:0;min-height:0;height:30px;padding:0 6px;border:1px solid #C9C9C9;border-radius:2px;background:#FFFFFF;font-size:15px;color:#555555}
+.pk .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 3px}
+.pk .calg .cw{text-align:center;font-size:14.5px;color:#333333;font-weight:600;padding:2px 0 6px}
+.pk .calg button{min-height:0;height:28px;border:1px solid #D3D3D3;border-radius:2px;background:linear-gradient(#F6F6F6,#E2E2E2);color:#555555;font-size:14.5px;text-align:right;padding:0 6px;box-shadow:none;cursor:pointer}
+.pk .calg button:hover{border-color:#999999}
+.pk .calg button.in{background:linear-gradient(#F6F6F6,#E2E2E2);color:#555555}
+.pk .calg button.t{background:#FFFBEA;border-color:#EAD9A0;box-shadow:none;color:#555555}
+.pk .calg button.s,.pk .calg button.e{background:#FFFFFF;border-color:#555555;color:#222222;font-weight:700}
+.pk .err{text-align:center;margin-top:8px}
+.pk .pkfoot{display:flex;justify-content:center;gap:6px;margin-top:16px;padding-top:16px;border-top:1px solid #DDDDDD}
+.pk .pkok,.pk .pkno{min-width:64px;height:36px;padding:0 14px;border-radius:3px;font-size:14.5px;font-weight:700;font-family:inherit;cursor:pointer}
+.pk .pkok{border:1px solid #2F7FCC;background:linear-gradient(#4BA0E8,#2F86D6);color:#FFFFFF}
+.pk .pkno{border:1px solid #BDBDBD;background:#FFFFFF;color:#444444}
+@media (max-width:700px){
+  .pk .panel{padding:10px}
+  .pk .pkhead{padding:12px;gap:8px 14px}
+  .pk .pkq{gap:4px}
+  .pk .pkq button{height:40px;font-size:12.5px}
+  .pk .pkq2{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .pk .pkcals{grid-template-columns:minmax(0,1fr)}
+  .pk .pktil{padding:4px 0}
+  .pk .calg button{height:34px}
+}
+.skin-b .bi.bad{border-color:#CF2E2E;outline:1px solid #CF2E2E}

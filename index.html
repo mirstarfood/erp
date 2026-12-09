@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=a2">
+<link rel="stylesheet" href="css/erp.css?v=a3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/backend.js"></script>
 </head>
@@ -706,13 +706,13 @@ function dShort(iso){return /^\d{4}-\d\d-\d\d$/.test(iso||'')?iso.slice(2).repla
 function dLong(iso,noWd){if(!iso)return '';const [y,m,d]=iso.split('-').map(Number);return y+'년 '+m+'월 '+d+'일'+(noWd?'':' ('+WD[new Date(y,m-1,d).getDay()]+')')}
 function dateField(label,path,o){
   o=o||{};const v=o.name?(o.value||''):getPath(path);
-  return '<label class="f'+(o.full?' full':'')+'">'+label+'<input type="text" class="dt" inputmode="decimal" autocomplete="off" '+(o.name?'name="'+o.name+'"':'data-date="'+path+'"')+(o.exp?' data-exp="1"':'')+' value="'+esc(dShort(v))+'" placeholder="예: 11/20"><div class="dthint"></div></label>';
+  return '<label class="f'+(o.full?' full':'')+'">'+label+'<input type="text" class="dt" inputmode="decimal" autocomplete="off" '+(o.name?'name="'+o.name+'"':'data-date="'+path+'"')+(o.exp?' data-exp="1"':'')+' value="'+esc(dShort(v))+'" placeholder="예: 11/20, 1120"><div class="dthint"></div></label>';
 }
 function dtHint(inp){
   if(!inp)return;const h=inp.parentElement&&inp.parentElement.querySelector('.dthint');if(!h)return;
   const r=parseDateTxt(inp.value);h.classList.remove('bad');
   if(r.empty){h.textContent='';return}
-  if(r.err){h.classList.add('bad');h.textContent='날짜를 확인하세요. 예: 11/20, 28/11/20';return}
+  if(r.err){h.classList.add('bad');h.textContent='날짜를 확인하세요. 예: 11/20, 1120, 281120';return}
   let html=esc(dLong(r.iso));
   if(inp.dataset.exp){
     const d=dday(r.iso);html+=', '+ddText(d);
@@ -1080,7 +1080,7 @@ function calHtml(which){
   const first=new Date(y,m-1,1).getDay(),n=dim(y,m),T=todayStr();
   let minY=new Date().getFullYear()-3;for(const t of st.txs){const yy=+String(t.d).slice(0,4);if(yy&&yy<minY)minY=yy;break}
   const maxY=Math.max(new Date().getFullYear()+3,P.y+1);minY=Math.min(minY,P.y-1,y);
-  let ys='';for(let yy=minY;yy<=Math.max(maxY,y);yy++)ys+='<option value="'+yy+'"'+(yy===y?' selected':'')+'>'+yy+'년</option>';
+  let ys='';for(let yy=minY;yy<=Math.max(maxY,y);yy++)ys+='<option value="'+yy+'"'+(yy===y?' selected':'')+'>'+yy+'</option>';
   let ms='';for(let mm=1;mm<=12;mm++)ms+='<option value="'+mm+'"'+(mm===m?' selected':'')+'>'+mm+'월</option>';
   let g=WD.map(w=>'<span class="cw">'+w+'</span>').join('');for(let i=0;i<first;i++)g+='<span></span>';
   for(let d=1;d<=n;d++){const iso=ym+'-'+pad(d);const cls=[];if(iso>P.s&&iso<P.e)cls.push('in');if(iso===P.s)cls.push('s');if(iso===P.e)cls.push('e');if(iso===T)cls.push('t');
@@ -1089,26 +1089,22 @@ function calHtml(which){
 }
 function renderPeriod(){
   const P=st.pk;if(!P){$('#pop').innerHTML='';return}
-  $('#pop').innerHTML='<div class="sheet modal pk"><div class="bd" data-act="popClose"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="pkT"><div class="sh-h"><h2 id="pkT">기간 설정</h2><button type="button" class="x" data-act="popClose" aria-label="닫기">✕</button></div>'+
-    '<div class="pkhead"><div class="pky">기준연도<div class="stepper"><button type="button" data-act="pkY" data-v="-1" aria-label="이전 연도">‹</button><b id="pkYv">'+P.y+'</b><button type="button" data-act="pkY" data-v="1" aria-label="다음 연도">›</button></div></div>'+
-    '<div class="pkr"><input type="text" class="dt" id="pkS" inputmode="decimal" autocomplete="off" aria-label="시작일" value="'+dShort(P.s)+'"><span>~</span><input type="text" class="dt" id="pkE" inputmode="decimal" autocomplete="off" aria-label="종료일" value="'+dShort(P.e)+'"></div>'+
-    '<div class="pklong" id="pkLong"></div></div>'+
+  $('#pop').innerHTML='<div class="sheet modal pk"><div class="bd" data-act="popClose"></div><div class="panel" role="dialog" aria-modal="true" aria-label="기간 설정">'+
+    '<div class="pkhead"><div class="pky">기준연도<span class="pkst"><button type="button" data-act="pkY" data-v="-1" aria-label="이전 연도">‹</button><b id="pkYv">'+P.y+'</b><button type="button" data-act="pkY" data-v="1" aria-label="다음 연도">›</button></span></div>'+
+    '<div class="pkr"><input type="text" class="dt" id="pkS" inputmode="decimal" autocomplete="off" aria-label="시작일 (예: 11/20, 1120, 281120)" value="'+dLong(P.s,true)+'"><span>~</span><input type="text" class="dt" id="pkE" inputmode="decimal" autocomplete="off" aria-label="종료일 (예: 11/20, 1120, 281120)" value="'+dLong(P.e,true)+'"></div></div>'+
     '<div id="pkQ"></div>'+
-    '<div class="pktabs seg wide" id="pkTabs" role="group"></div>'+
     '<div class="pkcals"><div class="pkcal" id="pkC1"></div><span class="pktil">~</span><div class="pkcal" id="pkC2"></div></div>'+
-    '<div class="err" id="pkErr" style="text-align:center;margin-top:8px"></div>'+
-    '<div class="row pkfoot"><button type="button" class="btn" data-act="popClose">취소</button><button type="button" class="btn primary" data-act="pkApply">적용</button></div></div></div>';
+    '<div class="err" id="pkErr"></div>'+
+    '<div class="pkfoot"><button type="button" class="pkok" data-act="pkApply">적용</button><button type="button" class="pkno" data-act="popClose">취소</button></div></div></div>';
   pkRefresh(true);
-  const x=$('#pop .x');if(x)x.focus();
+  const x=$('#pop .pk .panel');if(x){x.tabIndex=-1;x.focus({preventScroll:true})}
 }
 function pkRefresh(setInputs){
   const P=st.pk;if(!P)return;
   $('#pkYv').textContent=P.y;
-  $('#pkLong').textContent=dLong(P.s,true)+' ~ '+dLong(P.e,true);
   $('#pkQ').innerHTML=quickRanges(P.y).map((r,i)=>'<div class="pkq pkq'+i+'">'+r.map(b=>'<button type="button" data-act="pkQ" data-s="'+b[1]+'" data-e="'+b[2]+'" aria-pressed="'+(P.s===b[1]&&P.e===b[2])+'">'+b[0]+'</button>').join('')+'</div>').join('');
-  $('#pkTabs').innerHTML='<button type="button" data-act="pkTab" data-v="s" aria-pressed="'+(P.tab==='s')+'">시작일 '+fd(P.s)+'</button><button type="button" data-act="pkTab" data-v="e" aria-pressed="'+(P.tab==='e')+'">종료일 '+fd(P.e)+'</button>';
-  const c1=$('#pkC1'),c2=$('#pkC2');c1.innerHTML=calHtml('s');c2.innerHTML=calHtml('e');c1.classList.toggle('on',P.tab==='s');c2.classList.toggle('on',P.tab==='e');
-  if(setInputs){$('#pkS').value=dShort(P.s);$('#pkE').value=dShort(P.e)}
+  $('#pkC1').innerHTML=calHtml('s');$('#pkC2').innerHTML=calHtml('e');
+  if(setInputs){$('#pkS').value=dLong(P.s,true);$('#pkE').value=dLong(P.e,true)}
   $('#pkErr').textContent='';
 }
 
@@ -1222,7 +1218,7 @@ async function submitEntry(){
   const form=$('#entryForm');clearErrs(form);e.err='';fail('');
   if(!st.db)return fail('저장소에 연결되지 않았습니다.');
   const dIn=form.querySelector('[data-date="entry.date"]');const dr=parseDateTxt(dIn&&dIn.value);
-  if(!dr.iso)return fieldErr(dIn,dr.empty?(e.mode==='in'?'입고일':'날짜')+'을 입력하세요.':'날짜를 확인하세요. 예: 11/20, 28/11/20');
+  if(!dr.iso)return fieldErr(dIn,dr.empty?(e.mode==='in'?'입고일':'날짜')+'을 입력하세요.':'날짜를 확인하세요. 예: 11/20, 1120, 281120');
   e.date=dr.iso;
   if(locked(e.date))return fieldErr(dIn,ymLabel(ymOf(e.date))+'은 마감된 달입니다. 분석·마감에서 마감을 취소한 뒤 등록하세요.');
   const now=new Date().toISOString(),by=st.me||'';
@@ -1232,7 +1228,7 @@ async function submitEntry(){
     const I=e.inl,c=e.cat;
     if(!I.n.trim())return fieldErr('[data-f="entry.inl.n"]',NAME_LABEL[c]+'을 입력하세요.');
     const eIn=form.querySelector('[data-date="entry.inl.e"]');const er=parseDateTxt(eIn&&eIn.value);
-    if(er.err)return fieldErr(eIn,'소비기한을 확인하세요. 예: 11/20, 28/11/20');
+    if(er.err)return fieldErr(eIn,'소비기한을 확인하세요. 예: 11/20, 1120, 281120');
     if(EXP_REQ[c]&&er.empty)return fieldErr(eIn,'소비기한을 입력하세요.');
     I.e=er.iso||'';
     const q=evalExpr(e.q);if(!(q>0))return fieldErr('[data-f="entry.q"]',e.q?'입고 수량을 확인하세요.':'입고 수량을 입력하세요.');
@@ -1359,7 +1355,7 @@ function syncLotForm(){const f=$('#lotForm');if(!f)return;for(const k of ['n','o
 async function saveLot(){
   const L=st.lots.get(st.sheet.id);if(!L||!st.db)return;
   const f=$('#lotForm');clearErrs(f);
-  for(const k of ['i','e']){const inp=f.elements[k];const r=parseDateTxt(inp.value);if(r.err)return fieldErr(inp,'날짜를 확인하세요. 예: 11/20, 28/11/20')}
+  for(const k of ['i','e']){const inp=f.elements[k];const r=parseDateTxt(inp.value);if(r.err)return fieldErr(inp,'날짜를 확인하세요. 예: 11/20, 1120, 281120')}
   syncLotForm();const E=st.sheet.form,err=$('#lotErr'),ch={};
   for(const k of ['n','o','v','b','i','e']){const v=String(E[k]||'').trim();if(v!==(L[k]||''))ch[k]=v}
   if(E.u!==unitOf(L))ch.u=E.u;
@@ -1791,7 +1787,7 @@ document.addEventListener('click',ev=>{
     case'pkTab':st.pk.tab=v;pkRefresh(false);break;
     case'pkNav':{const P=st.pk;if(a.dataset.w==='s')P.v1=addMonths(P.v1,Number(v));else P.v2=addMonths(P.v2,Number(v));pkRefresh(false);break}
     case'pkDay':{const P=st.pk,d=a.dataset.d;if(a.dataset.w==='s'){P.s=d;if(P.e<d){P.e=d;P.v2=ymOf(d)}P.tab='e'}else{P.e=d;if(P.s>d){P.s=d;P.v1=ymOf(d)}}pkRefresh(true);break}
-    case'pkApply':{const P=st.pk;const rs=parseDateTxt($('#pkS').value),re=parseDateTxt($('#pkE').value);if(!rs.iso||!re.iso){$('#pkErr').textContent='시작일과 종료일을 확인하세요. 예: 11/20, 28/11/20';break}if(rs.iso>re.iso){$('#pkErr').textContent='시작일이 종료일보다 늦습니다.';break}st.ui.ledger.from=rs.iso;st.ui.ledger.to=re.iso;st.ui.ledger.limit=150;popClose();renderLedger();break}
+    case'pkApply':{const P=st.pk;const rs=parseDateTxt($('#pkS').value),re=parseDateTxt($('#pkE').value);if(!rs.iso||!re.iso){$('#pkErr').textContent='시작일과 종료일을 확인하세요. 예: 11/20, 1120, 281120';break}if(rs.iso>re.iso){$('#pkErr').textContent='시작일이 종료일보다 늦습니다.';break}st.ui.ledger.from=rs.iso;st.ui.ledger.to=re.iso;st.ui.ledger.limit=150;popClose();renderLedger();break}
     case'void':voidTx(a.dataset.id);break;
     case'txLot':openLot(a.dataset.id);break;
     case'price':ev.stopPropagation();editPrice(a.dataset.id);break;
@@ -1862,7 +1858,7 @@ function bind(ev){
 }
 document.addEventListener('input',bind);
 document.addEventListener('change',bind);
-document.addEventListener('focusout',ev=>{const el=ev.target;if(el&&el.classList&&el.classList.contains('dt')){const r=parseDateTxt(el.value);if(r.iso)el.value=dShort(r.iso)}});
+document.addEventListener('focusout',ev=>{const el=ev.target;if(el&&el.classList&&el.classList.contains('dt')){const r=parseDateTxt(el.value);if(r.iso)el.value=(el.id==='pkS'||el.id==='pkE')?dLong(r.iso,true):dShort(r.iso)}});
 document.addEventListener('submit',ev=>{ev.preventDefault();const id=ev.target.id;if(id==='entryForm')submitEntry();else if(id==='lotForm')saveLot();else if(id==='itemForm')saveItem();else if(id==='partForm')savePart()});
 $('#impFile').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.files[0];if(f)importFile(f)});
 window.addEventListener('hashchange',route);

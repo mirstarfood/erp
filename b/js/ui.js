@@ -77,7 +77,7 @@ function bFG(items,cls){
   if(pos===1&&out.length)out[out.length-1].full=true;
   return '<div class="bfg'+(cls?' '+cls:'')+'">'+out.map(x=>'<div class="bfl">'+x.l+(x.o.req?'<span class="rq">*</span>':'')+'</div><div class="bfv'+(x.full?' full':'')+'">'+x.h+'</div>').join('')+'</div>';
 }
-function bDate(path,o){o=o||{};return '<input type="text" class="bi w140 dt" inputmode="decimal" autocomplete="off" data-date="'+path+'"'+(o.exp?' data-exp="1"':'')+' value="'+esc(dShort(getPath(path)))+'" placeholder="예: 11/20" aria-label="'+esc(o.label||'날짜')+'"><span class="dthint"></span>'}
+function bDate(path,o){o=o||{};return '<input type="text" class="bi w140 dt" inputmode="decimal" autocomplete="off" data-date="'+path+'"'+(o.exp?' data-exp="1"':'')+' value="'+esc(dShort(getPath(path)))+'" placeholder="예: 11/20, 1120" aria-label="'+esc(o.label||'날짜')+'"><span class="dthint"></span>'}
 function bScope(sc){return sc==='stock'?updateStock:sc==='ledger'?updateLedger:updateMaster}
 function bPage(sc,arr,sig){const u=st.ui[sc];u.ps=u.ps||50;if(u._sig!==sig){u._sig=sig;u.pg=1}const n=Math.max(1,Math.ceil(arr.length/u.ps));u.pg=Math.min(Math.max(1,u.pg||1),n);return arr.slice((u.pg-1)*u.ps,u.pg*u.ps)}
 function bPager(sc,total){
@@ -374,7 +374,7 @@ function bLCond(){
   const tos=uniq(st.txs.filter(t=>t.k==='출고'&&t.to).map(t=>t.to)).sort();
   const bys=uniq(st.txs.map(t=>t.by==='import'?'엑셀 이관':(t.by?who(t.by):'')).filter(Boolean)).sort();
   return [
-    ['기간','<span class="bdr"><input type="date" class="bi w140" data-bdate="from" value="'+esc(u.from||'')+'" aria-label="시작일"><span class="tl">~</span><input type="date" class="bi w140" data-bdate="to" value="'+esc(u.to||'')+'" aria-label="종료일"><button type="button" class="bb sm ic" data-act="openPeriod" aria-label="기간 설정">'+B_IC.cal+'</button></span>',{w2:1}],
+    ['기간','<span class="bdr"><input type="text" class="bi w112" inputmode="decimal" autocomplete="off" data-bdate="from" value="'+esc(u.from||'')+'" placeholder="예: 1120" aria-label="시작일 (예: 11/20, 1120, 281120)"><span class="tl">~</span><input type="text" class="bi w112" inputmode="decimal" autocomplete="off" data-bdate="to" value="'+esc(u.to||'')+'" placeholder="예: 1120" aria-label="종료일 (예: 11/20, 1120, 281120)"><button type="button" class="bb sm ic" data-act="openPeriod" aria-label="기간 설정">'+B_IC.cal+'</button></span>',{w2:1}],
     ['보관',WHS.map(w=>bChk('ledger.w',WHN[w],(u.f.w||[]).includes(WHN[w]),WHN[w])).join('')],
     ['구분',bSel('cat',bCatOpts(),st.ui.cat,{label:'구분'})],
     ['품목명',bTxt('data-f="ledger.bn" value="'+esc(u.bn||'')+'" placeholder="품목명 입력" aria-label="품목명"')],
@@ -390,7 +390,7 @@ function renderLedger(){
   const u=st.ui.ledger,m=$('#main');const nd=noData();if(nd){m.innerHTML=nd;return}
   if(bWide()){m.innerHTML=bCond(bLCond(),'lreset')+'<section class="bs-tabs"><nav class="btabs" id="bLdTabs" aria-label="종류"></nav><div class="bs bs-flat" id="ledBody"></div></section>';updateLedger();return}
   const Q=[['today','오늘'],['yday','전일'],['week','주간'],['month','당월'],['pmonth','전월']];
-  m.innerHTML='<div class="bmf"><div class="bmf-r bdr"><input type="date" class="bi" data-bdate="from" value="'+esc(u.from||'')+'" aria-label="시작일"><span class="tl">~</span><input type="date" class="bi" data-bdate="to" value="'+esc(u.to||'')+'" aria-label="종료일"></div>'+
+  m.innerHTML='<div class="bmf"><div class="bmf-r bdr"><input type="text" class="bi" inputmode="decimal" autocomplete="off" data-bdate="from" value="'+esc(u.from||'')+'" placeholder="예: 1120" aria-label="시작일 (예: 11/20, 1120, 281120)"><span class="tl">~</span><input type="text" class="bi" inputmode="decimal" autocomplete="off" data-bdate="to" value="'+esc(u.to||'')+'" placeholder="예: 1120" aria-label="종료일 (예: 11/20, 1120, 281120)"><button type="button" class="bb ic" data-act="openPeriod" aria-label="기간 설정">'+B_IC.cal+'</button></div>'+
     '<div class="bmf-q">'+Q.map(q=>'<button type="button" class="bb" data-b="lq" data-v="'+q[0]+'">'+q[1]+'</button>').join('')+'<button type="button" class="bb" data-b="ldet" aria-expanded="'+!!u.bopen+'">상세 조건</button></div>'+
     (u.bopen?'<div class="bmf-det">'+bLCond().slice(1).map(r=>'<div class="bcr"><div class="bcl">'+r[0]+'</div><div class="bcv">'+r[1]+'</div></div>').join('')+'<div class="bcb"><button type="button" class="bb" data-b="lreset">초기화</button></div></div>':'')+
     '<div class="bmf-k" id="bLdTabs"></div></div><div class="bml" id="bLdSum"></div><div id="ledBody"></div>';
@@ -635,7 +635,7 @@ document.addEventListener('change',ev=>{
   const el=ev.target;if(!el||!el.dataset)return;
   if(el.dataset.bs!==undefined){bSelChange(el.dataset.bs,el.value,el);return}
   if(el.dataset.bc!==undefined){const k=el.dataset.bc,i=k.indexOf('.'),sc=k.slice(0,i),key=k.slice(i+1),u=st.ui[sc],arr=(u.f[key]||[]).filter(x=>x!==el.value);if(el.checked)arr.push(el.value);if(arr.length)u.f[key]=arr;else delete u.f[key];bScope(sc)();return}
-  if(el.dataset.bdate!==undefined){const u=st.ui.ledger;u[el.dataset.bdate]=el.value||'';if(u.from&&u.to&&u.from>u.to){if(el.dataset.bdate==='from')u.to=u.from;else u.from=u.to;const o=$('[data-bdate="'+(el.dataset.bdate==='from'?'to':'from')+'"]');if(o)o.value=el.dataset.bdate==='from'?u.to:u.from}updateLedger();return}
+  if(el.dataset.bdate!==undefined){const u=st.ui.ledger,r=parseDateTxt(el.value);el.classList.toggle('bad',!!r.err);if(r.err){toast('날짜를 확인하세요. 예: 11/20, 1120, 281120');return}u[el.dataset.bdate]=r.iso||'';el.value=r.iso||'';if(u.from&&u.to&&u.from>u.to){if(el.dataset.bdate==='from')u.to=u.from;else u.from=u.to;const o=$('[data-bdate="'+(el.dataset.bdate==='from'?'to':'from')+'"]');if(o)o.value=el.dataset.bdate==='from'?u.to:u.from}updateLedger();return}
   if(el.name==='offr'&&el.form&&el.form.elements.off)el.form.elements.off.checked=el.value==='1';
 });
 document.addEventListener('keydown',ev=>{

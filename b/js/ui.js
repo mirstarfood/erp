@@ -294,7 +294,7 @@ function bOutForm(){
 }
 function bMoveForm(){
   const e=st.ui.entry,thaw=e.mode==='thaw',from=thaw?'F':'R';
-  const top='<section class="bs bmv-top">'+bFG([['이동구분',bRad([['thaw','해동 (냉동고 → 냉장고)'],['refreeze','재냉동 (냉장고 → 냉동고)']],'mode',e.mode),{req:1}],['이동일자',bDate('entry.date',{label:'이동일자'}),{req:1}]],'w112')+'</section>';
+  const top='<section class="bs bmv-top">'+bFG([['이동구분',bRad([['thaw','해동 (냉동고 → 냉장고)'],['refreeze','재냉동 (냉장고 → 냉동고)']],'mode',e.mode),{req:1}],['이동일자',bDate('entry.date',{label:'이동일자'}),{req:1}]],'lw')+'</section>';
   const lots=bSec(ROOM[from]+' 원료육 로트','<span class="bsh" id="bLotCnt"></span><input type="search" class="bi w220" data-f="entry.search" value="'+esc(e.search)+'" placeholder="품목명, 업체" aria-label="로트 검색">','<div id="lotList"></div>');
   const info=bSec('이동 정보','','<div class="bmv"><div class="bmv-a">'+bFG([['이동수량',bQty('entry.q',{label:'이동수량',all:1,avail:1,ph:'예: 120'}),{req:1}],['비고',bTxt('data-f="entry.nt" value="'+esc(e.nt)+'" placeholder="예: 내일 오전 가공분" aria-label="비고"'),{full:1}]])+'</div>'+
     '<div class="bmv-b"><div class="bsh-t">이동 전·후 재고 (kg)</div><table class="g"><thead><tr><th>창고</th><th>이동 전</th><th>이동</th><th>이동 후</th></tr></thead><tbody id="bMoveTbl"></tbody></table></div></div>'+bEBtns(thaw?'해동등록':'재냉동등록'));

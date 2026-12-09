@@ -674,7 +674,7 @@ body.au-on{overflow:hidden}
 body.skin-b{
   --bg:#F1F3F6;--surface:#FFFFFF;--surface2:#F5F7FA;--ink:#1E2430;--muted:#5F6877;--line:#D2D8E1;--line2:#E3E7ED;
   --btn:#1E56D0;--btn-ink:#FFFFFF;--bar:#1E56D0;--focus:#1E56D0;
-  background:#F1F3F6;color:#1E2430;font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:13px;font-variant-numeric:tabular-nums;
+  background:#F1F3F6;color:#1E2430;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif;font-size:13px;font-variant-numeric:tabular-nums;
 }
 .skin-b a{color:#1E56D0;text-decoration:none}
 .skin-b a:hover{text-decoration:underline}
@@ -972,7 +972,7 @@ tr.on .rad,.bcard[aria-pressed="true"] .rad{border-color:#1E56D0;background:#1E5
 #rp-ana,#rp-subul,#rp-close{scroll-margin-top:60px}
 
 /* ---------- sign-in (2안 로그인) ---------- */
-.au.au-b{flex-direction:column;flex-wrap:nowrap;background:#F1F3F6;color:#1E2430;font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.au.au-b{flex-direction:column;flex-wrap:nowrap;background:#F1F3F6;color:#1E2430;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif}
 .aub-h{flex:none;display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;background:#1B2645;color:#FFFFFF}
 .aub-h img{width:26px;height:26px;border-radius:4px;background:#FFFFFF}
 .aub-h b{font-size:15px;font-weight:700}

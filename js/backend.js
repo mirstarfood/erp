@@ -380,6 +380,7 @@
   async function countPending() {
     var res = await sb.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending");
     pendingCount = res.count || 0;
+    window.__erpPending = pendingCount;
     document.querySelectorAll(".acct-badge").forEach(function (n) { n.textContent = pendingCount; n.hidden = !pendingCount; });
   }
 
@@ -411,6 +412,7 @@
     var res = await sb.from("profiles").select("id,email,name,role,status,created_at").order("created_at");
     users = res.data || [];
     pendingCount = users.filter(function (u) { return u.status === "pending"; }).length;
+    window.__erpPending = pendingCount;
     document.querySelectorAll(".acct-badge").forEach(function (n) { n.textContent = pendingCount; n.hidden = !pendingCount; });
   }
   var STATUS = { pending: "승인 대기", approved: "사용 중", rejected: "거절됨" };

@@ -318,14 +318,14 @@ tr.on .rad,.bcard[aria-pressed="true"] .rad{border-color:#1E56D0;background:#1E5
 .au-b .au-form>.au-head{margin:0 -20px 6px;padding:10px 16px;min-height:40px;background:#F7F8FA;border-bottom:1px solid #D2D8E1;gap:2px;justify-content:center}
 .au-b .au-head h1{font-size:14px;font-weight:700}
 .au-b .au-head p{font-size:12.5px}
-.au-b .aub-grid{display:grid;grid-template-columns:104px minmax(0,1fr);border-top:1px solid #AEB8C6}
-.au-b .aub-grid>label{display:flex;align-items:center;padding:0 12px;background:#EDF0F5;font-size:12.5px;font-weight:600;color:#3A4252;border-bottom:1px solid #D2D8E1;border-right:1px solid #D2D8E1}
+.au-b .aub-grid{display:grid;grid-template-columns:118px minmax(0,1fr);border-top:1px solid #AEB8C6}
+.au-b .aub-grid>label{display:flex;align-items:center;white-space:nowrap;padding:0 10px;background:#EDF0F5;font-size:12.5px;font-weight:600;color:#3A4252;border-bottom:1px solid #D2D8E1;border-right:1px solid #D2D8E1}
 .au-b .aub-grid>div{padding:6px 8px;border-bottom:1px solid #E3E7ED}
 .au-b input[type=email],.au-b input[type=text],.au-b input[type=password]{height:32px;padding:0 8px;border:1px solid #C3CBD6;border-radius:2px;font-size:13px}
 .au-b input:focus{border-color:#1E56D0;box-shadow:0 0 0 2px #DCE6FB}
 .au-b .au-eye{width:32px;height:32px;right:0}
 .au-b .au-pw input{padding-right:34px!important}
-.au-b .au-f{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0;border-bottom:1px solid #E3E7ED}
+.au-b .au-f{display:grid;grid-template-columns:118px minmax(0,1fr);gap:0;border-bottom:1px solid #E3E7ED}
 .au-b .au-head+.au-f{border-top:1px solid #AEB8C6}
 .au-b .au-f>label,.au-b .au-f>.au-lab{display:flex;align-items:center;padding:0 12px;background:#EDF0F5;font-size:12.5px;font-weight:600;color:#3A4252;border-right:1px solid #D2D8E1}
 .au-b .au-f>input,.au-b .au-f>.au-pw{margin:6px 8px}

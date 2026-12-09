@@ -9,7 +9,8 @@
   var SUPABASE_URL = "https://djhgrfqsmuszywyhivyc.supabase.co";
   // Public (anon) key: safe in the browser; row level security decides what each account can see.
   var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqaGdyZnFzbXVzenl3eWhpdnljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3OTc5OTcsImV4cCI6MjExMjM3Mzk5N30.UZj_Zw_eUXVFaeUuvJz8nH3YoCQn38SlPV0sldUQ4gw";
-  var LOGO = "assets/logo.png";
+  var SKIN = window.ERP_SKIN || "a";
+  var LOGO = (window.ERP_BASE || "") + "assets/logo.png";
   var COLLS = ["lots", "ledger", "closings", "items", "partners"];
 
   /* ---------- helpers ---------- */
@@ -185,8 +186,18 @@
   function shell() {
     var el = document.createElement("div");
     el.id = "auth";
-    el.className = "au";
-    el.innerHTML =
+    el.className = SKIN === "b" ? "au au-b" : "au";
+    el.innerHTML = SKIN === "b" ?
+      '<header class="aub-h"><img src="' + LOGO + '" alt="MirstarFood 로고"><b>MirstarFood ERP</b><small>원료·제품 재고관리</small></header>' +
+      '<main class="aub-main"><div class="aub-wrap">' +
+        '<section class="aub-box aub-login"><div id="auView" aria-live="polite"></div></section>' +
+        '<section class="aub-box aub-guide" aria-labelledby="aubG"><div class="aub-bh"><h2 id="aubG">이용 안내</h2></div><ol>' +
+          '<li>처음 사용하는 직원은 <b>계정 신청</b>을 해 주세요. 관리자가 승인하면 로그인할 수 있습니다.</li>' +
+          '<li>비밀번호를 잊었다면 관리자에게 <b>비밀번호 초기화</b>를 요청하세요. 임시 비밀번호로 로그인한 뒤 바꾸면 됩니다.</li>' +
+          '<li>여러 사람이 함께 쓰는 PC에서는 <b>로그인 상태 유지</b>를 끄세요.</li>' +
+        '</ol></section>' +
+      '</div></main>' +
+      '<footer class="aub-f">MirstarFood ERP · 원료·제품 재고관리</footer>' :
       '<section class="au-side" aria-label="MirstarFood ERP 소개">' +
         '<div class="au-brand"><img src="' + LOGO + '" alt="MirstarFood 로고"><div><b>MirstarFood ERP</b><small>원료·제품 재고관리</small></div></div>' +
         '<div class="au-pitch"><h2>재고 확인과 입출고 등록을<br>한 곳에서</h2><div class="au-feats">' +
@@ -220,6 +231,21 @@
     var root = au(), box = $("#auView", root), h = "";
     if (v === "loading") {
       h = '<p class="au-muted au-center">불러오는 중입니다.</p>';
+    } else if (v === "login" && SKIN === "b") {
+      var saved = ls("erp.saveid") || "";
+      h = '<form class="au-form" data-form="login" novalidate>' +
+        '<div class="au-head"><h1 id="auT">로그인</h1></div>' +
+        '<div class="aub-grid">' +
+          '<label for="au-email">아이디(이메일)</label><div><input id="au-email" name="email" type="email" autocomplete="username" placeholder="이메일 주소" value="' + esc(lastEmail || saved) + '" required></div>' +
+          '<label for="au-pw">비밀번호</label><div class="au-pw"><input id="au-pw" name="au-pw" type="password" autocomplete="current-password" placeholder="비밀번호" required><button type="button" class="au-eye" data-au="eye" data-for="au-pw" aria-label="비밀번호 보기">' + ICON.eye + '</button></div>' +
+        '</div>' +
+        '<div class="aub-chks"><label class="au-chk"><input type="checkbox" name="saveid"' + (saved ? " checked" : "") + '>아이디 저장</label>' +
+        '<label class="au-chk"><input type="checkbox" name="remember"' + (ls("erp.nopersist") === "1" ? "" : " checked") + '>로그인 상태 유지</label></div>' +
+        '<div class="au-err" role="alert">' + esc(msg || "") + '</div>' +
+        '<button type="submit" class="au-btn">로그인</button>' +
+        '<div class="aub-links"><button type="button" class="au-link" data-au="to-signup">계정 신청</button><span></span><button type="button" class="au-link" data-au="forgot">비밀번호 초기화</button></div>' +
+        '<div class="au-forgot" hidden>관리자에게 비밀번호 초기화를 요청하세요. 관리자가 알려 주는 임시 비밀번호로 로그인한 뒤, 내 계정에서 새 비밀번호로 바꾸면 됩니다.</div>' +
+        '</form>';
     } else if (v === "login") {
       h = '<form class="au-form" data-form="login" novalidate>' +
         '<div class="au-head"><h1 id="auT">로그인</h1><p>회사 이메일과 비밀번호를 입력하세요.</p></div>' +
@@ -298,6 +324,7 @@
     if (kind === "login") {
       if (!pw) { setErr("비밀번호를 입력해 주세요."); return; }
       ls("erp.nopersist", f.remember && f.remember.checked ? "0" : "1");
+      if (f.saveid) ls("erp.saveid", f.saveid.checked ? email : null);
       busy(f, true, "로그인하는 중");
       var r = await sb.auth.signInWithPassword({ email: email, password: pw });
       busy(f, false);
@@ -499,6 +526,7 @@
 
   document.addEventListener("click", function (ev) {
     if (ev.target.closest("[data-acct]")) { ev.preventDefault(); openAccount(); }
+    else if (ev.target.closest("[data-logout]")) { ev.preventDefault(); signOut(); }
   });
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape" && $("#acct .ac-panel")) { ev.stopPropagation(); closeAccount(); }

@@ -1151,3 +1151,16 @@ tr.on .rad,.bcard[aria-pressed="true"] .rad{border-color:#1E56D0;background:#1E5
   .pk .calg button{height:34px}
 }
 .skin-b .bi.bad{border-color:#CF2E2E;outline:1px solid #CF2E2E}
+
+/* ---------- popups: movable, page behind locked ---------- */
+html{scrollbar-gutter:stable}
+html.pop-open,html.pop-open body{overflow:hidden}
+html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
+.sheet .panel,.ac-panel{overscroll-behavior:contain}
+@media (pointer:fine){.sheet .sh-h,.pk .pkhead,.ac-h{cursor:move}}
+.g.gf{table-layout:fixed}
+.g.gf td,.g.gf th{overflow:hidden;text-overflow:ellipsis}
+.g.gl,.g.gs{min-width:1150px}
+.g.gm{min-width:980px}
+.g.gt{min-width:1000px}
+.g.gp{min-width:880px}

@@ -527,3 +527,10 @@ body.au-on{overflow:hidden}
   .pk .pktil{padding:4px 0}
   .pk .calg button{height:34px}
 }
+
+/* ---------- popups: movable, page behind locked ---------- */
+html{scrollbar-gutter:stable}
+html.pop-open,html.pop-open body{overflow:hidden}
+html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
+.sheet .panel,.ac-panel{overscroll-behavior:contain}
+@media (pointer:fine){.sheet .sh-h,.pk .pkhead,.ac-h{cursor:move}}

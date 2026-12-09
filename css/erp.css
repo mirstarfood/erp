@@ -423,3 +423,59 @@ body.au-on{overflow:hidden}
   .ac-pw input{height:46px;font-size:16px}
   .ac-b{height:40px}
 }
+
+/* ---------- 입출고 내역 (A6) ---------- */
+.pnav{display:inline-flex;align-items:center;gap:4px}
+.b1.ic{width:38px;height:38px;padding:0}
+.b1.sm.ic{width:32px;height:32px}
+.b1.danger{color:#B01E1E;border-color:#E9B8B8}
+.b1.danger:hover{background:#FDECEC;color:#B01E1E}
+.plist.lgl{padding:4px 16px 0}
+.lg{padding:6px 0 10px}
+.lg h2{margin:8px 0 4px;font-size:13.5px;font-weight:700;color:#3A4250}
+.ltab{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+.ltab th{text-align:left;font-size:12px;font-weight:500;color:#69717E;padding:8px 8px 8px 0;border-bottom:1px solid #E5E8ED;white-space:nowrap}
+.ltab td{padding:7px 8px 7px 0;border-bottom:1px solid #EEF0F3;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+.ltab .r{text-align:right}
+.ltab td small{display:block;font-size:12px;color:#69717E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ltab tbody tr{cursor:pointer}
+.ltab tbody tr:hover td{background:#F7F8FA}
+.ltab tbody tr.on td{background:#F3F6FD}
+.ltab tbody tr.on td:first-child{box-shadow:inset 3px 0 0 #2F6AE8}
+.ltab tr.void td{opacity:.5}
+.ltab td b.pos{color:#2160D3}.ltab td b.neg{color:#CF2E2E}
+.lp{display:flex;align-items:center;gap:6px;min-width:0}
+.lp b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp .mt{height:22px;min-width:0;padding:0 7px;border-radius:4px;font-size:12px;font-weight:600}
+.kk{font-weight:700;white-space:nowrap}
+.kk.k-in{color:#2160D3}.kk.k-out{color:#CF2E2E}.kk.k-mv{color:#6D45D2}.kk.k-etc{color:#5A6576}
+.whp{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
+.whp.F{background:#E8EBF8;color:#2C3E9E}.whp.R{background:#E2EFFA;color:#0C67B1}.whp.A{background:#E8F3E0;color:#3B7A1E}
+.pdet .bigq{margin:0;font-size:26px;font-weight:700;line-height:1.2}
+.pdet .bigq.pos{color:#2160D3}.pdet .bigq.neg{color:#CF2E2E}
+.pdet .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:0;font-size:14px}
+.pdet .facts div span{display:block;font-size:12px;color:#69717E}
+.pdet .facts div b{font-weight:600;overflow-wrap:anywhere}
+.pdet .facts .wide{grid-column:1/-1}
+.pdet .row{display:flex;flex-wrap:wrap;gap:8px}
+#sheet .b1.danger{color:#B01E1E}
+
+/* ---------- 품목관리·거래처관리 (A7) ---------- */
+.chiprow{display:flex;flex-wrap:wrap;gap:6px}
+.chiprow button{height:32px;padding:0 12px;border:1px solid #D5DAE1;border-radius:999px;background:#FFFFFF;font:inherit;font-size:13.5px;font-weight:500;color:#3A4250;cursor:pointer}
+.chiprow button[aria-pressed="true"]{border-color:#191C22;background:#191C22;color:#FFFFFF;font-weight:600}
+.mnote{margin:-6px 0 12px;font-size:12.5px;color:#69717E}
+.mtab{table-layout:auto}
+.mtab th,.mtab td{padding-left:14px}
+.mtab td{padding-top:10px;padding-bottom:10px}
+.mtab td b{font-weight:600}
+.mtab .mt{height:22px;padding:0 7px;border-radius:4px;font-size:12px;font-weight:600}
+.ok1{font-size:12.5px;font-weight:600;color:#1D6E31}
+.prow.void{opacity:.55}
+@media (max-width:759px){
+  .plist.lgl{padding:0 12px}
+  .pnav{flex:1 1 100%}
+  .pnav .b1.sel{flex:1}
+  .chiprow{flex:1 1 100%;overflow-x:auto;flex-wrap:nowrap}
+  .chiprow button{flex:none}
+}

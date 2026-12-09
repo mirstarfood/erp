@@ -536,3 +536,11 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 @media (pointer:fine){.sheet .sh-h,.pk .pkhead,.ac-h{cursor:move}}
 /* tabs keep their size when chosen */
 .ctabs button[aria-pressed="true"]{font-weight:500;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}
+
+/* chosen buttons keep exactly the same size as the others: same weight, darker look only */
+.tabbar [aria-current="page"],.nav a[aria-current="page"],.tb1 .seg.vseg button[aria-pressed="true"],.qchips button[aria-pressed="true"],.seg2 button[aria-pressed="true"],.e-modes button[aria-pressed="true"],.chiprow button[aria-pressed="true"]{font-weight:500;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}
+.es-cats button[aria-pressed="true"]{font-weight:500;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}
+.pk .pkq button[aria-pressed="true"],.pk .calg button.s,.pk .calg button.e{font-weight:400;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}
+/* calendar always shows 6 week rows so the popup never changes height between months */
+.pk .calg .cx{height:28px}
+@media (max-width:700px){.pk .calg .cx{height:34px}}

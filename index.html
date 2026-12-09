@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=a5">
+<link rel="stylesheet" href="css/erp.css?v=a6">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/backend.js"></script>
 </head>
@@ -1085,6 +1085,7 @@ function calHtml(which){
   let g=WD.map(w=>'<span class="cw">'+w+'</span>').join('');for(let i=0;i<first;i++)g+='<span></span>';
   for(let d=1;d<=n;d++){const iso=ym+'-'+pad(d);const cls=[];if(iso>P.s&&iso<P.e)cls.push('in');if(iso===P.s)cls.push('s');if(iso===P.e)cls.push('e');if(iso===T)cls.push('t');
     g+='<button type="button" class="'+cls.join(' ')+'" data-act="pkDay" data-w="'+which+'" data-d="'+iso+'" aria-label="'+esc(dLong(iso))+'"'+(cls.includes('s')||cls.includes('e')?' aria-pressed="true"':'')+'>'+d+'</button>'}
+  for(let i=first+n;i<42;i++)g+='<span class="cx" aria-hidden="true"></span>';
   return '<div class="calh"><button type="button" data-act="pkNav" data-w="'+which+'" data-v="-1" aria-label="이전 달">◀</button><select data-pk="'+which+'y" aria-label="연도">'+ys+'</select><select data-pk="'+which+'m" aria-label="월">'+ms+'</select><button type="button" data-act="pkNav" data-w="'+which+'" data-v="1" aria-label="다음 달">▶</button></div><div class="calg">'+g+'</div>';
 }
 function renderPeriod(){

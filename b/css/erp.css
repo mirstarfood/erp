@@ -886,9 +886,9 @@ tr.on .rad,.bcard[aria-pressed="true"] .rad{border-color:#1E56D0;background:#1E5
 .bfg{display:grid;grid-template-columns:96px minmax(0,1fr) 96px minmax(0,1fr);border-top:2px solid #1B2645;border-left:1px solid #E3E7ED;border-right:1px solid #E3E7ED}
 .bfg.lw{grid-template-columns:112px minmax(0,1fr) 112px minmax(0,1fr)}
 .bmv-top .bfg{border-left:0;border-right:0}
-.bfl{background:#F5F7FA;padding:0 10px;min-height:38px;display:flex;align-items:center;flex-wrap:wrap;font-size:12.5px;font-weight:600;color:#3A4252;border-bottom:1px solid #E3E7ED;border-right:1px solid #E3E7ED;box-shadow:-1px 0 0 #E3E7ED;line-height:1.3}
+.bfl{background:#F5F7FA;padding:0 10px;min-height:39px;display:flex;align-items:center;flex-wrap:wrap;font-size:12.5px;font-weight:600;color:#3A4252;border-bottom:1px solid #E3E7ED;border-right:1px solid #E3E7ED;box-shadow:-1px 0 0 #E3E7ED;line-height:1.3}
 .bfl small{font-weight:500;color:#5F6877}
-.bfv{padding:5px 10px;min-height:38px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;border-bottom:1px solid #E3E7ED;min-width:0}
+.bfv{padding:5px 10px;min-height:39px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;border-bottom:1px solid #E3E7ED;min-width:0}
 .bfv.full{grid-column:span 3}
 .bfv>.bi:not([class*=" w"]){flex:1 1 160px}
 .bh2{font-size:12px;color:#5F6877;white-space:nowrap}
@@ -1167,3 +1167,12 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 /* tabs keep their size when chosen: no bolder text, no thicker border */
 .btabs button[aria-pressed="true"]{font-weight:500;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor;border-top:1px solid #1E56D0;box-shadow:inset 0 1px 0 #1E56D0}
 .bseg button[aria-pressed="true"]{font-weight:600}
+
+/* chosen buttons keep exactly the same size as the others: same weight, darker look only */
+.skin-b .bnav a[aria-current="page"]{font-weight:500;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}
+.brb[aria-pressed="true"]{font-weight:400;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}
+.pk .pkq button[aria-pressed="true"],.pk .calg button.s,.pk .calg button.e{font-weight:400;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}
+@media (max-width:859px){.bfv .brb[aria-pressed="true"],.bcbi .brb[aria-pressed="true"]{font-weight:500;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}}
+/* calendar always shows 6 week rows so the popup never changes height between months */
+.pk .calg .cx{height:28px}
+@media (max-width:700px){.pk .calg .cx{height:34px}}

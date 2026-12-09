@@ -534,3 +534,5 @@ html.pop-open,html.pop-open body{overflow:hidden}
 html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .sheet .panel,.ac-panel{overscroll-behavior:contain}
 @media (pointer:fine){.sheet .sh-h,.pk .pkhead,.ac-h{cursor:move}}
+/* tabs keep their size when chosen */
+.ctabs button[aria-pressed="true"]{font-weight:500;text-shadow:0 0 .45px currentColor,0 0 .45px currentColor}

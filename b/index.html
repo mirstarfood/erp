@@ -8,23 +8,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#1B2645">
-<link rel="icon" type="image/png" href="../assets/favicon.png">
-<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="MirstarFood ERP">
-<script>window.ERP_SKIN="b";window.ERP_BASE="../";</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
-<link rel="stylesheet" href="../css/base.css?v=20261209b">
-<link rel="stylesheet" href="../css/account.css?v=20261209b">
-<link rel="stylesheet" href="../css/erp-b.css?v=20261209d">
+<link rel="stylesheet" href="css/erp.css?v=b2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="../js/backend.js?v=20261209b"></script>
+<script src="js/backend.js?v=b2"></script>
 </head>
 <body class="no-dl skin-b">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
 <div class="bapp">
   <header class="bh">
-    <a class="bh-brand" href="#home" aria-label="MirstarFood ERP 대시보드"><img src="../assets/logo.png" alt=""><b>MirstarFood ERP</b></a>
+    <a class="bh-brand" href="#home" aria-label="MirstarFood ERP 대시보드"><img src="assets/logo.png" alt=""><b>MirstarFood ERP</b></a>
     <div class="bh-main">
       <button type="button" class="bh-back" data-b="bback" aria-label="뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <h1 id="bTitle">대시보드</h1>
@@ -62,8 +59,8 @@
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden>
-<script src="../js/app.js?v=20261209b"></script>
-<script src="../js/ui-b.js?v=20261209b"></script>
+<script src="js/app.js?v=b2"></script>
+<script src="js/ui.js?v=b2"></script>
 <script>route();connect();</script>
 </body>
 </html>

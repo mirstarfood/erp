@@ -1,3 +1,4 @@
+/* MirstarFood ERP 2안: inventory engine (copy owned by 2안; 1안 keeps its own in index.html) */
 "use strict";
 /* ---------- constants ---------- */
 const CATS=[{k:'M',label:'원료육'},{k:'P',label:'완제품'},{k:'S',label:'부재료'},{k:'K',label:'부자재'}];
@@ -82,11 +83,11 @@ function qMatch(fields,q){
 }
 function getPath(p){return p.split('.').reduce((o,k)=>o==null?o:o[k],st.ui)}
 function setPath(p,v){const ks=p.split('.');let o=st.ui;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v}
-function loadCat(){try{const v=localStorage.getItem('erp.cat');if(['all','M','P','S','K'].includes(v))return v}catch(e){}return 'all'}
-function saveCat(v){try{localStorage.setItem('erp.cat',v)}catch(e){}}
-function saveRoom(v){try{localStorage.setItem('erp.room',v)}catch(e){}}
-function loadView(){try{const v=localStorage.getItem('erp.sview');if(v==='prod'||v==='lot')return v}catch(e){}return 'prod'}
-function saveView(v){try{localStorage.setItem('erp.sview',v)}catch(e){}}
+function loadCat(){try{const v=localStorage.getItem('erpb.cat');if(['all','M','P','S','K'].includes(v))return v}catch(e){}return 'all'}
+function saveCat(v){try{localStorage.setItem('erpb.cat',v)}catch(e){}}
+function saveRoom(v){try{localStorage.setItem('erpb.room',v)}catch(e){}}
+function loadView(){try{const v=localStorage.getItem('erpb.sview');if(v==='prod'||v==='lot')return v}catch(e){}return 'prod'}
+function saveView(v){try{localStorage.setItem('erpb.sview',v)}catch(e){}}
 const SORTN={exp:'소비기한 빠른 순',name:'품목명 순',qty:'재고 많은 순',in:'최근 입고 순',val:'재고금액 순',thaw:'해동 오래된 순'};
 function kindOf(t){
   if(t.k==='이동출고'||t.k==='이동입고'){const d=t.dir||(t.k==='이동출고'?(t.w==='F'?'FR':'RF'):(t.w==='R'?'FR':'RF'));return d==='FR'?'해동':'재냉동'}
@@ -1278,7 +1279,7 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const id=ev.target.i
 $('#impFile').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.files[0];if(f)importFile(f)});
 window.addEventListener('hashchange',route);
 
-function loadRoom(){try{const v=localStorage.getItem('erp.room');if(['all','F','R','A'].includes(v))return v}catch(e){}return 'all'}
+function loadRoom(){try{const v=localStorage.getItem('erpb.room');if(['all','F','R','A'].includes(v))return v}catch(e){}return 'all'}
 function stockRoom(){const r=st.ui.stock.room;return (r==='F'||r==='R'||r==='A')?r:''}
 function renderPage(){
   const r=st.ui.route;hiNav();

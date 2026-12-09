@@ -4,7 +4,8 @@
 
 - 1안(박스히어로형): https://mirstarfood.github.io/erp/
 - 2안(사방넷형): https://mirstarfood.github.io/erp/b/
-- 두 화면은 같은 데이터와 같은 계정을 씁니다. 한쪽에서 등록한 기록이 다른 쪽에도 바로 보입니다.
+- 두 화면은 파일을 완전히 따로 씁니다. 1안은 저장소 맨 위의 파일, 2안은 `b/` 폴더 안의 파일만 씁니다.
+- 함께 쓰는 것은 Supabase 데이터(품목, 거래처, 입출고 기록)와 계정 목록뿐입니다. 로그인 상태와 화면 설정은 따로 저장됩니다.
 - Supabase 프로젝트: `mirstarfood-erp` (서울)
 
 ## 처음 쓰는 방법
@@ -23,16 +24,16 @@
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 1안 화면 틀 |
+| `index.html` | 1안 화면 전체 |
+| `js/backend.js` | 1안: Supabase 연결, 로그인·계정 만들기·승인, 사용자 관리 |
+| `css/erp.css` | 1안 스타일, 로그인 화면 |
+| `assets/` | 1안 로고와 아이콘 |
 | `b/index.html` | 2안 화면 틀 |
-| `js/app.js` | 두 화면이 함께 쓰는 재고 계산·저장 기능과 1안 화면 |
-| `js/ui-b.js` | 2안 화면 (계산·저장은 `js/app.js`를 그대로 씀) |
-| `js/backend.js` | Supabase 연결, 로그인·계정 만들기·승인, 사용자 관리 |
-| `css/base.css` | 두 화면 공통 스타일 |
-| `css/account.css` | 로그인 화면, 내 계정 창 |
-| `css/erp.css` | 1안(박스히어로형) 스타일 |
-| `css/erp-b.css` | 2안(사방넷형) 스타일 |
-| `assets/` | 로고와 홈 화면 아이콘 |
+| `b/js/app.js` | 2안: 재고 계산·저장 |
+| `b/js/ui.js` | 2안: 화면 |
+| `b/js/backend.js` | 2안: Supabase 연결, 로그인·계정 신청·승인, 사용자 관리 |
+| `b/css/erp.css` | 2안 스타일 |
+| `b/assets/` | 2안 로고와 아이콘 |
 | `supabase/migrations/` | 데이터베이스 구조와 권한 (이미 적용됨) |
 
 ## 데이터와 보안

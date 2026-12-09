@@ -1,6 +1,6 @@
 /* MirstarFood ERP 2안 (사방넷형) screens.
-   js/app.js keeps the data, calculations and saving for both layouts; this file only
-   replaces the functions that draw the screens, so both layouts share one engine and one database. */
+   b/js/app.js holds the data, calculations and saving; this file replaces the functions that draw
+   the screens. Everything in b/ belongs to 2안 only; the two layouts share only the Supabase data. */
 
 /* ---------- shared bits ---------- */
 function bWide(){return window.matchMedia('(min-width:860px)').matches}
@@ -537,16 +537,66 @@ window.renderSheet=function(){
 };
 window.closeSheet=function(){bCloseSheet0();const d=$('#bDetail');if(d){d.innerHTML='';delete d.dataset.shown}bMasterHi()};
 
-/* ---------- 분석·마감 ---------- */
-const bRenderReport0=renderReport;
-window.renderReport=function(){
-  bRenderReport0();const m=$('#main');if(!m)return;
-  const cb=m.querySelector('.closebox');if(cb)cb.id='rp-close';
-  const hl=m.querySelector('.headline');if(hl&&hl.closest('section'))hl.closest('section').id='rp-ana';
-  const h=[...m.querySelectorAll('h2.sec')].find(x=>x.textContent.indexOf('수불부')>=0);if(h)h.id='rp-subul';
+/* ---------- 분석·마감 (2안 own screen; the sums come from the engine) ---------- */
+function bBar(v,max,cls){return '<span class="bbar"><i class="'+(cls||'')+'" style="width:'+(max>0?Math.max(0,Math.min(100,v/max*100)).toFixed(1):0)+'%"></i></span>'}
+function bGroupTbl(rows,useAmt,first,o){
+  o=o||{};const tot=rows.reduce((s,x)=>s+(useAmt?x.a:x.kgq),0);
+  rows=rows.slice().sort((x,y)=>(useAmt?y.a-x.a:y.kgq-x.kgq)||y.n-x.n);const shown=rows.slice(0,o.limit||15);const max=shown.length?(useAmt?shown[0].a:shown[0].kgq):0;
+  if(!rows.length)return bEmpty('이 달 출고 기록이 없습니다.');
+  return '<div class="bscroll"><table class="g"><thead><tr><th style="width:6%">순위</th><th>'+first+'</th><th style="width:16%">출고금액(원)</th><th style="width:14%">출고량(kg)</th><th style="width:9%">건수</th><th style="width:24%">비중</th></tr></thead><tbody>'+
+    shown.map((x,i)=>{const v=useAmt?x.a:x.kgq;return '<tr><td class="c">'+(i+1)+'</td><td><span class="bnm">'+x.label+'</span></td><td class="r">'+(x.a?won.format(Math.round(x.a)):'<span class="mu">-</span>')+'</td><td class="r">'+bN(x.kgq)+'</td><td class="r">'+x.n+'</td><td><span class="bpct">'+bBar(v,max)+'<b>'+(tot>0?(v/tot*100).toFixed(1):'0.0')+'%</b></span></td></tr>'}).join('')+
+    '</tbody></table></div>'+(rows.length>shown.length?'<p class="bnote">외 '+(rows.length-shown.length)+'개</p>':'');
+}
+function renderReport(){
+  const m=$('#main');const nd=noData();if(nd){m.innerHTML=nd;return}
+  const u=st.ui.report,months=monthsList();if(!months.includes(u.ym))u.ym=months[0];
+  if(!['all','F','R'].includes(u.wh))u.wh='all';const wh=st.ui.cat==='M'?u.wh:'all';
+  const outs=monthOut(u.ym,wh);let amt=0,priced=0,kgo=0;for(const t of outs){const a=amtOf(t);if(a){amt+=a;priced++}kgo+=kgOut(t)}
+  const prevAmt=monthOut(addMonths(u.ym,-1),wh).reduce((s,t)=>s+amtOf(t),0),useAmt=amt>0;
+  let stockAmt=0;for(const L of st.lots.values()){if(L._missing||!inCat(L))continue;const q=totOf(L.id);if(q>0.004)stockAmt+=q*priceOf(L)}
+  const cond='<section class="bs bcbar" aria-label="조회 조건"><span class="bcbi"><b>대상월</b><select class="bsel w140" data-f="report.ym" aria-label="대상월">'+months.map(x=>'<option value="'+x+'"'+(x===u.ym?' selected':'')+'>'+ymLabel(x)+'</option>').join('')+'</select></span>'+
+    '<span class="bcbi"><b>구분</b>'+bSel('cat',bCatOpts(),st.ui.cat,{label:'구분',cls:'w100'})+'</span>'+
+    (st.ui.cat==='M'?'<span class="bcbi"><b>창고</b>'+bRad([['all','전체'],['F','냉동고'],['R','냉장고']],'set',u.wh,'report.wh')+'</span>':'')+
+    '<span class="bcbi grow"></span><span class="btool"><button type="button" class="bb xl needs-dl" data-act="xSubul">'+B_IC.xl+'수불부 다운로드</button><button type="button" class="bb xl needs-dl" data-act="xMonthEnd">'+B_IC.xl+'월말 재고 다운로드</button></span></section>';
+  // 1. 재고·출고금액 분석
+  const pct=useAmt&&prevAmt>0?(amt-prevAmt)/prevAmt*100:null;
+  const strip='<div class="brs">'+
+    '<div class="brs-c big"><span>'+ymLabel(u.ym)+' 출고금액</span><b>'+(useAmt?won.format(Math.round(amt)):'-')+'<small>원</small></b><span>'+(pct==null?'전월 '+won.format(Math.round(prevAmt))+'원':'전월보다 <b class="'+(pct>=0?'pos':'neg')+'">'+Math.abs(pct).toFixed(1)+'% '+(pct>=0?'많음':'적음')+'</b>')+'</span></div>'+
+    '<div class="brs-c"><span>출고</span><b>'+outs.length+'<small>건</small></b></div><div class="brs-c"><span>출고량 (kg 품목)</span><b>'+kg(kgo)+'<small>kg</small></b></div>'+
+    '<div class="brs-c"><span>단가 있는 출고</span><b>'+priced+'<small>건</small></b></div><div class="brs-c"><span>현재 재고금액</span><b>'+won.format(Math.round(stockAmt))+'<small>원</small></b></div></div>'+
+    (!useAmt&&outs.length?'<p class="bnote">이 달 출고 '+outs.length+'건에 단가가 없어 금액을 계산하지 못했습니다. 아래 표는 출고량(kg) 기준입니다. 로트에 단가를 넣으면 지난 출고까지 금액이 다시 계산됩니다. <button type="button" class="blk needs-write" data-act="noprice">단가 없는 로트 보기</button></p>':
+      (useAmt&&priced<outs.length?'<p class="bnote">단가 없는 출고 '+(outs.length-priced)+'건은 금액에서 빠졌습니다.</p>':''));
+  const six=[];for(let i=5;i>=0;i--){const mm=addMonths(u.ym,-i),o=monthOut(mm,wh);six.push({m:mm,a:o.reduce((s,t)=>s+amtOf(t),0),k:o.reduce((s,t)=>s+kgOut(t),0),n:o.length})}
+  const sixAmt=six.some(x=>x.a>0),sixMax=Math.max(0,...six.map(x=>sixAmt?x.a:x.k));
+  const sixTbl='<div class="bscroll"><table class="g"><thead><tr><th style="width:16%">월</th><th style="width:20%">출고금액(원)</th><th style="width:16%">출고량(kg)</th><th style="width:10%">건수</th><th>'+(sixAmt?'출고금액':'출고량')+'</th></tr></thead><tbody>'+
+    six.map(x=>'<tr class="'+(x.m===u.ym?'on':'')+'"><td class="c">'+ymLabel(x.m)+'</td><td class="r">'+(x.a?won.format(Math.round(x.a)):'<span class="mu">-</span>')+'</td><td class="r">'+bN(x.k)+'</td><td class="r">'+x.n+'</td><td>'+bBar(sixAmt?x.a:x.k,sixMax,x.m===u.ym?'':'dim')+'</td></tr>').join('')+'</tbody></table></div>';
+  const byCat=groupOut(outs,(t,L)=>catOf(L)).map(o=>Object.assign(o,{label:bCatT(o.k)}));
+  const byItem=groupOut(outs,(t,L)=>catOf(L)+'|'+(L.n||'?')+'|'+unitOf(L)).map(o=>Object.assign(o,{label:bChip(o.L)+esc(o.L.n||'?')}));
+  const byUse=groupOut(outs,t=>t.pr||'').map(o=>Object.assign(o,{label:esc(o.k)}));
+  const byDest=groupOut(outs,t=>t.to||'').map(o=>Object.assign(o,{label:esc(o.k)}));
+  const unit='<span class="bsh">'+(useAmt?'출고금액 순':'출고량 순')+'</span>';
+  const ana='<div id="rp-ana" class="brp">'+bSec('재고·출고금액 분석','<span class="bsh">'+esc(ymLabel(u.ym))+(wh!=='all'?' · '+ROOM[wh]:'')+'</span>',strip)+
+    '<div class="bh-row"><div class="bh-a">'+bSec('최근 6개월 출고'+(sixAmt?'금액':'량'),'',sixTbl)+bSec('품목별 출고',unit,bGroupTbl(byItem,useAmt,'품목'))+'</div>'+
+    '<div class="bh-b">'+(st.ui.cat==='all'?bSec('구분별 출고',unit,bGroupTbl(byCat,useAmt,'구분',{limit:4})):'')+bSec('생산품목·용도별 출고',unit,bGroupTbl(byUse,useAmt,'생산품목·용도',{limit:10}))+bSec('출고처별 출고',unit,bGroupTbl(byDest,useAmt,'출고처',{limit:10}))+'</div></div></div>';
+  // 2. 월별 수불부
+  const rows=suBul(u.ym,wh),kgRows=rows.filter(r=>r.u==='kg');
+  const tot=kgRows.reduce((a,r)=>({op:a.op+r.op,in:a.in+r.in,out:a.out+r.out,cl:a.cl+r.cl}),{op:0,in:0,out:0,cl:0}),totAmt=rows.reduce((s,r)=>s+r.amt,0);
+  const subul=bSec('월별 수불부 · '+esc(ymLabel(u.ym)),'<span class="bsh">'+(wh==='all'&&(st.ui.cat==='all'||st.ui.cat==='M')?'해동·재냉동은 입고·출고에서 뺐습니다 · ':'')+rows.length+'개 품목</span>',
+    rows.length?'<div class="bscroll"><table class="g"><thead><tr><th style="width:4%">No</th><th style="width:8%">구분</th><th>품목</th><th style="width:6%">단위</th><th style="width:11%">기초</th><th style="width:11%">입고</th><th style="width:11%">출고</th><th style="width:11%">기말</th><th style="width:13%">출고금액(원)</th></tr></thead><tbody>'+
+      rows.map((r,i)=>'<tr><td class="c">'+(i+1)+'</td><td class="c">'+(r.c==='M'&&r.t?bMeatT(r.t):bCatT(r.c))+'</td><td><b class="nm">'+esc(r.n)+'</b></td><td class="c">'+esc(r.u)+'</td><td class="r">'+bN(r.op)+'</td><td class="r">'+(r.in?'<b class="pos">'+kg(r.in)+'</b>':'<span class="mu">-</span>')+'</td><td class="r">'+(r.out?'<b class="neg">'+kg(r.out)+'</b>':'<span class="mu">-</span>')+'</td><td class="r"><b>'+kg(r.cl)+'</b></td><td class="r">'+(r.amt?won.format(Math.round(r.amt)):'<span class="mu">-</span>')+'</td></tr>').join('')+
+      '</tbody><tfoot><tr><td></td><td></td><td>kg 품목 합계</td><td class="c">kg</td><td class="r">'+kg(tot.op)+'</td><td class="r">'+kg(tot.in)+'</td><td class="r">'+kg(tot.out)+'</td><td class="r">'+kg(tot.cl)+'</td><td class="r">'+(totAmt?won.format(Math.round(totAmt)):'-')+'</td></tr></tfoot></table></div>':bEmpty('이 달의 수불 기록이 없습니다.'),{id:'rp-subul'});
+  // 3. 월마감
+  const T=todayStr(),cl=months.slice(0,12).map(ym=>{const c=st.closings.get(ym),ct=c&&c.tot?WHS.filter(w=>c.tot[w]).map(w=>WHN[w]+' '+kg(c.tot[w])+' kg').join(', '):'';
+    return '<tr class="'+(ym===u.ym?'on':'')+'"><td class="c">'+ymLabel(ym)+'</td><td class="c">'+(c?bBd('마감 완료','u-on'):lastDay(ym)<T?bBd('마감 전','dd-soon'):bBd('진행 중','u-off'))+'</td><td class="c">'+(c?esc((c.at||'').slice(0,10)):'<span class="mu">-</span>')+'</td><td class="c">'+(c&&c.by?esc(who(c.by)):'<span class="mu">-</span>')+'</td><td>'+(ct?esc(ct):'<span class="mu">-</span>')+'</td></tr>'}).join('');
+  const c=st.closings.get(u.ym),isPast=lastDay(u.ym)<T;
+  const act=c?(st.canEdit?'<button type="button" class="bb danger needs-write" data-act="reopen">'+esc(ymLabel(u.ym))+' 마감 취소</button>':''):(st.db?'<button type="button" class="bb pr needs-write" data-act="closeMonth">'+esc(ymLabel(u.ym))+' 마감하기</button>':'');
+  const close=bSec('월마감','<span class="bsh">대상월은 위 조회 조건에서 바꿉니다</span>',
+    '<div class="bcl-row"><span class="bcl-st">'+esc(ymLabel(u.ym))+' '+(c?bBd('마감 완료','u-on'):bBd('마감 전','dd-soon'))+'</span><span class="bnote">'+(c?'마감한 달의 기록은 더 등록하거나 취소할 수 없습니다.'+(st.canEdit?' 고쳐야 하면 관리자가 마감을 취소하세요.':''):(isPast?'마감하면 이 달 기록을 더 고칠 수 없고 월말 재고가 저장됩니다.':'이 달이 끝난 뒤 마감하세요.'))+'</span><span class="grow"></span>'+act+'</div>'+
+    '<div class="bscroll"><table class="g"><thead><tr><th style="width:14%">월</th><th style="width:12%">상태</th><th style="width:14%">마감일</th><th style="width:12%">마감한 사람</th><th>월말 원료육 재고</th></tr></thead><tbody>'+cl+'</tbody></table></div>',{id:'rp-close'});
+  m.innerHTML=cond+ana+subul+close;
   const g=st.ui.bsecGo;st.ui.bsecGo=null;
-  if(g){const el=$('#rp-'+g);if(el)requestAnimationFrame(()=>{const y=el.getBoundingClientRect().top+window.scrollY-(bWide()?60:64);window.scrollTo(0,Math.max(0,y))})}
-};
+  if(g){const el=$('#rp-'+g);if(el)requestAnimationFrame(()=>{const y=el.getBoundingClientRect().top+window.scrollY-(bWide()?58:60);window.scrollTo(0,Math.max(0,y))})}
+}
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{

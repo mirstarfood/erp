@@ -306,7 +306,7 @@ tr.on .rad,.bcard[aria-pressed="true"] .rad{border-color:#1E56D0;background:#1E5
 .aub-h img{width:26px;height:26px;border-radius:4px;background:#FFFFFF}
 .aub-h b{font-size:15px;font-weight:700}
 .aub-h small{font-size:12px;color:#B9C3D8}
-.aub-main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 16px}
+.au-b .aub-main{flex:1;width:auto;max-width:none;margin:0;display:flex;align-items:center;justify-content:center;padding:40px 16px}
 .aub-wrap{width:100%;max-width:880px;display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
 .aub-box{background:#FFFFFF;border:1px solid #D2D8E1;border-radius:2px}
 .aub-login{flex:1 1 440px}

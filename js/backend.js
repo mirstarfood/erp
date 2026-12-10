@@ -231,11 +231,11 @@
         '<button type="submit" class="au-btn">로그인</button>' +
         '<div class="au-or"><span></span>처음 사용하시나요?<span></span></div>' +
         '<button type="button" class="au-btn2" data-au="to-signup">계정 만들기</button>' +
-        '<p class="au-muted au-center au-small">계정을 만들면 관리자가 승인한 뒤 사용할 수 있어요.</p>' +
+        '<p class="au-muted au-center au-small">처음이면 계정을 만들고 바로 사용할 수 있어요.</p>' +
         '</form>';
     } else if (v === "signup") {
       h = '<form class="au-form" data-form="signup" novalidate>' +
-        '<div class="au-head"><h1 id="auT">계정 만들기</h1><p>만든 뒤 관리자가 승인하면 사용할 수 있어요.</p></div>' +
+        '<div class="au-head"><h1 id="auT">계정 만들기</h1><p>만들면 바로 사용할 수 있어요.</p></div>' +
         '<div class="au-f"><label for="au-name">이름</label><input id="au-name" name="name" type="text" autocomplete="name" placeholder="예: 김도윤" required></div>' +
         '<div class="au-f"><label for="au-email">이메일</label><input id="au-email" name="email" type="email" autocomplete="username" placeholder="이메일 주소" value="' + esc(lastEmail) + '" required></div>' +
         pwField("au-pw", "비밀번호 <span class=\"au-muted\">(8자 이상)</span>", "new-password") +

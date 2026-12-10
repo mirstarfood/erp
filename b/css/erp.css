@@ -1176,3 +1176,27 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 /* calendar always shows 6 week rows so the popup never changes height between months */
 .pk .calg .cx{height:28px}
 @media (max-width:700px){.pk .calg .cx{height:34px}}
+
+/* ---------- 입고: 품목을 검색해서 고르기 ---------- */
+.bip{display:flex;flex-direction:column;gap:6px;width:100%;padding:4px 0}
+.bip>.bi{width:100%;height:36px;font-size:15px}
+.bip-l{display:flex;flex-direction:column;border:1px solid #CBD3DE;background:#FFFFFF;max-height:min(420px,55vh);overflow:auto}
+.bip-h{padding:6px 10px;font-size:12px;font-weight:700;color:#5B6371;background:#F3F5F8;border-bottom:1px solid #E3E7ED}
+.bip-r{display:grid;grid-template-columns:auto minmax(0,auto) minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;border-bottom:1px solid #EEF0F3;background:#FFFFFF;font:inherit;font-size:13.5px;color:#191C22;text-align:left;cursor:pointer}
+.bip-r:hover,.bip-r:focus-visible{background:#EEF3FD}
+.bip-r b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bip-r .d{color:#5B6371;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bip-r .e{color:#5B6371;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.bip-l .bempty{margin:0;padding:14px 10px}
+.bip-new{position:sticky;bottom:0;display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:0;border-top:1px solid #E3E7ED;background:#FFFFFF;font:inherit;font-size:13.5px;font-weight:700;color:#2160D3;text-align:left;cursor:pointer}
+.bip-new:hover{background:#EEF3FD}
+.bip-new svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2}
+.bipsel{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;width:100%;padding:8px 10px;margin:3px 0;border:1px solid #AFC4F0;background:#EEF3FD}
+.bipsel b{font-size:15px}
+.bipsel .mu{font-size:13px}
+.bipsel .sp{flex:1}
+@media (max-width:859px){
+  .bip-r{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"a b e" "a d d";row-gap:2px}
+  .bip-r .a{grid-area:a}.bip-r b{grid-area:b}.bip-r .d{grid-area:d;font-size:12.5px}.bip-r .e{grid-area:e}
+  .bipsel .sp{flex-basis:100%;height:0}
+}

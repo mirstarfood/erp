@@ -15,7 +15,7 @@ const NAME_LABEL={M:'제품명',P:'제품명',S:'품명',K:'품명'};
 const NAME_PH={M:'예: 목전지',P:'예: 바베큐폭립 500g',S:'예: 불고기 양념',K:'예: 진공 필름 300'};
 const MODES=[['in','입고'],['out','출고'],['thaw','해동'],['refreeze','재냉동'],['adj','재고 조정']];
 const PKINDS=['매입처','출고처','내부'];
-const ROUTES=['home','stock','entry','ledger','report','master'];
+const ROUTES=['home','stock','entry','ledger','report','master','cal','tasks'];
 const SIZE_LIMIT=180000;
 const WD=['일','월','화','수','목','금','토'];
 const enc=new TextEncoder();
@@ -1318,11 +1318,13 @@ function loadRoom(){try{const v=localStorage.getItem('erpb.room');if(['all','F',
 function stockRoom(){const r=st.ui.stock.room;return (r==='F'||r==='R'||r==='A')?r:''}
 function renderPage(){
   const r=st.ui.route;hiNav();
+  if(r==='cal'||r==='tasks'){if(window.ERPCal)ERPCal.render(r);return}
+  if(window.ERPCal)ERPCal.leave();
   if(r==='home')renderHome();else if(r==='stock')renderStock();else if(r==='entry')renderEntry();else if(r==='ledger')renderLedger();else if(r==='master')renderMaster();else renderReport();
   document.querySelectorAll('#main .dt').forEach(dtHint);
 }
 function route(){
-  const h=location.hash.replace(/^#/,'');let r=ROUTES.includes(h)?h:'home';const al=ALIAS[h];
+  const h=location.hash.replace(/^#/,'').split('/')[0];let r=ROUTES.includes(h)?h:'home';const al=ALIAS[h];
   if(al){r=al[0];
     if(r==='entry'){const e=st.ui.entry,m=al[1];if(!(m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze'))&&e.mode!==m){e.mode=m;e.err='';const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>0.004))))e.lot=''}}
     else if(st.ui.master.tab!==al[1]){st.ui.master.tab=al[1];st.ui.master.q=''}}

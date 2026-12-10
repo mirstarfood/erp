@@ -360,6 +360,8 @@
     fillAccount();
     markReady();
     startLive();
+    window.erpSB = sb; window.erpMe = { id: profile.id, name: profile.name, role: profile.role };
+    try { document.dispatchEvent(new CustomEvent("erp:ready")); } catch (e) {}
     if (profile.role === "admin") countPending();
   }
 

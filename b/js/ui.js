@@ -4,7 +4,7 @@
 
 /* ---------- shared bits ---------- */
 function bWide(){return window.matchMedia('(min-width:860px)').matches}
-const B_T={home:'대시보드',stock:'재고현황',in:'입고등록',out:'출고등록',move:'이동등록 (해동·재냉동)',adj:'재고조정',ledger:'입출고내역',report:'분석·마감',items:'품목관리',parts:'거래처관리'};
+const B_T={cal:'일정관리',tasks:'업무공유',home:'대시보드',stock:'재고현황',in:'입고등록',out:'출고등록',move:'이동등록 (해동·재냉동)',adj:'재고조정',ledger:'입출고내역',report:'분석·마감',items:'품목관리',parts:'거래처관리'};
 const B_MT={stock:'재고조회',move:'이동등록'};
 const B_IC={
   in:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 14v5h16v-5"/></svg>',
@@ -111,10 +111,10 @@ function renderHome(){
     const warn=[['over','지남','소비기한 지남'],['soon','soon','90일 이내'],['mid','mid','91~180일']].map(([f,,label])=>{const o=fl[f];return '<a class="bmw" href="#stock" data-act="flag" data-v="'+f+'">'+(o.d!=null?bBd(ddText(o.d),'dd-'+(f==='over'?'over':f)):'')+'<span>'+label+'</span><b>'+o.n+'로트</b></a>'}).join('');
     m.innerHTML='<div class="bm-top"><span>'+esc(todayStr()+' ('+WD[new Date().getDay()]+')')+'</span><span>'+esc(st.names.get(st.me)||'')+(st.names.get(st.me)?' · '+(st.canEdit?'관리자':'직원'):'')+'</span></div>'+
       '<div class="bm-pad"><div class="bm-tiles">'+tile('in',B_IC.in,'k-in','입고등록')+tile('out',B_IC.out,'k-out','출고등록')+tile('move',B_IC.thaw,'k-mv','해동·재냉동')+tile('adj',B_IC.adj,'k-adj','재고조정')+
-      tile('stock',B_IC.stock,'k-nv','재고조회')+tile('ledger',B_IC.ledger,'k-nv','입출고내역')+tile('items',B_IC.items,'k-nv','품목관리')+tile('parts',B_IC.parts,'k-nv','거래처관리')+tile('report',B_IC.report,'k-nv','분석·마감')+'</div>'+
+      tile('stock',B_IC.stock,'k-nv','재고조회')+tile('ledger',B_IC.ledger,'k-nv','입출고내역')+tile('items',B_IC.items,'k-nv','품목관리')+tile('parts',B_IC.parts,'k-nv','거래처관리')+tile('report',B_IC.report,'k-nv','분석·마감')+tile('cal',B_IC.cal,'k-nv','일정관리')+tile('tasks','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>','k-nv','업무공유'+(window.ERPCal?ERPCal.badge():''))+'</div>'+
       '<section class="bm-box"><h2>오늘 작업</h2><div class="bm-cnt"><a href="#ledger" data-b="today" data-v="입고"><span>입고</span><b class="pos">'+c['입고']+'</b></a><a href="#ledger" data-b="today" data-v="출고"><span>출고</span><b class="neg">'+c['출고']+'</b></a><a href="#ledger" data-b="today" data-v="이동"><span>이동</span><b class="mv">'+(c['해동']+c['재냉동'])+'</b></a><a href="#ledger" data-b="today" data-v="조정"><span>조정</span><b class="adj">'+c['조정']+'</b></a></div></section>'+
       '<section class="bm-box"><h2>소비기한 경고</h2>'+warn+'</section></div>';
-    return;
+    if(window.ERPCal)ERPCal.home();return;
   }
   const outAmt=monthOut(ym,'all').reduce((s,t)=>s+amtOf(t),0),prevAmt=monthOut(addMonths(ym,-1),'all').reduce((s,t)=>s+amtOf(t),0);
   let stockAmt=0;for(const L of st.lots.values()){if(L._missing)continue;const q=totOf(L.id);if(q>0.004)stockAmt+=q*priceOf(L)}
@@ -144,6 +144,7 @@ function renderHome(){
   const recTbl=recent.length?'<div class="bscroll"><table class="g"><thead><tr><th style="width:11%">일시</th><th style="width:8%">종류</th><th style="width:10%">보관</th><th style="width:22%">품목</th><th style="width:14%">업체</th><th style="width:12%">수량</th><th style="width:12%">금액(원)</th><th style="width:9%">작성자</th></tr></thead><tbody>'+
     recent.map(t=>{const L=st.lots.get(t.l)||{n:'?'},a=(t.k==='입고'||t.k==='출고')?amtOf(t):0;return '<tr data-tx="'+esc(t.id)+'" tabindex="0" class="'+(t.vd?'void':'')+'"><td class="c">'+bMD(t.d)+' '+bTime(t)+'</td><td class="c">'+bKind(kindOf(t))+'</td><td class="c">'+bWhTx(t,L)+'</td><td><span class="bnm">'+bChip(L)+esc(L.n)+'</span></td><td>'+esc(L.v||'-')+'</td><td class="r">'+bQ(t)+' '+esc(unitOf(L))+'</td><td class="r">'+(a?won.format(Math.round(a)):'<span class="mu">-</span>')+'</td><td class="c">'+esc(bWho(t))+'</td></tr>'}).join('')+'</tbody></table></div>':bEmpty('아직 기록이 없습니다.');
   const more=href=>'<a class="bs-more" href="#'+href+'">전체 보기 ›</a>';
+  setTimeout(()=>{if(window.ERPCal&&st.ui.route==='home')ERPCal.home()},0);
   m.innerHTML=today+'<div class="bh-row"><div class="bh-a">'+bSec('원료육 창고별 재고 (kg)',more('stock'),roomTbl)+bSec('구분별 재고',more('stock'),catTbl)+'</div><div class="bh-b">'+bSec('소비기한·확인 필요',more('stock'),expTbl)+'</div></div>'+bSec('최근 입출고',more('ledger'),recTbl);
 }
 

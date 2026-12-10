@@ -1,6 +1,8 @@
 /* MirstarFood ERP 캘린더 화면 (일정관리, 업무공유). 로직은 cal.js.
    1안(js/calui.js)과 2안(b/js/calui.js)은 같은 파일이고, 각 화면의 부품을 씁니다:
-   1안은 ph·b1·dc·ctabs·seg2, 2안(body.skin-b)은 bb·bs·표. 색과 선은 각 앱의 cal.css. */
+   1안은 ph·b1·dc·ctabs·seg2, 2안(body.skin-b)은 bb·bs·표. 색과 선은 각 앱의 cal.css.
+   월·주·일 보기는 화면을 꽉 채우고, PC에서 일정·날짜를 누르면 그 자리 옆에 카드가 뜹니다.
+   휴대폰은 아래에서 올라오는 창(시트)으로 보여 줍니다. 입력·수정은 오른쪽(휴대폰은 아래) 시트. */
 (function () {
   "use strict";
   var K = window.ERPCal, S = K.S, u = K.u, m = K.m, E = u.esc;
@@ -10,10 +12,10 @@
   var I = {
     prev: ic("M15 6l-6 6 6 6"), next: ic("M9 6l6 6-6 6"), plus: ic("M12 5v14M5 12h14"), send: ic("M4 12l16-8-6 16-2.5-6.5z"),
     bell: ic("M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"), filt: ic("M4 6h16M7 12h10M10 18h4"), search: ic("M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"),
-    check: ic("M5 12.5l4.5 4.5L19 7.5")
+    check: ic("M5 12.5l4.5 4.5L19 7.5"), x: ic("M6 6l12 12M18 6L6 18"), day: ic("M4 5h16v15H4zM4 10h16M9 14h6"), back: ic("M15 6l-6 6 6 6")
   };
   /* ---------- 앱별 부품 ---------- */
-  function bt(k) { return (B2() ? { b: "bb", p: "bb pr", sm: "bb sm", psm: "bb pr sm", ic: "bb ic", d: "bb danger" } : { b: "b1", p: "b1 p", sm: "b1 sm", psm: "b1 p sm", ic: "b1 ic", d: "b1 danger" })[k]; }
+  function bt(k) { return (B2() ? { b: "bb", p: "bb pr", sm: "bb sm", psm: "bb pr sm", ic: "bb ic", d: "bb danger", dsm: "bb danger sm" } : { b: "b1", p: "b1 p", sm: "b1 sm", psm: "b1 p sm", ic: "b1 ic", d: "b1 danger", dsm: "b1 danger sm" })[k]; }
   function head(title, sub, acts) {
     if (B2()) return '<div class="cvb-head"><p>' + sub + '</p><div class="cvb-acts">' + acts + "</div></div>";
     return ph(title, sub, acts);
@@ -23,8 +25,8 @@
     return '<section class="dc ' + (cls || "") + '"' + (id ? ' id="' + id + '"' : "") + '><div class="dh"><h2>' + title + "</h2>" + (right || "") + "</div>" + body + "</section>";
   }
   function seg(k, opts, cur, cls) { return '<div class="' + (B2() ? "cvb-seg" : "seg2") + " " + (cls || "") + '" role="group">' + opts.map(function (o) { return '<button type="button" data-cv="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; }
-  function wideM() { return window.matchMedia("(min-width:1100px)").matches; }
   function phone() { return window.matchMedia("(max-width:759px)").matches; }
+  function empty(t) { return '<p class="' + (B2() ? "bempty" : "dempty") + '">' + t + "</p>"; }
   function stChip(s) { return s ? '<span class="cv-st s-' + s + '">' + K.STN[s] + "</span>" : ""; }
   function catTag(c) { return '<span class="cv-cat c-' + E(c) + '"><i></i>' + E(K.CATN[c] || "일반") + "</span>"; }
   function pushBar() {
@@ -34,42 +36,51 @@
       (s === "off" ? '<button type="button" class="' + bt("psm") + '" data-cv="push-on">알림 켜기</button>' : '<button type="button" class="' + bt("sm") + '" data-cv="push-hide">닫기</button>') + "</div>";
   }
   function testBtn() { return K.pushState() === "on" ? '<button type="button" class="' + bt("b") + '" data-cv="push-test">' + I.bell + "알림 테스트</button>" : ""; }
+  /* 화면에서 쓸 수 있는 높이: 요소 위치부터 화면 아래(휴대폰 하단 메뉴 제외)까지 */
+  function availH(el, extra) {
+    var top = el.getBoundingClientRect().top, tb = document.querySelector(".tabbar"), bottom = 14;
+    if (tb && getComputedStyle(tb).display !== "none" && getComputedStyle(tb).position === "fixed") bottom += tb.offsetHeight;
+    return Math.max(260, window.innerHeight - top - bottom - (extra || 0));
+  }
 
-  /* 한 줄 일정 (날짜 목록, 주간, 대시보드 공용) */
+  /* 한 줄 일정 (목록, 주간, 대시보드, 카드 공용) */
   function item(e, d, full) {
     var r = m.role(e), sst = m.statusOf(e), done = m.isDone(e), who = m.whoText(e);
     var act = r === "recv" && !done ? '<button type="button" class="' + bt("sm") + ' cv-done" data-cv="status" data-v="done" data-id="' + e.id + '">' + I.check + "완료</button>" : "";
+    var memo = e.memo ? (full ? '<span class="cv-memo">' + E(e.memo) + "</span>" : '<span class="cv-memo1">' + E(e.memo.split("\n")[0]) + "</span>") : "";
     return '<div class="cv-item c-' + E(e.color) + (done ? " is-done" : "") + (r === "recv" && sst === "new" ? " is-new" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
       '<i class="cv-bar2"></i><span class="cv-it"><span class="cv-t1">' + (e.kind === "task" ? '<span class="cv-tk">' + (r === "recv" ? "받은 업무" : "보낸 업무") + "</span>" : "") + "<b>" + E(e.title) + "</b></span>" +
-      "<small>" + E(m.timeOn(e, d)) + (who ? " · " + E(who) : "") + "</small>" +
-      (full && e.memo ? '<span class="cv-memo">' + E(e.memo) + "</span>" : "") + "</span>" +
+      "<small>" + E(m.timeOn(e, d)) + (who ? " · " + E(who) : "") + "</small>" + memo + "</span>" +
       '<span class="cv-ia">' + (e.kind === "task" ? stChip(sst) : "") + act + "</span></div>";
   }
   function erpBlock(d, big) {
     if (!S.erp) return "";
-    var x = m.erpDay(d), h = "", lim = big ? 30 : 8;
+    var x = m.erpDay(d), h = "", lim = big ? 40 : 6;
     if (x.exp.length) h += '<div class="cv-erp"><b>소비기한 되는 재고 ' + x.exp.length + "건</b>" + x.exp.slice(0, lim).map(function (L) {
       var q = typeof totOf === "function" ? totOf(L.id) : 0;
       return '<a href="#stock" class="cv-erpr"><span>' + E(L.n) + (L.o ? " · " + E(L.o) : "") + (L.v ? " · " + E(L.v) : "") + "</span><em>" + (typeof kg === "function" ? kg(q) : q) + " " + E(typeof unitOf === "function" ? unitOf(L) : "kg") + "</em></a>";
     }).join("") + (x.exp.length > lim ? "<small>외 " + (x.exp.length - lim) + "건</small>" : "") + "</div>";
     if (x.close) h += '<div class="cv-erp"><b>' + (+x.close.slice(5)) + '월 마감 전</b><a href="#report" class="cv-erpr"><span>분석·마감에서 이달 마감하기</span></a></div>';
-    if (big && (x.tin || x.tout)) h += '<div class="cv-erp gray"><b>이날 입출고</b><a href="#ledger" class="cv-erpr"><span>입고 ' + x.tin + "건 · 출고 " + x.tout + "건</span><em>입출고 내역</em></a></div>";
+    if (big) h += '<div class="cv-erp gray"><b>이날 입출고</b><a href="#ledger" class="cv-erpr"><span>입고 ' + x.tin + "건 · 출고 " + x.tout + "건</span><em>입출고 내역</em></a></div>";
     return h;
   }
-  function agenda(d, big) {
-    var evs = m.dayEvents(d), hol = K.HOL[d];
-    var t = E(u.longD(d, true)) + (hol ? ' <span class="cv-hol">' + E(hol) + "</span>" : "") + (d === u.today() ? ' <span class="cv-td">오늘</span>' : "");
-    var body = '<form id="cvQuick" class="cv-quick" autocomplete="off"><input type="text" class="' + (B2() ? "bi" : "") + '" name="q" placeholder="빠른 추가: 제목 쓰고 Enter (이날 종일 일정)" aria-label="빠른 추가"></form>' +
-      (evs.length ? '<div class="cv-list">' + evs.map(function (e) { return item(e, d, big); }).join("") + "</div>" : '<p class="' + (B2() ? "bempty" : "dempty") + '">' + (S.loaded ? "일정이 없습니다." : "불러오는 중입니다.") + "</p>") + erpBlock(d, big);
-    return sec(t, '<button type="button" class="' + bt("sm") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + "일정</button>", body, big ? "cv-dayc" : "cv-side", big ? "" : "cvSide");
+  function quick(d) { return '<form id="cvQuick" class="cv-quick" data-d="' + d + '" autocomplete="off"><input type="text" class="' + (B2() ? "bi" : "") + '" name="q" placeholder="빠른 추가: 제목 쓰고 Enter (이날 종일 일정)" aria-label="빠른 추가"></form>'; }
+  function dayList(d, full) {
+    var evs = m.dayEvents(d);
+    return evs.length ? '<div class="cv-list">' + evs.map(function (e) { return item(e, d, full); }).join("") + "</div>" : empty(S.loaded ? "일정이 없습니다." : "불러오는 중입니다.");
   }
+  function dayTitle(d) { var hol = K.HOL[d]; return E(u.longD(d, true)) + (hol ? ' <span class="cv-hol">' + E(hol) + "</span>" : "") + (d === u.today() ? ' <span class="cv-td">오늘</span>' : ""); }
 
   /* ---------- 월 ---------- */
-  function monthHtml() {
-    var rg = m.range(), T = u.today(), curM = S.cur.slice(0, 7), maxL = phone() ? 2 : wideM() ? 4 : 3, marks = m.erpMarks(rg[0], rg[1]);
+  function monthHtml(rowH) {
+    var rg = m.range(), T = u.today(), curM = S.cur.slice(0, 7), ph2 = phone();
+    var headH = ph2 ? 24 : 28, moreH = ph2 ? 15 : 20, laneH = ph2 ? 17 : 23, gap = ph2 ? 1 : 2;
+    var maxL = Math.max(1, Math.floor((rowH - headH - moreH - 4) / (laneH + gap)));
+    var marks = m.erpMarks(rg[0], rg[1]);
     var h = '<div class="cv-month"><div class="cv-wh">' + K.WD.map(function (w, i) { return '<span class="' + (i === 0 ? "is-sun" : i === 6 ? "is-sat" : "") + '">' + w + "</span>"; }).join("") + "</div>";
     for (var ws = new Date(rg[0]); ws < rg[1]; ws = u.add(ws, 7)) {
-      var L = m.weekLanes(ws, maxL), row = '<div class="cv-wk" style="--lanes:' + maxL + '">';
+      var L = m.weekLanes(ws, maxL);
+      var row = '<div class="cv-wk" style="height:' + rowH + "px;grid-template-rows:" + headH + "px repeat(" + maxL + "," + laneH + "px) " + moreH + 'px 1fr">';
       for (var i = 0; i < 7; i++) {
         var d = u.ymd(u.add(ws, i)), dd = u.pd(d), hol = K.HOL[d], mk = marks[d];
         var cls = "cv-d" + (d.slice(0, 7) !== curM ? " is-out" : "") + (d === T ? " is-today" : "") + (d === S.sel ? " is-sel" : "") + (dd.getDay() === 0 || hol ? " is-sun" : dd.getDay() === 6 ? " is-sat" : "") + (mk ? " has-mk" : "");
@@ -81,57 +92,155 @@
         row += '<button type="button" class="cv-ev c-' + E(e.color) + (timed ? " is-timed" : "") + (b.cl ? " is-cl" : "") + (b.cr ? " is-cr" : "") + (m.isDone(e) ? " is-done" : "") + (r === "recv" && m.statusOf(e) === "new" ? " is-new" : "") + '" style="grid-column:' + (b.s + 1) + " / span " + b.n + ";grid-row:" + (b.lane + 2) + '" data-cv="open" data-id="' + e.id + '" title="' + E(e.title + " · " + m.whenText(e)) + '">' +
           (timed ? '<i></i><span class="cv-tm">' + u.hm(new Date(e.start_at)) + "</span>" : "") + (e.kind === "task" ? '<span class="cv-tk">업무</span>' : "") + "<span>" + E(e.title) + "</span></button>";
       });
-      L.more.forEach(function (n, k) { if (n) { var d2 = u.ymd(u.add(ws, k)); row += '<button type="button" class="cv-more" style="grid-column:' + (k + 1) + ";grid-row:" + (maxL + 2) + '" data-cv="day" data-v="' + d2 + '">+' + n + (phone() ? "" : "개 더") + "</button>"; } });
+      L.more.forEach(function (n, k) { if (n) { var d2 = u.ymd(u.add(ws, k)); row += '<button type="button" class="cv-more" style="grid-column:' + (k + 1) + ";grid-row:" + (maxL + 2) + '" data-cv="day" data-v="' + d2 + '">+' + n + (ph2 ? "" : "개 더") + "</button>"; } });
       h += row + "</div>";
     }
     return h + "</div>";
   }
-  /* ---------- 주 (주간 업무표) ---------- */
+  /* ---------- 주 (주간 업무표, 화면 높이만큼) ---------- */
   function weekHtml() {
-    var rg = m.range(), T = u.today(), h = '<div class="cv-week">';
+    var rg = m.range(), T = u.today(), h = '<div class="cv-week" id="cvWeek">';
     for (var i = 0; i < 7; i++) {
       var d = u.ymd(u.add(rg[0], i)), dd = u.pd(d), hol = K.HOL[d], evs = m.dayEvents(d), x = S.erp ? m.erpDay(d) : null;
       h += '<section class="cv-wc' + (d === T ? " is-today" : "") + (d === S.sel ? " is-sel" : "") + (dd.getDay() === 0 || hol ? " is-sun" : dd.getDay() === 6 ? " is-sat" : "") + '">' +
-        '<button type="button" class="cv-wch" data-cv="dayview" data-v="' + d + '" title="이 날 자세히 보기"><b>' + dd.getDate() + "</b><span>" + K.WD[dd.getDay()] + "요일</span>" + (hol ? "<em>" + E(hol) + "</em>" : "") + "</button>" +
-        '<div class="cv-wl">' + (evs.length ? evs.map(function (e) { return item(e, d, false); }).join("") : '<p class="cv-none">일정 없음</p>') +
-        (x && x.exp.length ? '<a class="cv-wmk" href="#stock">소비기한 되는 재고 ' + x.exp.length + "건</a>" : "") + (x && x.close ? '<a class="cv-wmk" href="#report">' + (+x.close.slice(5)) + "월 마감 전</a>" : "") + "</div>" +
-        '<button type="button" class="cv-wadd needs-write" data-cv="new" data-v="' + d + '">' + I.plus + "추가</button></section>";
+        '<button type="button" class="cv-wch" data-cv="dayview" data-v="' + d + '" title="이 날 크게 보기"><b>' + dd.getDate() + "</b><span>" + K.WD[dd.getDay()] + "요일</span>" + (hol ? "<em>" + E(hol) + "</em>" : "") + (evs.length ? '<i class="cv-wn">' + evs.length + "</i>" : "") + "</button>" +
+        '<div class="cv-wl">' + evs.map(function (e) { return item(e, d, false); }).join("") +
+        (x && x.exp.length ? '<a class="cv-wmk" href="#stock">소비기한 되는 재고 ' + x.exp.length + "건</a>" : "") + (x && x.close ? '<a class="cv-wmk" href="#report">' + (+x.close.slice(5)) + "월 마감 전</a>" : "") +
+        '<button type="button" class="cv-wfill needs-write" data-cv="new" data-v="' + d + '" aria-label="' + E(u.longD(d)) + ' 일정 추가"><span>' + I.plus + "추가</span></button></div></section>";
     }
     return h + "</div>";
+  }
+  /* ---------- 일 (하루를 화면 가득) ---------- */
+  function dayHtml() {
+    var d = S.sel, evs = m.dayEvents(d), allD = evs.filter(function (e) { return e.all_day || m.timeOn(e, d) === "종일"; }), timed = evs.filter(function (e) { return allD.indexOf(e) < 0; });
+    var openRecv = (S.tloaded ? S.recv : S.ev).filter(function (e) { return m.role(e) === "recv" && !m.isDone(e); }).sort(function (a, b) { return a.start_at < b.start_at ? -1 : 1; });
+    var main = '<div class="cv-dmain" id="cvDayMain">' +
+      '<div class="cv-dtop"><h2>' + dayTitle(d) + '</h2><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + "일정 추가</button></div>" + quick(d) +
+      (evs.length ? (allD.length ? '<div class="cv-dsec"><h3>종일</h3><div class="cv-list">' + allD.map(function (e) { return item(e, d, true); }).join("") + "</div></div>" : "") +
+        (timed.length ? '<div class="cv-dsec"><h3>시간 순</h3><div class="cv-list">' + timed.map(function (e) { return item(e, d, true); }).join("") + "</div></div>" : "")
+        : empty(S.loaded ? "이날 일정이 없습니다. 위 칸에 제목을 쓰고 Enter를 누르면 바로 추가됩니다." : "불러오는 중입니다.")) +
+      '<button type="button" class="cv-dfill needs-write" data-cv="new" data-v="' + d + '" aria-label="일정 추가"></button></div>';
+    var side = '<aside class="cv-dside">' +
+      sec("이날 재고·입출고", "", erpBlock(d, true) || empty("소비기한·월마감 표시를 켜면 보입니다."), "cv-dbox") +
+      sec("처리할 받은 업무", "", openRecv.length ? '<div class="cv-list">' + openRecv.slice(0, 8).map(function (e) { return item(e, m.evS(e), false); }).join("") + "</div>" : empty("처리할 받은 업무가 없습니다."), "cv-dbox") + "</aside>";
+    return '<div class="cv-dayv">' + main + side + "</div>";
   }
   function title() {
     var c = u.pd(S.cur);
     if (S.view === "month") return c.getFullYear() + "년 " + (c.getMonth() + 1) + "월";
-    if (S.view === "week") { var a = u.sow(c), b = u.add(a, 6); return (a.getMonth() + 1) + "월 " + a.getDate() + "일 ~ " + (b.getMonth() !== a.getMonth() ? (b.getMonth() + 1) + "월 " : "") + b.getDate() + "일"; }
+    if (S.view === "week") { var a = u.sow(c), b = u.add(a, 6); return a.getFullYear() + "년 " + (a.getMonth() + 1) + "월 " + a.getDate() + "일 ~ " + (b.getMonth() !== a.getMonth() ? (b.getMonth() + 1) + "월 " : "") + b.getDate() + "일"; }
     return u.longD(S.cur);
   }
   function legend() {
-    return '<div class="cv-leg">' + K.CATS.map(function (c) { return '<span class="c-' + c[0] + '"><i></i>' + c[1] + "</span>"; }).join("") +
+    return '<div class="cv-leg" id="cvLeg">' + K.CATS.map(function (c) { return '<span class="c-' + c[0] + '"><i></i>' + c[1] + "</span>"; }).join("") +
       '<label class="' + (B2() ? "bck" : "chk2") + '"><input type="checkbox" data-cvf="erp"' + (S.erp ? " checked" : "") + ">소비기한·월마감 표시</label></div>";
   }
   function cal() {
     var main = $("#main"); if (!main) return;
-    var keepY = window.scrollY, keepFocus = document.activeElement && document.activeElement.name === "q" && document.activeElement.closest("#cvQuick");
+    var keepY = window.scrollY, keepFocus = document.activeElement && document.activeElement.closest && document.activeElement.closest("#cvQuick");
     var acts = testBtn() + '<button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask">' + I.send + '업무 전달</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new">' + I.plus + "일정 등록</button>";
     var filt = '<select data-cvf="filt" class="' + (B2() ? "bsel" : "") + '" aria-label="보기 범위">' + K.FILTS.map(function (f) { return '<option value="' + f[0] + '"' + (S.filt === f[0] ? " selected" : "") + ">" + f[1] + "</option>"; }).join("") + "</select>";
     var bar = '<div class="cv-tb"><div class="cv-nav"><button type="button" class="' + bt("ic") + '" data-cv="prev" aria-label="이전">' + I.prev + '</button><button type="button" class="' + bt("b") + '" data-cv="today">오늘</button><button type="button" class="' + bt("ic") + '" data-cv="next" aria-label="다음">' + I.next + '</button><h2 class="cv-ttl">' + E(title()) + "</h2></div>" +
       seg("view", [["month", "월"], ["week", "주"], ["day", "일"]], S.view, "cv-vs") +
       (B2() ? filt : '<label class="b1 sel cv-fs">' + I.filt + filt + "</label>") + "</div>";
-    var body;
-    if (S.view === "month") body = '<div class="cv-wrap"><div class="cv-main">' + monthHtml() + legend() + "</div>" + agenda(S.sel, false) + "</div>";
-    else if (S.view === "week") body = weekHtml() + legend();
-    else body = '<div class="cv-dayv">' + agenda(S.sel, true) + "</div>";
-    var sub = S.view === "month" ? "날짜를 누르면 그날 일정이, 일정을 누르면 내용이 보입니다." : S.view === "week" ? "한 주 일정·업무를 날짜별로 봅니다. 날짜를 누르면 그날만 크게 봅니다." : "하루 일정·업무를 내용까지 봅니다. 화살표로 하루씩 넘깁니다.";
-    main.innerHTML = '<div class="cv cv-cal">' + head("일정관리", sub, acts) + pushBar() + bar + body + "</div>";
+    var sub = S.view === "month" ? (phone() ? "날짜를 누르면 그날 목록이 아래에서 올라옵니다." : "일정을 누르면 내용이, 날짜를 누르면 그날 목록이 바로 옆에 뜹니다.") : S.view === "week" ? "한 주 일정·업무를 날짜별로 봅니다. 빈 곳을 누르면 그날 일정이 추가됩니다." : "하루 일정·업무를 내용까지 봅니다. 화살표로 하루씩 넘깁니다.";
+    var body = S.view === "month" ? '<div id="cvGrid" class="cv-grid"></div>' + legend() : S.view === "week" ? weekHtml() + legend() : dayHtml();
+    main.innerHTML = '<div class="cv cv-cal cv-v-' + S.view + '">' + head("일정관리", sub, acts) + pushBar() + bar + body + "</div>";
+    if (S.view === "month") {
+      var g = $("#cvGrid"), lg = $("#cvLeg"), weeks = Math.round((m.range()[1] - m.range()[0]) / 604800000);
+      var avail = availH(g, (lg ? lg.offsetHeight + 10 : 0) + (phone() ? 26 : 32) + 2);
+      var rowH = Math.max(phone() ? 62 : 92, Math.floor(avail / weeks));
+      g.innerHTML = monthHtml(rowH);
+    } else if (S.view === "week") {
+      var w = $("#cvWeek"), lg2 = $("#cvLeg"); if (w && !phone()) w.style.minHeight = availH(w, lg2 ? lg2.offsetHeight + 10 : 0) + "px";
+    } else {
+      var dm = $(".cv-dayv"); if (dm && !phone()) dm.style.minHeight = availH(dm) + "px";
+    }
     if (Math.abs(window.scrollY - keepY) > 2) window.scrollTo(0, keepY);
     if (keepFocus) { var q = $("#cvQuick input"); if (q) q.focus(); }
+    popAgain();
   }
-  function afterPick() {
-    if (wideM() || S.view !== "month") return;
-    var sd = $("#cvSide"); if (!sd) return;
-    var r = sd.getBoundingClientRect(), want = window.innerHeight * 0.5;
-    if (r.top > want) window.scrollBy({ top: r.top - want, behavior: "smooth" });
+
+  /* ---------- 옆에 뜨는 카드 (PC) ---------- */
+  var P = null;
+  function popOk() { return !phone(); }
+  function popEl() { var el = $("#cvPop"); if (!el) { el = document.createElement("div"); el.id = "cvPop"; el.className = "cv-pop" + (B2() ? " is-b" : ""); el.setAttribute("role", "dialog"); document.body.appendChild(el); } return el; }
+  function popClose() { P = null; var el = $("#cvPop"); if (el) el.remove(); document.querySelectorAll(".cv-anchor").forEach(function (x) { x.classList.remove("cv-anchor"); }); }
+  function evCard(e) {
+    var r = m.role(e), my = m.myRow(e), isT = e.kind === "task", mine = e.owner === S.me;
+    var rem = e.remind_min == null ? "" : ((e.all_day ? K.REMIND_D : K.REMIND_T).filter(function (x) { return x[0] === String(e.remind_min); })[0] || ["", e.remind_min + "분 전"])[1];
+    var h = '<div class="cv-ph c-' + E(e.color) + '">' + (P && P.from ? '<button type="button" class="cv-px" data-cvp="back" aria-label="그날 목록으로">' + I.back + "</button>" : "") + '<i class="cv-pc"></i><b>' + E(e.title) + '</b><button type="button" class="cv-px" data-cvp="close" aria-label="닫기">' + I.x + "</button></div>" +
+      '<div class="cv-pb"><div class="cv-pw">' + E(m.whenText(e)) + "</div>" +
+      '<div class="cv-pm">' + catTag(e.color) + "<span>" + (isT ? (r === "recv" ? "받은 업무 · 보낸 사람 " + E(S.uname[e.owner] || "?") : "보낸 업무") : (mine ? (e.shared ? "내 일정 · 전체 공개" : "내 일정 · 나만 보기") : E(S.uname[e.owner] || "?") + "님 일정 · 전체 공개")) + "</span>" + (rem ? "<span>알림 " + E(rem) + "</span>" : "") + "</div>" +
+      (isT ? '<div class="cv-ptos">' + m.tos(e).map(function (t) { return '<span class="cv-st s-' + t.status + '">' + E(S.uname[t.user_id] || "?") + " · " + K.STN[t.status] + "</span>"; }).join("") + "</div>" : "") +
+      (e.memo ? '<div class="cv-pmemo">' + E(e.memo) + "</div>" : "") + "</div>" +
+      '<div class="cv-pf">' + (my ? (my.status === "done" ? '<button type="button" class="' + bt("sm") + '" data-cv="status" data-v="seen">완료 취소</button>' : '<button type="button" class="' + bt("psm") + '" data-cv="status" data-v="done">' + I.check + "완료했어요</button>") : "") +
+      (mine ? '<button type="button" class="' + bt(my ? "sm" : "psm") + '" data-cv="edit">수정</button><button type="button" class="' + bt("sm") + '" data-cv="copy">복사해서 새로</button><span class="grow"></span><button type="button" class="' + bt("dsm") + '" data-cv="del">' + (isT ? "업무 취소" : "삭제") + "</button>" : "") + "</div>";
+    return h;
   }
+  function dayCard(d) {
+    var x = S.erp ? m.erpDay(d) : null;
+    return '<div class="cv-ph"><b>' + dayTitle(d) + '</b><button type="button" class="cv-px" data-cvp="close" aria-label="닫기">' + I.x + "</button></div>" +
+      '<div class="cv-pb">' + quick(d) + dayList(d, false) + (x ? erpBlock(d, false) : "") + "</div>" +
+      '<div class="cv-pf"><button type="button" class="' + bt("psm") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + '일정 추가</button><button type="button" class="' + bt("sm") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button><span class="grow"></span><button type="button" class="' + bt("sm") + '" data-cv="dayview" data-v="' + d + '">' + I.day + "이날 크게 보기</button></div>";
+  }
+  function place(el, rect) {
+    var W = window.innerWidth, H = window.innerHeight, w = el.offsetWidth, h = el.offsetHeight, gap = 8, x, y;
+    if (rect.right + gap + w <= W - 8) x = rect.right + gap; else if (rect.left - gap - w >= 8) x = rect.left - gap - w; else x = Math.max(8, Math.min(W - w - 8, rect.left));
+    y = Math.max(8, Math.min(H - h - 8, rect.top - 6));
+    if (x === Math.max(8, Math.min(W - w - 8, rect.left)) && rect.bottom + gap + h <= H - 8) y = rect.bottom + gap;
+    el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px";
+  }
+  function anchorRect(a) { return a && a.getBoundingClientRect ? a.getBoundingClientRect() : { left: window.innerWidth / 2 - 170, right: window.innerWidth / 2 - 170, top: 120, bottom: 120 }; }
+  function showPop() {
+    if (!P) return;
+    var el = popEl();
+    el.innerHTML = P.type === "ev" ? evCard(P.e) : dayCard(P.d);
+    document.querySelectorAll(".cv-anchor").forEach(function (x) { x.classList.remove("cv-anchor"); });
+    if (P.a && document.body.contains(P.a)) P.a.classList.add("cv-anchor");
+    place(el, P.rect);
+  }
+  function pop(o) {
+    var from = P && P.type === "day" && o.anchor && o.anchor.closest && o.anchor.closest("#cvPop") ? { d: P.d, rect: P.rect, a: P.a } : null;
+    P = { type: "ev", e: o.e, a: from ? from.a : o.anchor, rect: from ? from.rect : anchorRect(o.anchor), from: from };
+    showPop();
+  }
+  function dayPop(d, a) {
+    if (phone()) { daySheet(d); return; }
+    if (P && P.type === "day" && P.d === d) { popClose(); return; }
+    P = { type: "day", d: d, a: a, rect: anchorRect(a) };
+    document.querySelectorAll(".cv-d.is-sel").forEach(function (x) { x.classList.remove("is-sel"); });
+    if (a && a.classList && a.classList.contains("cv-d")) a.classList.add("is-sel");
+    showPop();
+    setTimeout(function () { var q = $("#cvPop #cvQuick input"); if (q && !q.value) try { q.focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+  /* 다시 그린 뒤에도 카드는 같은 자리에서 새 내용으로 */
+  function popAgain() {
+    if (!P) return;
+    if (P.type === "ev") { var e2 = K.findEv(P.e.id); if (!e2) { popClose(); return; } P.e = e2; S.focus = e2; var a2 = document.querySelector('.cv-ev[data-id="' + P.e.id + '"],.cv-item[data-id="' + P.e.id + '"]'); if (a2 && !P.from) { P.a = a2; P.rect = a2.getBoundingClientRect(); } }
+    else { var a3 = document.querySelector('.cv-d[data-v="' + P.d + '"]'); if (a3) { P.a = a3; P.rect = a3.getBoundingClientRect(); a3.classList.add("is-sel"); } else { popClose(); return; } }
+    showPop();
+  }
+  /* 휴대폰: 그날 목록은 아래에서 올라오는 창 */
+  function daySheet(d) {
+    var el = $("#sheet"); if (!el) return;
+    try { if (typeof st !== "undefined") st.sheet = { cv: 1, editing: true }; } catch (e) {}
+    S.sheet = { mode: "day", d: d };
+    el.innerHTML = sheetWrap(dayTitle(d), "", "", quick(d) + dayList(d, false) + erpBlock(d, false) +
+      '<div class="row cv-acts"><button type="button" class="' + bt("p") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + '일정 추가</button><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button><span class="grow"></span><button type="button" class="' + bt("b") + '" data-cv="dayview" data-v="' + d + '">이날 크게</button></div>');
+    document.querySelectorAll(".cv-d.is-sel").forEach(function (x) { x.classList.remove("is-sel"); });
+    var c = document.querySelector('.cv-d[data-v="' + d + '"]'); if (c) c.classList.add("is-sel");
+  }
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    var pb = t.closest && t.closest("[data-cvp]");
+    if (pb) { ev.preventDefault(); if (pb.dataset.cvp === "back" && P && P.from) { P = { type: "day", d: P.from.d, a: P.from.a, rect: P.from.rect }; showPop(); } else popClose(); return; }
+    if (!P) return;
+    if (t.closest && (t.closest("#cvPop") || t.closest("[data-cv]") || t.closest("#sheet") || t.closest("#modal"))) return;
+    popClose();
+  }, true);
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && P) { ev.stopPropagation(); popClose(); } }, true);
+  window.addEventListener("scroll", function () { if (P && P.a && document.body.contains(P.a)) { P.rect = P.a.getBoundingClientRect(); var el = $("#cvPop"); if (el) place(el, P.rect); } }, { passive: true });
 
   /* ---------- 업무공유 ---------- */
   function taskArr() {
@@ -191,14 +300,16 @@
     main.innerHTML = '<div class="cv cv-tasks">' + head("업무공유", "다른 사람에게 일을 날짜와 함께 보내면 그 사람 달력에 들어가고 알림이 갑니다.", acts) + pushBar() +
       (B2() ? '<section class="bs"><div class="bs-b">' + tabs + tool + list + "</div></section>" : tabs + tool + list) + "</div>";
     if (keep) { var q = document.querySelector('[data-cvf="tq"]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+    popAgain();
   }
   function tasksList() { var b = $("#cvTasks"); if (b) b.innerHTML = taskRows(); }
 
-  /* ---------- 상세·입력 (오른쪽 시트) ---------- */
+  /* ---------- 입력·수정 (오른쪽 시트), 휴대폰 상세 ---------- */
   function timeOpts(v) { var h = ""; for (var i = 0; i < 48; i++) { var t = u.pad(Math.floor(i / 2)) + ":" + (i % 2 ? "30" : "00"); h += '<option value="' + t + '"' + (t === v ? " selected" : "") + ">" + t + "</option>"; } if (v && h.indexOf('value="' + v + '"') < 0) h = '<option value="' + v + '" selected>' + v + "</option>" + h; return h; }
   function when2(iso) { return new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }); }
   function sheet() {
     var M = S.sheet, el = $("#sheet"); if (!M || !el) return;
+    if (M.mode === "day") { daySheet(M.d); return; }
     var h, seg2 = B2() ? "cvb-seg" : "seg2";
     if (M.mode === "view") {
       var e = M.e, r = m.role(e), my = m.myRow(e), isT = e.kind === "task", mine = e.owner === S.me;
@@ -227,7 +338,7 @@
         (isT2 ? "<div></div>" : '<div class="f"><span class="fl">공개 범위</span><div class="' + seg2 + '"><button type="button" data-cv="shared" data-v="0" aria-pressed="' + !M.shared + '">나만 보기</button><button type="button" data-cv="shared" data-v="1" aria-pressed="' + !!M.shared + '">전체 공개</button></div></div>') +
         '<label class="f full">' + (isT2 ? "자세한 내용" : "메모") + ' <span class="h">(선택)</span><textarea name="memo" rows="4" maxlength="4000">' + E(M.memo) + "</textarea></label>" +
         '<div class="err full" id="cvErr" role="alert"></div>' +
-        '<div class="row full"><button type="submit" class="' + bt("p") + '" id="cvSave">' + (M.id ? "저장" : isT2 ? I.send + "보내기" : "등록") + '</button><button type="button" class="' + bt("b") + '" data-cv="back">' + (M.id ? "돌아가기" : "닫기") + "</button></div></form>";
+        '<div class="row full"><button type="submit" class="' + bt("p") + '" id="cvSave">' + (M.id ? "저장" : isT2 ? I.send + "보내기" : "등록") + '</button><button type="button" class="' + bt("b") + '" data-act="closeSheet">닫기</button></div></form>';
       h = sheetWrap(M.id ? (isT2 ? "업무 수정" : "일정 수정") : (isT2 ? "업무 전달" : "일정 등록"), isT2 ? "받는 사람 달력에 들어가고 알림이 갑니다" : "", "", f);
     }
     el.innerHTML = h;
@@ -237,16 +348,23 @@
   /* ---------- 대시보드 카드 ---------- */
   function home(D) {
     var main = $("#main"); if (!main || (typeof st !== "undefined" && st.ui.route !== "home")) return;
-    var list = (D.evs.length ? '<div class="cv-list">' + D.evs.slice(0, 8).map(function (e) { return item(e, D.today, false); }).join("") + "</div>" + (D.evs.length > 8 ? '<a class="dlink" href="#cal">' + (D.evs.length - 8) + "건 더 보기</a>" : "") : '<p class="' + (B2() ? "bempty" : "dempty") + '">오늘 일정이 없습니다.</p>') +
+    var list = (D.evs.length ? '<div class="cv-list">' + D.evs.slice(0, 8).map(function (e) { return item(e, D.today, false); }).join("") + "</div>" + (D.evs.length > 8 ? '<a class="dlink" href="#cal">' + (D.evs.length - 8) + "건 더 보기</a>" : "") : empty("오늘 일정이 없습니다.")) +
       '<a class="cv-hq" href="#tasks"><span><b>처리할 받은 업무</b><small>' + (D.fresh ? "새로 받은 업무 " + D.fresh + "건" : "받은 업무 중 완료하지 않은 것") + "</small></span><em>" + D.open + "건</em></a>";
     var html = sec("오늘 일정", '<a class="' + (B2() ? "bsh cvb-link" : "dlink") + '" href="#cal">캘린더 열기</a>', list, "cv cv-home");
     var el = $("#cvHome");
     if (el) el.outerHTML = html.replace("<section ", '<section id="cvHome" '); else main.insertAdjacentHTML("beforeend", html.replace("<section ", '<section id="cvHome" '));
   }
 
-  K.ui = { cal: cal, tasks: tasks, tasksList: tasksList, sheet: sheet, home: home, afterPick: afterPick };
-  var lastW = null;
-  window.addEventListener("resize", function () { var w = (phone() ? "p" : "") + (wideM() ? "w" : ""); if (lastW !== null && w !== lastW && S.page) K.redraw(); lastW = w; });
+  K.ui = { cal: cal, tasks: tasks, tasksList: tasksList, sheet: sheet, home: home, pop: pop, popOk: popOk, popClose: popClose, dayPop: dayPop };
+  var rz = 0, lastW = window.innerWidth, lastH = window.innerHeight;
+  window.addEventListener("resize", function () {
+    clearTimeout(rz);
+    rz = setTimeout(function () {
+      if (Math.abs(window.innerWidth - lastW) < 2 && Math.abs(window.innerHeight - lastH) < 60) return;
+      lastW = window.innerWidth; lastH = window.innerHeight;
+      if (S.page === "cal") { popClose(); K.redraw(); } else if (S.page === "tasks") K.redraw();
+    }, 150);
+  });
   document.addEventListener("keydown", function (ev) {
     if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.matches && ev.target.matches('[data-cv="open"]:not(button)')) { ev.preventDefault(); ev.target.click(); }
   });

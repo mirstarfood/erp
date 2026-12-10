@@ -208,3 +208,61 @@
 .cv-dayc{max-width:860px}
 .cv-side .cv-quick,.cv-dayc .cv-quick{margin:0}
 @media (max-width:1099px){.cv-ev .cv-tk{display:none}}
+
+/* ===== 화면 꽉 채우기, 옆에 뜨는 카드 ===== */
+.cv-grid{min-width:0}
+.cv-wk{row-gap:2px}
+@media (max-width:759px){.cv-dh{height:24px}}
+.cv-week{min-height:420px}
+.cv-wc{min-height:0}
+.cv-wl{gap:0}
+.cv-wch{position:relative}
+.cv-wn{position:absolute;right:10px;top:12px;font-style:normal;font-size:11.5px;font-weight:700;color:#69717E;background:#FFFFFF;border:1px solid #E5E8ED;border-radius:9px;padding:0 6px;line-height:16px}
+.cv-wfill{flex:1;display:flex;align-items:flex-start;justify-content:center;min-height:44px;margin:4px -8px 0;padding:10px 0 0;border:0;background:none;font:inherit;color:transparent;cursor:pointer}
+.cv-wfill span{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600}
+.cv-wfill .i2{width:14px;height:14px}
+.cv-wfill:hover{background:#F6F8FC;color:#1F54C8}
+.cv-wc:hover .cv-wfill{color:#9AA2AE}
+.cv-wc:hover .cv-wfill:hover{color:#1F54C8}
+@media (max-width:1099px){.cv-wfill{flex:none;min-height:34px;color:#9AA2AE;margin:0;padding:6px 0}}
+.cv-memo1{font-size:12.5px;color:#4B5361;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 일 */
+.cv-dayv{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}
+.cv-dmain{display:flex;flex-direction:column;gap:12px;border:1px solid #E5E8ED;border-radius:8px;background:#FFFFFF;padding:18px 20px;min-width:0}
+.cv-dtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cv-dtop h2{flex:1;margin:0;font-size:18px;font-weight:700;min-width:0}
+.cv-dsec h3{margin:6px 0 4px;font-size:12.5px;font-weight:700;color:#69717E}
+.cv-dmain .cv-item{padding:12px 8px;margin:0 -8px}
+.cv-dmain .cv-t1 b{font-size:16px;white-space:normal}
+.cv-dmain .cv-it small{font-size:13px}
+.cv-dfill{flex:1;min-height:60px;border:0;background:none;cursor:pointer;border-radius:6px}
+.cv-dfill:hover{background:#F7F9FD}
+.cv-dside{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cv-dbox .cv-erp:first-child{margin-top:0}
+@media (max-width:1099px){.cv-dayv{grid-template-columns:minmax(0,1fr)}.cv-dfill{display:none}}
+/* 누른 자리 옆 카드 */
+.cv-pop{position:fixed;z-index:45;width:390px;max-width:calc(100vw - 16px);max-height:min(560px,calc(100vh - 16px));display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #DCE0E6;border-radius:10px;box-shadow:0 12px 32px rgba(17,22,30,.18),0 2px 6px rgba(17,22,30,.08);color:#191C22;font-size:14px;animation:cvpop .12s ease-out}
+@keyframes cvpop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cv-pop{animation:none}}
+.cv-pop .i2{width:16px;height:16px}
+.cv-ph{display:flex;align-items:center;gap:8px;padding:12px 10px 8px 14px}
+.cv-ph b{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.cv-pc{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.cv-px{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:6px;background:none;color:#69717E;cursor:pointer;flex:none}
+.cv-px:hover{background:#F1F3F6;color:#191C22}
+.cv-pb{display:flex;flex-direction:column;gap:8px;padding:0 14px 12px;overflow:auto;min-height:0}
+.cv-pw{font-size:13.5px;color:#3A4250;font-weight:500}
+.cv-pm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px;color:#69717E}
+.cv-ptos{display:flex;flex-wrap:wrap;gap:4px}
+.cv-pmemo{padding:10px 12px;border-radius:7px;background:#F7F8FA;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+.cv-pf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px;border-top:1px solid #EEF0F3}
+.cv-pf .grow{flex:1}
+.cv-pop .cv-quick input{height:36px;min-height:36px;font-size:13.5px}
+.cv-pop .cv-list{margin:0}
+.cv-pop .cv-item{margin:0 -6px;padding:8px 6px}
+.cv-pop .cv-erp{margin-top:0}
+.cv-anchor{outline:2px solid #2F6AE8;outline-offset:1px;z-index:2}
+.cv-d.cv-anchor{outline:0;z-index:auto}
+.cv-wl .cv-t1{flex-wrap:wrap}
+.cv-wl .cv-t1 b{white-space:normal;overflow-wrap:anywhere}
+.cv-wfill{color:#C3C8D0}

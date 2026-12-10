@@ -59,7 +59,7 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
 
 /* ---------- 1안 building blocks ---------- */
 .b1{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#3A4250;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
-.b1:hover{background:#F7F8FA;color:#191C22}
+@media (hover:hover){.b1:hover{background:#F7F8FA;color:#191C22}}
 .b1.p{background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF}
 .b1.p:hover{background:#1F54C8;border-color:#1F54C8}
 .b1.sm{height:32px;padding:0 11px;font-size:13px}
@@ -67,7 +67,7 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
 .b1.sel{position:relative;padding:0 10px 0 12px;font-weight:500;color:#191C22;height:38px}
 .b1.sel select{border:0;background:transparent;font:inherit;font-size:14px;color:inherit;min-height:0;height:36px;padding:0 4px 0 2px;width:auto;appearance:auto;cursor:pointer}
 .b1.sel select:focus{outline:none;border:0;box-shadow:none;background:transparent}
-.b1.sel:focus-within{border-color:#2F6AE8;box-shadow:0 0 0 3px #E7EEFD}
+.b1.sel:has(select:focus-visible){border-color:#2F6AE8;box-shadow:0 0 0 3px #E7EEFD}
 .dlink{border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:500;color:#1F54C8;cursor:pointer;text-decoration:none;white-space:nowrap}
 .dlink:hover{text-decoration:underline}
 .grow{flex:1}

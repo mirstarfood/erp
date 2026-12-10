@@ -66,7 +66,7 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
 .b1:disabled{opacity:.55;cursor:default}
 .b1.sel{position:relative;padding:0 10px 0 12px;font-weight:500;color:#191C22;height:38px}
 .b1.sel select{border:0;background:transparent;font:inherit;font-size:14px;color:inherit;min-height:0;height:36px;padding:0 4px 0 2px;width:auto;appearance:auto;cursor:pointer}
-.b1.sel select:focus{outline:none}
+.b1.sel select:focus{outline:none;border:0;box-shadow:none;background:transparent}
 .b1.sel:focus-within{border-color:#2F6AE8;box-shadow:0 0 0 3px #E7EEFD}
 .dlink{border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:500;color:#1F54C8;cursor:pointer;text-decoration:none;white-space:nowrap}
 .dlink:hover{text-decoration:underline}
@@ -174,6 +174,7 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
 .tb1 .seg.vseg{border-radius:7px;background:#EEF0F3;border:0;padding:3px;gap:2px}
 .tb1 .seg.vseg button{height:32px;min-height:32px;padding:0 14px;border:0;border-radius:5px;background:transparent;color:#69717E;font-size:13.5px;font-weight:500}
 .tb1 .seg.vseg button[aria-pressed="true"]{background:#FFFFFF;color:#191C22;font-weight:600;box-shadow:0 1px 2px rgba(17,22,30,.08)}
+.chips:not(:empty){margin-bottom:12px}
 .sum1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13.5px;color:#69717E;margin:-4px 0 12px}
 .sum1 b{color:#191C22;font-weight:600;margin:0 2px}
 .stk-body{display:flex;align-items:flex-start;border:1px solid #E5E8ED;border-radius:8px;overflow:hidden;background:#FFFFFF}

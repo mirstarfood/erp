@@ -870,7 +870,7 @@ function chipsHtml(scope){
   if(scope==='stock'&&u.flag)h+='<button type="button" class="fchip" data-act="flag" data-v="">'+esc(FLAGS[u.flag])+' <span aria-hidden="true">✕</span><span class="hidden">조건 해제</span></button>';
   for(const d of defs){const a=u.f[d.k];if(a&&a.length)h+='<span class="fc"><span><b>'+esc(d.label)+'</b> '+esc(a.slice(0,2).join(', '))+(a.length>2?' 외 '+(a.length-2)+'개':'')+'</span><button type="button" data-act="fcDel" data-s="'+scope+'" data-k="'+d.k+'" aria-label="'+esc(d.label)+' 필터 해제">✕</button></span>'}
   if(fCount(scope)>1)h+='<button type="button" class="link small muted" data-act="fcClear" data-s="'+scope+'">모두 해제</button>';
-  if(scope==='stock'){const ds=stockRoom()==='R'?'thaw':'exp';if(u.sort!==ds)h+='<span class="fc mo"><span><b>정렬</b> '+esc(SORTN[u.sort]||'')+'</span><button type="button" data-act="sortReset" aria-label="정렬 기본으로">✕</button></span>';if(u.zero)h+='<span class="fc mo"><span>재고 0 포함</span><button type="button" data-act="zeroOff" aria-label="재고 0 포함 해제">✕</button></span>'}
+  if(scope==='stock'){if(u.zero)h+='<span class="fc mo"><span>재고 0 포함</span><button type="button" data-act="zeroOff" aria-label="재고 0 포함 해제">✕</button></span>'}
   return h;
 }
 function fieldValues(scope,key){

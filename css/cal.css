@@ -266,3 +266,8 @@
 .cv-wl .cv-t1{flex-wrap:wrap}
 .cv-wl .cv-t1 b{white-space:normal;overflow-wrap:anywhere}
 .cv-wfill{color:#C3C8D0}
+
+/* 1안 휴대폰: 머리말 버튼이 숨겨지므로 업무공유의 업무 전달 버튼을 본문에 표시 */
+.cv-mact{display:flex;gap:8px;margin:0 0 14px}
+.cv-mact .b1{flex:1;height:44px;font-size:15px}
+@media (min-width:760px){.cv-mact{display:none}}

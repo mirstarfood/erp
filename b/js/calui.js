@@ -355,6 +355,16 @@
     if (el) el.outerHTML = html.replace("<section ", '<section id="cvHome" '); else main.insertAdjacentHTML("beforeend", html.replace("<section ", '<section id="cvHome" '));
   }
 
+  /* 시작 시간을 바꾸면 끝 시간을 1시간 뒤로 맞춤 (23:30을 넘으면 23:30) */
+  document.addEventListener("change", function (ev) {
+    var t = ev.target; if (!t || t.name !== "st" || !t.form || t.form.id !== "cvForm") return;
+    var et = t.form.elements.et; if (!et) return;
+    var a = String(t.value).split(":"), mm = Math.min(23 * 60 + 30, (+a[0]) * 60 + (+a[1] || 0) + 60);
+    var v = (mm < 600 ? "0" : "") + Math.floor(mm / 60) + ":" + (mm % 60 < 10 ? "0" : "") + (mm % 60);
+    if (![].some.call(et.options, function (o) { return o.value === v; })) { var o = document.createElement("option"); o.value = v; o.textContent = v; et.insertBefore(o, et.firstChild); }
+    et.value = v;
+    if (K.S && K.S.sheet) { K.S.sheet.st = t.value; K.S.sheet.et = v; }
+  });
   K.ui = { cal: cal, tasks: tasks, tasksList: tasksList, sheet: sheet, home: home, pop: pop, popOk: popOk, popClose: popClose, dayPop: dayPop };
   var rz = 0, lastW = window.innerWidth, lastH = window.innerHeight;
   window.addEventListener("resize", function () {

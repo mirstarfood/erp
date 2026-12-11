@@ -297,7 +297,7 @@
     var srch = B2() ? '<input type="search" class="bi cvb-q" data-cvf="tq" value="' + E(S.tq) + '" placeholder="제목, 사람, 내용 검색" aria-label="업무 검색">' : '<label class="srch">' + I.search + '<input type="search" data-cvf="tq" value="' + E(S.tq) + '" placeholder="제목, 사람, 내용 검색" aria-label="업무 검색"></label>';
     var tool = '<div class="' + (B2() ? "cvb-tool" : "tb1") + '">' + seg("tfilt", [["open", "진행 중"], ["done", "완료"], ["all", "전체"]], S.tfilt, "cv-ts") + srch + "</div>";
     var list = '<div id="cvTasks">' + (S.tloaded ? taskRows() : '<p class="' + (B2() ? "bempty" : "dempty pad") + '">불러오는 중입니다.</p>') + "</div>";
-    main.innerHTML = '<div class="cv cv-tasks">' + head("업무공유", "다른 사람에게 일을 날짜와 함께 보내면 그 사람 달력에 들어가고 알림이 갑니다.", acts) + pushBar() (B2() ? "" : '<div class="cv-mact">' + acts + "</div>") +
+    main.innerHTML = '<div class="cv cv-tasks">' + head("업무공유", "다른 사람에게 일을 날짜와 함께 보내면 그 사람 달력에 들어가고 알림이 갑니다.", acts) + pushBar() + (B2() ? "" : '<div class="cv-mact">' + acts + "</div>") +
       (B2() ? '<section class="bs"><div class="bs-b">' + tabs + tool + list + "</div></section>" : tabs + tool + list) + "</div>";
     if (keep) { var q = document.querySelector('[data-cvf="tq"]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     popAgain();
@@ -355,6 +355,16 @@
     if (el) el.outerHTML = html.replace("<section ", '<section id="cvHome" '); else main.insertAdjacentHTML("beforeend", html.replace("<section ", '<section id="cvHome" '));
   }
 
+  /* 시작 시간을 바꾸면 끝 시간을 1시간 뒤로 맞춤 (23:30을 넘으면 23:30) */
+  document.addEventListener("change", function (ev) {
+    var t = ev.target; if (!t || t.name !== "st" || !t.form || t.form.id !== "cvForm") return;
+    var et = t.form.elements.et; if (!et) return;
+    var a = String(t.value).split(":"), mm = Math.min(23 * 60 + 30, (+a[0]) * 60 + (+a[1] || 0) + 60);
+    var v = (mm < 600 ? "0" : "") + Math.floor(mm / 60) + ":" + (mm % 60 < 10 ? "0" : "") + (mm % 60);
+    if (![].some.call(et.options, function (o) { return o.value === v; })) { var o = document.createElement("option"); o.value = v; o.textContent = v; et.insertBefore(o, et.firstChild); }
+    et.value = v;
+    if (K.S && K.S.sheet) { K.S.sheet.st = t.value; K.S.sheet.et = v; }
+  });
   K.ui = { cal: cal, tasks: tasks, tasksList: tasksList, sheet: sheet, home: home, pop: pop, popOk: popOk, popClose: popClose, dayPop: dayPop };
   var rz = 0, lastW = window.innerWidth, lastH = window.innerHeight;
   window.addEventListener("resize", function () {

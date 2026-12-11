@@ -126,7 +126,7 @@ body.sam-lock{overflow:hidden}
 
 /* 켜고 끄는 스위치 */
 .sam-sw{position:relative;width:42px;height:24px;flex:none;display:inline-block}
-.sam-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.sam-sw input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;z-index:2;cursor:pointer}
 .sam-sw i{position:absolute;inset:0;border-radius:99px;background:#C9CED6;transition:background .2s}
 .sam-sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;transition:transform .2s}
 .sam-sw input:checked + i{background:var(--acc)}
@@ -146,10 +146,11 @@ body.sam-lock{overflow:hidden}
 .samf-kind button{flex:1;border:0;background:none;border-radius:9px;padding:9px 0;font:inherit;font-size:14px;font-weight:600;color:#5B6371}
 .samf-kind button[aria-pressed="true"]{background:#FFFFFF;color:#111317;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .samf-trow{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #EEF0F3}
-.samf-trow input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:18.5px;font-weight:500;letter-spacing:-.2px;color:inherit;outline:none}
+.samf-trow input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;font:inherit;font-size:18.5px;font-weight:500;letter-spacing:-.2px;color:inherit;outline:none}
 .samf-trow input::placeholder{color:#A3A8B2;font-weight:400}
 .samf-dot{width:20px;height:20px;border-radius:50%;border:0;flex:none;background:var(--c,#2F6AE8);padding:0}
 .samf-cats{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;border-bottom:1px solid #EEF0F3}
+.samf-cats[hidden]{display:none!important}
 .samf-cat{display:inline-flex;align-items:center;gap:6px;border:1.4px solid transparent;background:#F4F5F7;border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;font-weight:600;color:inherit}
 .samf-cat i{width:10px;height:10px;border-radius:50%;background:var(--c,#2F6AE8)}
 .samf-cat[aria-pressed="true"]{border-color:#191C22}

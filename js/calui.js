@@ -238,7 +238,10 @@
   function cal() {
     var main = $("#main"); if (!main) return;
     if (S.scr === "form") { if (!$("#cvForm")) formPage(); return; }
-    if (S.scr === "ev") { evPage(); return; }
+    if (S.scr === "ev") { if (window.ERPSam) ERPSam.off(); evPage(); return; }
+    /* 휴대폰은 삼성 캘린더 방식 화면 (js/samcal.js) */
+    if (window.ERPSam && ERPSam.on()) { ERPSam.month(); return; }
+    if (window.ERPSam) ERPSam.off();
     if (S.view === "month") { referenceMonth(main); return; }
     var keepY = window.scrollY, keepFocus = document.activeElement && document.activeElement.closest && document.activeElement.closest("#cvQuick");
     var acts = testBtn() + '<button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask">' + I.send + '업무 전달</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new">' + I.plus + "일정 등록</button>";
@@ -290,6 +293,7 @@
   /* ---------- 일정 등록·수정 화면 ---------- */
   function formPage() {
     var main = $("#main"), M = S.sheet; if (!main || !M) return;
+    if (window.ERPSam && ERPSam.on()) { ERPSam.form(); return; }
     var isT2 = M.kind === "task", others = S.users.filter(function (x) { return x.id !== S.me; }), rems = M.all_day ? K.REMIND_D : K.REMIND_T, seg2 = B2() ? "cvb-seg" : "seg2";
     var ttl = M.id ? (isT2 ? "업무 수정" : "일정 수정") : (isT2 ? "업무 전달" : "일정 등록");
     var f = '<form id="cvForm" class="cv-fg' + (isT2 ? " is-task" : "") + (M.all_day ? " is-allday" : "") + '" novalidate autocomplete="off">' +

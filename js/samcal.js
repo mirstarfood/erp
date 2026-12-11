@@ -164,7 +164,7 @@
       '</div>';
     h += '<div class="sam-dlist">';
     if (!S.loaded && !evs.length) h += '<div class="sam-dempty"><span>불러오는 중입니다.</span></div>';
-    else if (!evs.length) h += '<button type="button" class="sam-dempty" data-cv="new" data-v="' + d + '" data-h="9">' + IC.note + '<span>여기를 눌러 일정을 추가해 보세요.</span></button>';
+    else if (!evs.length) h += '<div class="sam-dempty">' + IC.note + '<span>일정이 없습니다</span></div>';
     else h += evs.map(function (e) { return dayRow(e, d); }).join("");
     h += erpBlock(d) + '</div></div>';
     return h;

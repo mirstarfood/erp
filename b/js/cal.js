@@ -49,7 +49,8 @@
     cur: today(), sel: today(), filt: ls("erp.cv.filt") || "all", ev: [], loaded: false,
     users: [], uname: {}, me: null, unread: 0,
     tab: ls("erp.cv.tab") === "out" ? "out" : "in", tfilt: "open", tq: "", recv: [], sent: [], tloaded: false,
-    erp: ls("erp.cv.erp") !== "0", hasPush: false, sheet: null, focus: null, busy: false
+    erp: ls("erp.cv.erp") !== "0", hasPush: false, sheet: null, focus: null, busy: false,
+    scr: "", evId: null, stack: []   /* 일정관리 전체 화면: "" 달력(월·주·일), "ev" 상세, "form" 등록·수정 */
   };
   var C = { sw: "sw.js", scope: "./" };
 
@@ -205,7 +206,15 @@
   /* ---------- 상세·입력 시트 ---------- */
   function findEv(id) { var a = S.ev.concat(S.recv, S.sent); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   async function fetchEv(id) { var r = await sb().from("events").select("*,event_to(event_id,user_id,status,seen_at,done_at)").eq("id", id).maybeSingle(); return r.data || null; }
-  function showSheet() { try { if (typeof st !== "undefined") st.sheet = { cv: 1, editing: true }; } catch (e) {} window.ERPCal.ui.sheet(); }
+  /* 일정관리 화면 이동 (팝업·시트 대신) */
+  function onCal() { return S.page === "cal"; }
+  function goScr(scr, id) { S.stack.push({ scr: S.scr, id: S.evId, y: window.scrollY }); S.scr = scr; S.evId = id || null; draw(); try { window.scrollTo(0, 0); } catch (e) {} }
+  function goBack() {
+    var p = S.stack.pop() || { scr: "", id: null, y: 0 };
+    S.scr = p.scr; S.evId = p.id; if (S.scr !== "form") S.sheet = null;
+    draw(); try { window.scrollTo(0, p.y || 0); } catch (e) {}
+  }
+  function showSheet() { if (onCal()) { if (S.scr === "form" && UI().form) UI().form(); return; } try { if (typeof st !== "undefined") st.sheet = { cv: 1, editing: true }; } catch (e) {} window.ERPCal.ui.sheet(); }
   function UI() { return window.ERPCal.ui || {}; }
   function usePop() { return !!(UI().pop && UI().popOk && UI().popOk()); }
   function popClose() { if (UI().popClose) UI().popClose(); }
@@ -215,7 +224,8 @@
     S.focus = e;
     var m = myRow(e);
     if (m && m.status === "new") m.status = "seen";
-    if (usePop()) UI().pop({ type: "ev", e: e, anchor: anchor });
+    if (onCal()) { if (S.scr === "ev" && S.evId === e.id) draw(); else goScr("ev", e.id); }
+    else if (usePop()) UI().pop({ type: "ev", e: e, anchor: anchor });
     else { popClose(); S.sheet = { mode: "view", e: e }; showSheet(); }
     if (m && m.status === "seen" && !m.seen_at) { m.seen_at = new Date().toISOString(); await sb().rpc("set_task_status", { p_event: e.id, p_status: "seen" }); reload(); }
   }
@@ -229,7 +239,7 @@
     var d = date || S.sel || today(), h = hour == null ? 9 : hour;
     S.sheet = { mode: "edit", id: null, kind: kind, title: "", memo: "", all_day: hour == null, sd: d, ed: d, st: pad(h) + ":00", et: pad(Math.min(23, h + 1)) + ":00",
       cat: "blue", shared: false, remind: kind === "task" ? "0" : "", to: [] };
-    showSheet();
+    if (onCal()) goScr("form"); else showSheet();
     setTimeout(function () { var t = $("#cvForm [name=title]"); if (t) try { t.focus(); } catch (e) {} }, 60);
   }
   function syncForm() {
@@ -268,12 +278,12 @@
         if (d.length) { var r2 = await sb().from("event_to").delete().eq("event_id", id).in("user_id", d); if (r2.error) throw r2.error; }
       }
       say(M.id ? "저장했습니다" : M.kind === "task" ? names(M.to) + "님에게 업무를 보냈습니다" : "일정을 등록했습니다");
-      S.sel = M.sd; if (S.page === "cal" && (M.sd < ymd(range()[0]) || M.sd >= ymd(range()[1]))) S.cur = M.sd;
+      if (!onCal()) S.sel = M.sd;   /* 일정관리는 보던 날짜·화면을 그대로 둡니다 */
       closeSheet(); reload(true);
     } catch (x) { ferr("저장하지 못했습니다. 잠시 후 다시 시도하세요."); if (btn) btn.disabled = false; }
     S.busy = false;
   }
-  function closeSheet() { S.sheet = null; if (typeof window.closeSheet === "function") window.closeSheet(); else { var el = $("#sheet"); if (el) el.innerHTML = ""; } }
+  function closeSheet() { if (onCal() && S.scr === "form") { S.sheet = null; goBack(); return; } S.sheet = null; if (typeof window.closeSheet === "function") window.closeSheet(); else { var el = $("#sheet"); if (el) el.innerHTML = ""; } }
   async function confirmBox(title, body, ok) {
     if (typeof ask === "function") return (await ask(title, body, "", ok)) !== null;
     return window.confirm(title);
@@ -285,7 +295,9 @@
     if (!await confirmBox(isT ? "이 업무를 취소할까요?" : "이 일정을 삭제할까요?", esc(e.title) + (isT ? "<br>받은 사람에게 취소 알림이 갑니다." : ""), isT ? "업무 취소" : "삭제")) return;
     var r = await sb().from("events").delete().eq("id", e.id);
     if (r.error) { say("삭제하지 못했습니다"); return; }
-    say(isT ? "업무를 취소했습니다" : "삭제했습니다"); popClose(); closeSheet(); reload(true);
+    say(isT ? "업무를 취소했습니다" : "삭제했습니다"); popClose();
+    if (onCal()) { if (S.scr === "ev") goBack(); } else closeSheet();
+    reload(true);
   }
   async function setStatus(id, v) {
     var r = await sb().rpc("set_task_status", { p_event: id, p_status: v });
@@ -399,7 +411,7 @@
     else if (k === "view") { S.view = v; ls("erp.cv.view", v); S.cur = S.sel; draw(); reload(true); }
     else if (k === "day") {
       S.sel = v;
-      if (S.view === "month" && UI().dayPop) { UI().dayPop(v, a); return; }
+      if (S.view === "month") { S.cur = v; S.view = "day"; ls("erp.cv.view", "day"); draw(); reload(true); return; }
       var rg = range(), out = v < ymd(rg[0]) || v >= ymd(rg[1]);
       if (out) { S.cur = v; draw(); reload(true); } else draw();
     }
@@ -407,8 +419,10 @@
     else if (k === "open") { ev.preventDefault(); ev.stopPropagation(); openEvent(a.dataset.id, a); }
     else if (k === "new") openNew("event", v || S.sel, a.dataset.h != null ? +a.dataset.h : null);
     else if (k === "newtask") openNew("task", v || (S.page === "cal" ? S.sel : today()));
-    else if (k === "edit") { var fe = focusEv(); if (fe) { popClose(); S.sheet = formFrom(fe, false); showSheet(); } }
-    else if (k === "copy") { var fc = focusEv(); if (fc) { popClose(); S.sheet = formFrom(fc, true); showSheet(); say("복사했습니다. 날짜를 바꿔 저장하세요."); } }
+    else if (k === "edit") { var fe = (a.dataset.id && findEv(a.dataset.id)) || focusEv(); if (fe) { popClose(); if (onCal()) S.focus = fe; S.sheet = formFrom(fe, false); if (onCal()) goScr("form"); else showSheet(); } }
+    else if (k === "copy") { var fc = focusEv(); if (fc) { popClose(); S.sheet = formFrom(fc, true); if (onCal()) goScr("form"); else showSheet(); say("복사했습니다. 날짜를 바꿔 저장하세요."); } }
+    else if (k === "cancel") { if (onCal() && S.scr === "form") { S.sheet = null; goBack(); } else closeSheet(); }
+    else if (k === "back" && onCal() && S.scr) goBack();
     else if (k === "back") { if (S.sheet && S.sheet.e && !usePop()) { S.sheet = { mode: "view", e: S.sheet.e }; showSheet(); } else closeSheet(); }
     else if (k === "del") del();
     else if (k === "status") { ev.preventDefault(); ev.stopPropagation(); var fs = focusEv(); setStatus(a.dataset.id || (fs && fs.id), v); }
@@ -446,6 +460,7 @@
     ui: null,
     config: function (o) { for (var k in o) C[k] = o[k]; },
     render: async function (page) {
+      if (S.page !== page) { S.scr = ""; S.evId = null; S.stack = []; if (page === "cal") S.sheet = null; }
       S.page = page;
       var main = $("#main"); if (!main) return;
       if (!sb() || !window.erpMe) { S.loaded = S.tloaded = false; draw(); setTimeout(function () { if (S.page === page) window.ERPCal.render(page); }, 400); return; }
@@ -458,7 +473,7 @@
       if (S.page === page) draw();
       if (/^[0-9a-f-]{36}$/.test(param)) openEvent(param);
     },
-    leave: function () { S.page = ""; popClose(); },
+    leave: function () { if (S.page === "cal") { S.scr = ""; S.evId = null; S.stack = []; S.sheet = null; } S.page = ""; popClose(); },
     home: function () { if (S.me) home(); else document.addEventListener("erp:ready", function () { setTimeout(home, 50); }, { once: true }); },
     badge: function () { return '<span class="cl-badge" data-cl-badge' + (S.unread ? "" : " hidden") + ">" + S.unread + "</span>"; },
     redraw: draw

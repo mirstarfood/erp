@@ -208,12 +208,29 @@
   async function fetchEv(id) { var r = await sb().from("events").select("*,event_to(event_id,user_id,status,seen_at,done_at)").eq("id", id).maybeSingle(); return r.data || null; }
   /* 일정관리 화면 이동 (팝업·시트 대신) */
   function onCal() { return S.page === "cal"; }
-  function goScr(scr, id) { S.stack.push({ scr: S.scr, id: S.evId, y: window.scrollY }); S.scr = scr; S.evId = id || null; draw(); try { window.scrollTo(0, 0); } catch (e) {} }
-  function goBack() {
+  /* 화면마다 브라우저 기록을 하나씩 남겨 휴대폰 뒤로가기로도 이전 화면에 돌아오게 합니다 (주소는 그대로) */
+  function goScr(scr, id) {
+    S.stack.push({ scr: S.scr, id: S.evId, y: window.scrollY }); S.scr = scr; S.evId = id || null;
+    try { history.pushState({ cvScr: S.stack.length }, ""); } catch (e) {}
+    draw(); try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function popScr() {
     var p = S.stack.pop() || { scr: "", id: null, y: 0 };
     S.scr = p.scr; S.evId = p.id; if (S.scr !== "form") S.sheet = null;
     draw(); try { window.scrollTo(0, p.y || 0); } catch (e) {}
   }
+  function goBack() {
+    var hs = history.state;
+    if (hs && hs.cvScr === S.stack.length && S.stack.length) { history.back(); return; }   /* popstate에서 처리 */
+    popScr();
+  }
+  window.addEventListener("popstate", function (ev) {
+    if (S.page !== "cal" || !S.stack.length) return;
+    var want = (ev.state && ev.state.cvScr) || 0;
+    if (want >= S.stack.length) return;
+    while (S.stack.length > want + 1) S.stack.pop();
+    popScr();
+  });
   function showSheet() { if (onCal()) { if (S.scr === "form" && UI().form) UI().form(); return; } try { if (typeof st !== "undefined") st.sheet = { cv: 1, editing: true }; } catch (e) {} window.ERPCal.ui.sheet(); }
   function UI() { return window.ERPCal.ui || {}; }
   function usePop() { return !!(UI().pop && UI().popOk && UI().popOk()); }

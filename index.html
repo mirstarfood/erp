@@ -552,7 +552,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 <link rel="stylesheet" href="css/cal.css?v=ref1211a">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/backend.js?v=a3"></script>
-<script src="js/cal.js?v=c4"></script>
+<script src="js/cal.js?v=c5"></script>
 <script src="js/calui.js?v=ref1211a"></script>
 </head>
 <body class="no-dl">
@@ -1053,6 +1053,19 @@ function txRow(t){
 
 /* ---------- LEDGER ---------- */
 function periodText(f,t){if(!f&&!t)return '전체 기간';return (f?fd(f):'처음')+' ~ '+(t?fd(t):'끝')}
+/* 입출고 내역 탭 숫자: 지금 기간·검색·필터 기준 건수 (구분만 빼고 셈) */
+function ledCatCounts(){
+  const u=st.ui.ledger,q=u.q,cnt={all:0,M:0,P:0,S:0,K:0};
+  for(const t of st.txs){
+    if(!u.showVoid&&t.vd)continue;
+    if(u.from&&t.d<u.from)continue;if(u.to&&t.d>u.to)continue;
+    const L=st.lots.get(t.l)||{};
+    if(!qMatch([L.n,L.v,L.b,L.o,t.pr,t.nt,t.to],q))continue;
+    if(!matchF(LF,u.f,t,L))continue;
+    cnt.all++;const c=catOf(L);cnt[c]=(cnt[c]||0)+1;
+  }
+  return cnt;
+}
 function ledgerRows(skip){
   const u=st.ui.ledger,q=u.q;
   return st.txs.filter(t=>{
@@ -1980,9 +1993,9 @@ function moreMenu(open){
 }
 
 /* category tabs (underline) */
-function catBar(){
-  const cnt={all:0,M:0,P:0,S:0,K:0};
-  for(const L of st.lots.values()){if(totOf(L.id)>0.004){cnt.all++;cnt[catOf(L)]=(cnt[catOf(L)]||0)+1}}
+function catBar(given){
+  let cnt=given;
+  if(!cnt){cnt={all:0,M:0,P:0,S:0,K:0};for(const L of st.lots.values()){if(totOf(L.id)>0.004){cnt.all++;cnt[catOf(L)]=(cnt[catOf(L)]||0)+1}}}
   return '<nav class="ctabs" aria-label="구분">'+[['all','전체']].concat(CATS.map(c=>[c.k,c.label])).map(([k,l])=>
     '<button type="button" data-act="cat" data-v="'+k+'" aria-pressed="'+(st.ui.cat===k)+'">'+l+'<span>'+cnt[k]+'</span></button>').join('')+'</nav>';
 }
@@ -2269,12 +2282,13 @@ function renderLedger(){
     '<div class="tb1"><div class="pnav"><button type="button" class="b1 ic" data-act="pshift" data-v="-1" aria-label="이전 기간">'+IC2.prev+'</button><button type="button" class="b1 sel" data-act="openPeriod">'+IC2.cal+'<span>'+esc(periodLabel(u.from,u.to))+'</span></button><button type="button" class="b1 ic" data-act="pshift" data-v="1" aria-label="다음 기간">'+IC2.next+'</button></div>'+
     '<label class="srch">'+IC2.search+'<input type="search" data-f="ledger.q" placeholder="품목명, 업체, 출고처, 용도, 비고 검색" value="'+esc(u.q)+'" aria-label="검색"></label>'+filterBtn('ledger')+
     '<label class="chk2"><input type="checkbox" data-f="ledger.showVoid"'+(u.showVoid?' checked':'')+'>취소 기록 포함</label></div>'+
-    catBar()+'<div class="chips" id="ledChips"></div><div id="ledBody"></div>';
+    catBar(ledCatCounts())+'<div class="chips" id="ledChips"></div><div id="ledBody"></div>';
   updateLedger();
 }
 function updateLedger(){
   const box=$('#ledBody');if(!box)return;
   const ch=$('#ledChips');if(ch)ch.innerHTML=chipsHtml('ledger');
+  const lc=ledCatCounts();document.querySelectorAll('#main .ctabs button[data-v]').forEach(b=>{const sp=b.querySelector('span');if(sp)sp.textContent=lc[b.dataset.v]||0});
   const nd=noData();if(nd){box.innerHTML=nd;return}
   const u=st.ui.ledger,rows=ledgerRows();
   let nin=0,nout=0,kin=0,kout=0,nmv=0,nadj=0,amt=0;

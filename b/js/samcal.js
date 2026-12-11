@@ -137,12 +137,12 @@
     return '<em class="sam-st s-' + st + '">' + E(K.STN[st]) + '</em>';
   }
   function dayRow(e, d) {
-    var tm = m.timeOn(e, d), sub = [];
-    if (!e.all_day) sub.push(m.timeOn(e, d));
+    var tm = m.timeOn(e, d), shortTm = e.all_day ? "종일" : (tm.indexOf("~") >= 0 ? tm.split("~")[0] : tm), sub = [];
+    if (!e.all_day) sub.push(tm);
     var who = m.whoText(e); if (who) sub.push(who);
     if (e.memo) sub.push(e.memo.split("\n")[0]);
     return '<button type="button" class="sam-dr c-' + E(e.color || "blue") + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '">' +
-      '<span class="sam-dt">' + E(tm) + '</span>' +
+      '<span class="sam-dt">' + E(shortTm) + '</span>' +
       '<i class="sam-dbar"></i>' +
       '<span class="sam-di"><span class="sam-dt1">' + (e.kind === "task" ? '<em class="sam-tk">' + (m.role(e) === "recv" ? "받은 업무" : "보낸 업무") + '</em>' : "") + '<b>' + E(e.title) + '</b>' + statusChip(e) + '</span>' +
       (sub.length ? '<small>' + E(sub.join(" · ")) + '</small>' : "") + '</span></button>';

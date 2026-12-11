@@ -172,10 +172,74 @@
     return '<div class="cv-leg" id="cvLeg">' + K.CATS.map(function (c) { return '<span class="c-' + c[0] + '"><i></i>' + c[1] + "</span>"; }).join("") +
       '<label class="' + (B2() ? "bck" : "chk2") + '"><input type="checkbox" data-cvf="erp"' + (S.erp ? " checked" : "") + ">소비기한·월마감 표시</label></div>";
   }
+
+  /* CGPT: 2026-12-01 reference layout. Calendar selection is presentation-only. */
+  var refStats = null, refStatsTimer = 0;
+  function refMetric(icon, label, id, n, notice) {
+    return '<div class="cv-ref-metric" title="' + E(label === "할 일" ? "완료하지 않은 받은 업무" : label === "알림" ? "읽지 않은 알림" : "오늘 일정 및 업무") + '">' + icon + '<span>' + label + '</span><strong id="' + id + '"' + (notice ? ' data-cl-badge' : '') + '>' + E(n) + '</strong></div>';
+  }
+  function refPaintStats(D) {
+    if (D) refStats = { today:D.today, total:D.evs.length, open:D.open };
+    if (!refStats || refStats.today !== u.today()) return;
+    var n = $("#cvRefToday"), q = $("#cvRefTodo");
+    if (n) n.textContent = refStats.total;
+    if (q) q.textContent = refStats.open;
+  }
+  function refRefreshStats() {
+    if (!S.me) return;
+    clearTimeout(refStatsTimer);
+    refStatsTimer = setTimeout(function () { if (S.page === "cal" && S.view === "month" && !S.scr) K.home(); }, 180);
+  }
+  function referenceMonth(main) {
+    var d = S.sel, today = u.today(), rg = m.range(), cm = S.cur.slice(0,7), evs = m.dayEvents(d);
+    var stats = refStats && refStats.today === today ? refStats : null;
+    var keepY = window.scrollY;
+    var metrics = refMetric(I.day,"오늘의 업무","cvRefToday",stats ? stats.total : "—",false) +
+      refMetric(ic("M4 5h16v15H4zM7 11l4 4 8-9"),"할 일","cvRefTodo",stats ? stats.open : "—",false) +
+      refMetric(I.bell,"알림","cvRefNotice",S.unread > 99 ? "99+" : S.unread,true);
+    var nav = '<div class="cv-ref-nav"><button type="button" class="' + bt("ic") + '" data-cv="prev" aria-label="이전 달">' + I.prev + '</button><h2>' + E(title()) + '</h2><div><button type="button" class="' + bt("b") + '" data-cv="today">오늘</button><button type="button" class="' + bt("ic") + '" data-cv="next" aria-label="다음 달">' + I.next + '</button></div></div>';
+    var grid = '<div class="cv-ref-weekdays">' + K.WD.map(function(w){return '<span>'+w+'</span>';}).join("") + '</div><div class="cv-ref-grid" role="group" aria-label="월간 달력">';
+    var marks = m.erpMarks(rg[0],rg[1]);
+    for (var i=0;i<42;i++) {
+      var date = u.ymd(u.add(rg[0],i)), dd = u.pd(date), hol = K.HOL[date], mk = marks[date], es = m.dayEvents(date);
+      var cls = "cv-ref-cell" + (date.slice(0,7)!==cm ? " is-out" : "") + (date===d ? " is-sel" : "") + (date===today ? " is-today" : "") + (es.length ? " has-events" : "");
+      grid += '<div class="' + cls + '"><button type="button" class="cv-ref-date" data-cv="monthpick" data-v="' + date + '" aria-pressed="' + (date===d) + '" aria-label="' + E(u.longD(date) + (es.length ? ", 일정 "+es.length+"건" : "")) + '"><b>' + dd.getDate() + '</b>' + (hol ? '<small class="cv-ref-holiday">' + E(hol) + '</small>' : "") + (mk ? '<small class="cv-ref-mark">' + (mk.exp.length ? "소비기한 "+mk.exp.length : "마감") + '</small>' : "") + '</button>';
+      if (es.length) grid += '<button type="button" class="cv-ref-event c-' + E(es[0].color) + '" data-cv="open" data-id="' + E(es[0].id) + '" title="' + E(es[0].title) + '"><i></i><span>' + E(es[0].title) + '</span>' + (es.length>1 ? '<small>+'+(es.length-1)+'</small>' : "") + '</button>';
+      grid += '</div>';
+    }
+    grid += '</div>';
+    var list = !S.loaded ? '<div class="cv-ref-empty"><b>불러오는 중입니다.</b></div>' : evs.length ? '<div class="cv-ref-list">' + evs.map(function(e){return dayRow(e,d);}).join("") + '</div>' :
+      '<div class="cv-ref-empty">' + I.day + '<b>등록된 업무가 없습니다.</b><span>업무를 등록하면 이곳에서 확인할 수 있습니다.</span></div>';
+    var filter = '<select data-cvf="filt" class="' + (B2() ? "bsel" : "") + '" aria-label="보기 범위">' + K.FILTS.map(function(f){return '<option value="'+f[0]+'"'+(S.filt===f[0]?' selected':'')+'>'+f[1]+'</option>';}).join("") + '</select>';
+    main.innerHTML = '<div class="cv cv-cal cv-ref cv-v-month"><header class="cv-ref-header"><div class="cv-ref-heading"><div><h1>일정관리</h1><button type="button" class="' + bt("p") + ' needs-write cv-ref-register" data-cv="new" data-v="' + d + '">' + I.plus + '업무 등록</button></div><p>개인 일정 및 팀 업무를 한곳에서 관리합니다.</p></div><div class="cv-ref-metrics">' + metrics + '</div></header>' +
+      '<div class="cv-ref-tabs">' + seg("view",[["day","일간"],["week","주간"],["month","월간"]],S.view,"cv-ref-seg") + '</div>' + pushBar() +
+      '<section class="cv-ref-calendar">' + nav + grid + '</section><section class="cv-ref-panel"><div class="cv-ref-panelhead"><h2>' + E(d) + '</h2><span>' + (S.loaded ? "업무 " + evs.length + "건" : "조회 중") + '</span></div>' + list + '</section>' +
+      '<div class="cv-ref-extra"><div class="cv-ref-tools"><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button>' + testBtn() + filter + '</div>' + legend() + '</div>' +
+      (S.erp ? '<div class="cv-ref-erp">' + (erpBlock(d,false)||"") + '</div>' : "") + '</div>';
+    if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY);
+    refRefreshStats();
+  }
+  document.addEventListener("click",function(ev){
+    var a = ev.target && ev.target.closest && ev.target.closest('[data-cv="monthpick"]');
+    if (!a || S.page!=="cal" || S.view!=="month" || S.scr) return;
+    ev.preventDefault();
+    var d = a.dataset.v;
+    S.sel = d;
+    if (d.slice(0,7)!==S.cur.slice(0,7)) {
+      S.loaded = false;
+      var tab = $('.cv-ref [data-cv="view"][data-v="month"]');
+      if (tab) { tab.click(); return; }
+    }
+    cal();
+    var selected = $('.cv-ref [data-cv="monthpick"][aria-pressed="true"]');
+    if (selected) try { selected.focus({preventScroll:true}); } catch(e) {}
+  });
+
   function cal() {
     var main = $("#main"); if (!main) return;
     if (S.scr === "form") { if (!$("#cvForm")) formPage(); return; }
     if (S.scr === "ev") { evPage(); return; }
+    if (S.view === "month") { referenceMonth(main); return; }
     var keepY = window.scrollY, keepFocus = document.activeElement && document.activeElement.closest && document.activeElement.closest("#cvQuick");
     var acts = testBtn() + '<button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask">' + I.send + '업무 전달</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new">' + I.plus + "일정 등록</button>";
     var filt = '<select data-cvf="filt" class="' + (B2() ? "bsel" : "") + '" aria-label="보기 범위">' + K.FILTS.map(function (f) { return '<option value="' + f[0] + '"' + (S.filt === f[0] ? " selected" : "") + ">" + f[1] + "</option>"; }).join("") + "</select>";
@@ -432,6 +496,7 @@
 
   /* ---------- 대시보드 카드 ---------- */
   function home(D) {
+    if (S.page === "cal") { refPaintStats(D); return; }
     var main = $("#main"); if (!main || (typeof st !== "undefined" && st.ui.route !== "home")) return;
     var list = (D.evs.length ? '<div class="cv-list">' + D.evs.slice(0, 8).map(function (e) { return item(e, D.today, false); }).join("") + "</div>" + (D.evs.length > 8 ? '<a class="dlink" href="#cal">' + (D.evs.length - 8) + "건 더 보기</a>" : "") : empty("오늘 일정이 없습니다.")) +
       '<a class="cv-hq" href="#tasks"><span><b>처리할 받은 업무</b><small>' + (D.fresh ? "새로 받은 업무 " + D.fresh + "건" : "받은 업무 중 완료하지 않은 것") + "</small></span><em>" + D.open + "건</em></a>";

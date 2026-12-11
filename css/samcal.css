@@ -57,8 +57,9 @@ body.sam-lock{overflow:hidden}
 .sam-epill{font-size:10px;font-weight:600;line-height:1.2;padding:1px 4px;border-radius:4px;background:var(--cs,#E8EFFD);color:var(--ct,#1F54C8);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
 .sam-more{font-size:9.5px;font-weight:700;color:#68707B;text-align:center;flex:none}
-.sam-cb{display:none;flex-direction:column;gap:2.5px;padding:4px 3px 0;flex:none}
-.sam-cb i{height:3px;border-radius:99px;background:var(--c,#2F6AE8)}
+.sam-cb{display:none;flex-direction:column;align-items:center;padding:3px 4px 0;flex:none}
+.sam-cb i{display:block;width:72%;height:3px;border-radius:99px;background:var(--c,#2F6AE8)}
+.sam-cb i+i{display:none}
 .sam.is-collapsed .sam-ce,.sam.is-collapsed .sam-lu,.sam.is-collapsed .sam-mk{display:none}
 .sam.is-collapsed .sam-cb{display:flex}
 

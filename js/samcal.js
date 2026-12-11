@@ -92,7 +92,7 @@
     var t = u.pd(u.today());
     return '<div class="sam-top">' +
       '<button type="button" class="sam-ic" data-sam="menu" aria-label="메뉴">' + svg("M4 7h16M4 12h16M4 17h16", 2) + '</button>' +
-      '<button type="button" class="sam-mo" data-sam="pick">' + title(y, mo) + '<i></i></button>' +
+      '<button type="button" class="sam-mo" data-sam="pick">' + title(y, mo) + '</button>' +
       '<span class="grow"></span>' +
       (navEl() ? "" : '<a class="sam-ic" href="#home" aria-label="홈">' + IC.home + '</a>') +
       '<button type="button" class="sam-today" data-sam="today" aria-label="오늘">' + t.getDate() + '</button>' +

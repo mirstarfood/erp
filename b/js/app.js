@@ -59,7 +59,7 @@ const catOf=L=>(L&&L.c)||'M';
 const unitOf=L=>(L&&L.u)||'kg';
 function chipOf(L){return catOf(L)==='M'&&L&&L.t?mchip(L.t):cchip(catOf(L))}
 function priceOf(L){return L&&Number(L.p)>0?Number(L.p):0}
-function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function uid(p){return p+crypto.randomUUID().replace(/-/g,'')}
 function uniq(a){return a.filter((v,i)=>v&&a.indexOf(v)===i)}
 function evalExpr(src){
   let s=String(src==null?'':src).replace(/,/g,'').replace(/[×xX]/g,'*').replace(/÷/g,'/').trim();
@@ -653,17 +653,8 @@ async function upsert(coll,docId,field,id,rec,known){
   if(exists)await ref.update({[field]:{[id]:rec}});
   else await ref.set({[field]:{[id]:rec}});
 }
-function pickLedgerDoc(w,ym){for(let n=1;n<50;n++){const id=w+'-'+ym+'-'+n;const sz=st.ledSizes.get(id);if(sz==null||sz<SIZE_LIMIT)return id}return w+'-'+ym+'-'+uid('x')}
-async function addTx(recs){
-  // Store both movement legs together so a single merge commits the transfer.
-  const docId=pickLedgerDoc(recs[0].w,ymOf(recs[0].d));
-  const tx={};
-  for(const {_id,...row} of recs)tx[_id]=row;
-  const ref=st.db.doc('ledger/'+docId);
-  if(st.ledDocs.has(docId)||(await ref.get()).exists)await ref.update({tx});
-  else await ref.set({tx});
-}
 function errMsg(e){
+  if(e&&e.stockMessage)return e.stockMessage;
   if(e&&e.code==='quota_exceeded')return '저장 공간이 가득 찼습니다. 관리자에게 알려 주세요.';
   if(e&&e.code==='invalid_argument')return '저장 권한이 없거나 입력값이 올바르지 않습니다.';
   return '저장하지 못했습니다. 잠시 후 다시 시도하세요.';
@@ -723,8 +714,8 @@ async function submitEntry(){
   if(entryUnit()==='팩'&&recs.some(r=>!Number.isSafeInteger(r.q)))return fieldErr('[data-f="entry.'+(e.mode==='adj'?'actual':'q')+'"]','팩 수는 정수로 입력하세요.');
   e.busy=true;const btn=$('#submitBtn');if(btn)btn.disabled=true;
   try{
-    if(lotWrite){if(lotWrite.merge)await st.db.doc('lots/'+lotWrite.doc).update({lots:{[lotWrite.id]:lotWrite.rec}});else await upsert('lots',lotWrite.doc,'lots',lotWrite.id,lotWrite.rec,st.lotDocs)}
-    await addTx(recs);
+    const expected=e.mode==='adj'?availOf(st.lots.get(e.lot)):null;
+    await commitEntry(e,{rows:recs,lot:lotWrite,expected});
     toast(okMsg);
     e.q='';e.nt='';e.actual='';
     if(e.mode==='in'){e.item='';e.ipq='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''})}else{e.lot='';e.search=''}

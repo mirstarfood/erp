@@ -175,7 +175,7 @@ function pageTotals(page,ws,prod){
 
 /* Desktop stock search: compact toolbar and expandable advanced conditions. */
 function bStockAdvancedSelect(k,options,label,u){
-  const values=u.f[k]||[],value=values.length===1?values[0]:values.length>1?'__erp_multiple__':'';
+  const values=k==='w'&&stockRoom()?[WHN[stockRoom()]]:(u.f[k]||[]),value=values.length===1?values[0]:values.length>1?'__erp_multiple__':'';
   const list=options.slice();
   if(values.length>1)list.splice(1,0,['__erp_multiple__','복수 선택 ('+values.length+')']);
   if(values.length===1&&!list.some(x=>x[0]===value))list.push([value,value]);
@@ -187,7 +187,7 @@ function bStockSearch(u){
   const fields=[
     ['all','M'].includes(st.ui.cat)?['육류',bStockAdvancedSelect('t',[['','전체'],...MEATS.map(x=>[x.label,x.label])],'육류',u)]:null,
     ['원산지',bStockAdvancedSelect('o',origins,'원산지',u)],
-    ['보관방법',WHS.map(w=>bChk('stock.w',WHN[w],(u.f.w||[]).includes(WHN[w]),WHN[w])).join('')],
+    ['보관방법',bStockAdvancedSelect('w',[['','전체'],...WHS.map(w=>[WHN[w],WHN[w]])],'보관방법',u)],
     ['단위',bStockAdvancedSelect('u',[['','전체'],...UNITS.map(x=>[x,x])],'단위',u)],
     ['업체',bTxt('data-f="stock.bv" value="'+esc(u.bv||'')+'" placeholder="업체명 입력" aria-label="업체"')],
     ['브랜드',bTxt('data-f="stock.bb" value="'+esc(u.bb||'')+'" placeholder="브랜드 입력" aria-label="브랜드"')],
@@ -195,16 +195,15 @@ function bStockSearch(u){
   ].filter(Boolean);
   return '<section class="bs bstock-search" aria-label="재고 검색 및 선택">'+
     '<div class="bstock-bar"><label class="bstock-query"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" class="bi" data-f="stock.q" value="'+esc(u.q)+'" placeholder="품목명, 업체, 원산지, 브랜드 검색" aria-label="통합 검색"></label>'+
-    '<button type="button" class="bb bstock-expand" data-b="stockdetail" id="bStockExpand" aria-expanded="'+open+'" aria-controls="bStockAdvanced">'+IC.filter+'<span id="bStockExpandText">상세검색</span><svg class="bstock-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'+erpSortControl()+'</div>'+
+    '<button type="button" class="bb bstock-expand" data-b="stockdetail" id="bStockExpand" aria-expanded="'+open+'" aria-controls="bStockAdvanced"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg><span id="bStockExpandText">상세검색</span><span class="bstock-chevron" aria-hidden="true">'+(open?'▴':'▾')+'</span></button>'+erpSortControl()+'</div>'+
     '<div id="bStockAdvanced" class="bstock-advanced"'+(open?'':' hidden')+'>'+
-    (st.ui.cat==='M'?'<div class="bstock-room"><span>창고</span>'+erpRoomButtons()+'</div>':'')+
     '<div class="bstock-grid">'+fields.map(([label,control])=>'<div class="bstock-field"><span>'+label+'</span><div>'+control+'</div></div>').join('')+'</div></div>'+
     '<div id="bStockChips" class="bstock-chips"></div></section>';
 }
 function bStockConditions(u){
   const names={t:'육류',o:'원산지',w:'보관방법',u:'단위',n:'품목명',v:'업체',b:'브랜드',e:'소비기한',p:'단가'};
   const chips=Object.entries(u.f).filter(([k,v])=>v&&v.length).map(([k,v])=>[k,(names[k]||k)+': '+v.join(', ')]);
-  if(stockRoom())chips.push(['room','창고: '+WHN[stockRoom()]]);
+  if(stockRoom())chips.push(['room','보관방법: '+WHN[stockRoom()]]);
   if(u.bv)chips.push(['bv','업체: '+u.bv]);
   if(u.bb)chips.push(['bb','브랜드: '+u.bb]);
   if(u.zero)chips.push(['zero','재고 0 포함']);
@@ -680,7 +679,7 @@ document.addEventListener('click',ev=>{
     case'pg':{const sc=a.dataset.k;st.ui[sc].pg=Number(v)||1;bScope(sc)();const t=$(sc==='stock'?'#stockBody':sc==='ledger'?'#ledBody':'#masterBody');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'});break}
     case'mmore':{const sc=a.dataset.k;st.ui[sc].mlim=(st.ui[sc].mlim||50)+100;bScope(sc)();break}
     case'sflag':{const u=st.ui.stock;u.flag=v||'';updateStock();break}
-    case'stockdetail':{const u=st.ui.stock,p=$('#bStockAdvanced');if(!p)break;u.bStockOpen=!u.bStockOpen;p.hidden=!u.bStockOpen;a.setAttribute('aria-expanded',String(u.bStockOpen));break}
+    case'stockdetail':{const u=st.ui.stock,p=$('#bStockAdvanced');if(!p)break;u.bStockOpen=!u.bStockOpen;p.hidden=!u.bStockOpen;a.setAttribute('aria-expanded',String(u.bStockOpen));a.querySelector('.bstock-chevron').textContent=u.bStockOpen?'▴':'▾';break}
     case'stockremove':{bStockClearCondition(st.ui.stock,v);renderStock();break}
     case'stockclear':{const u=st.ui.stock;u.f={};u.bv='';u.bb='';u.zero=false;u.room='all';saveRoom('all');u.pg=1;u.mlim=50;renderStock();break}
     case'sreset':{freshStock();Object.assign(st.ui.stock,{bv:'',bb:'',pg:1,mlim:50});renderStock();break}
@@ -699,7 +698,14 @@ function bSelChange(k,v,el){
   if(k==='entry.cat'){const e=st.ui.entry;setEntryCat(v);e.err='';if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot='';renderEntry();return}
   if(k==='ps'){const sc=el.dataset.k;st.ui[sc].ps=Number(v)||50;st.ui[sc].pg=1;bScope(sc)();return}
   const i=k.indexOf('.'),sc=k.slice(0,i),key=k.slice(i+1);
-  if(sc==='stock'||sc==='ledger'){if(v==='__erp_multiple__')return;const u=st.ui[sc],kk=key==='wsel'?'w':key;if(v)u.f[kk]=[v];else delete u.f[kk];bScope(sc)();return}
+  if(sc==='stock'||sc==='ledger'){if(v==='__erp_multiple__')return;const u=st.ui[sc],kk=key==='wsel'?'w':key;
+    if(sc==='stock'&&key==='w'){
+      u.room='all';saveRoom('all');delete u.f.w;
+      if(st.ui.cat==='M'&&(v==='냉동'||v==='냉장')){u.room=v==='냉동'?'F':'R';saveRoom(u.room)}
+      else if(v)u.f.w=[v];
+      u.pg=1;u.mlim=50;updateStock();return;
+    }
+    if(v)u.f[kk]=[v];else delete u.f[kk];bScope(sc)();return}
   if(sc==='master'){st.ui.master[key]=v;updateMaster()}
 }
 document.addEventListener('change',ev=>{

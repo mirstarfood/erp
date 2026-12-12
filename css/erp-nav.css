@@ -42,3 +42,9 @@ body.bmini .bnav.erp-nav a.erp-mid,body.bmini .bnav.erp-nav a.erp-major{padding:
 @media(min-width:760px){body:not(.skin-b).erp-stock-sub-open .stock-category-tabs{display:none}}
 @media(min-width:860px){body.skin-b.erp-stock-sub-open .stock-category-tabs{display:none}}
 @media(max-width:370px){.stock-category-tabs button{font-size:13px}}
+.nav.erp-nav .lot-count{margin-left:auto;font-size:12px;color:inherit;opacity:.8;font-variant-numeric:tabular-nums}
+.bentry .bfv.bad{flex-wrap:wrap}
+.bentry .bfv.bad .ferr,.bentry .bad>.ferr{display:block;flex:1 0 100%;width:100%;white-space:normal;color:#b42336;font-size:14px;line-height:1.5}
+.ferr a{display:inline-block;text-decoration:underline;color:#214ea6;padding:6px}
+.stock-extra{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:13px;line-height:1.6;padding:6px 12px;overflow-wrap:anywhere}
+.stock-extra:empty{display:none}

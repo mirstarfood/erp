@@ -48,3 +48,10 @@ body.bmini .bnav.erp-nav a.erp-mid,body.bmini .bnav.erp-nav a.erp-major{padding:
 .ferr a{display:inline-block;text-decoration:underline;color:#214ea6;padding:6px}
 .stock-extra{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:13px;line-height:1.6;padding:6px 12px;overflow-wrap:anywhere}
 .stock-extra:empty{display:none}
+.pack-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;flex:1 0 100%;min-width:0;width:100%;margin:6px 0;font-size:13px}
+.pack-settings label{display:grid;gap:4px;min-width:0}
+.pack-settings input{box-sizing:border-box;width:100%;min-width:0;border:1px solid #bdc9db;border-radius:5px;background:#fff;color:#182940;font-size:16px;padding:8px}
+.pack-settings small{grid-column:1/-1;color:#304b80;line-height:1.45;font-size:13px;white-space:normal}
+.bfv:has(#boxEntry){flex-wrap:wrap}
+.pack-equiv{display:block;font-size:12px;color:#34537f;white-space:normal;overflow-wrap:anywhere}
+#deviceReport{box-sizing:border-box;width:100%;min-height:145px;font-size:13px;resize:vertical}

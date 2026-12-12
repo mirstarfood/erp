@@ -786,3 +786,12 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
  .e-conditions .mv-dir button{flex-direction:column}
 }
 @container(max-width:340px){.eg3 .e-form .fgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* Preserve the original date/quantity entry examples and their readable field sizing. */
+.eg3 .e-form .f input.dt,.eg3 .e-form #erpQty,.eg3 .e-form #erpBoxes,.eg3 .e-form [data-f="entry.actual"]{height:auto;min-height:40px;padding:8px 11px;font-size:14.5px}
+.eg3 .e-form .dthint{font-size:13.5px;font-weight:500;min-height:20px;margin-top:4px;line-height:1.5}
+.eg3 .e-input-example{font-size:12px;font-weight:500;color:#69717E;line-height:1.5;overflow-wrap:anywhere}
+.eg3 .e-form .row.nowrap .btn{height:40px;min-height:40px}
+@container(max-width:450px){.eg3 .e-form .f:has(input.dt),.eg3 .e-form .f:has(#erpQty),.eg3 .e-form .f:has([data-f="entry.actual"]){grid-column:1/-1}}
+@media(max-width:759px){.eg3 .e-form .f input.dt,.eg3 .e-form #erpQty,.eg3 .e-form #erpBoxes,.eg3 .e-form [data-f="entry.actual"]{min-height:46px;font-size:16px;padding:10px 12px}.eg3 .e-form .row.nowrap .btn{min-height:46px;height:46px}}
+@media(max-width:520px){.eg3 .e-form .fgrid{grid-template-columns:minmax(0,1fr)}}

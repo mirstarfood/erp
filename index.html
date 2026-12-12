@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=layout1213">
+<link rel="stylesheet" href="css/erp.css?v=layout1213b">
 <link rel="stylesheet" href="css/cal.css?v=clean1213">
 <link rel="stylesheet" href="css/samcal.css?v=clean1213">
 <link rel="stylesheet" href="css/samcalpc.css?v=clean1213">
@@ -1199,7 +1199,7 @@ function packSignature(e=st.ui.entry){const s=activePack(e);return entryUnit()+'
 function qtyField(label,full){
   const e=st.ui.entry,spec=activePack(e);
   return '<div class="f"><label class="fl" for="erpQty">'+label+' (<span class="uu">'+esc(entryUnit())+'</span>)</label><div class="row nowrap"><input id="erpQty" data-pack-sig="'+esc(packSignature(e))+'" type="text" inputmode="decimal" data-f="entry.q" value="'+esc(e.q)+'" placeholder="'+(spec.box?'낱팩 수':'예: 340.5')+'">'+
-    (full?'<button type="button" class="btn" data-act="all">전량</button>':'')+'</div>'+(spec.box?'<label class="fl" for="erpBoxes">박스 수 (1박스 = '+spec.box+'팩)</label><input id="erpBoxes" type="text" inputmode="numeric" data-f="entry.boxes" value="'+esc(e.boxes||'')+'" placeholder="박스 수 (선택)">':'')+'</div>';
+    (full?'<button type="button" class="btn" data-act="all">전량</button>':'')+'</div>'+(spec.box?'<label class="fl" for="erpBoxes">박스 수 (1박스 = '+spec.box+'팩)</label><input id="erpBoxes" type="text" inputmode="numeric" data-f="entry.boxes" value="'+esc(e.boxes||'')+'" placeholder="박스 수 (선택)">':'')+'<div class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</div></div>';
 }
 function lotMatch(L,q){return qMatch([L.n,L.v,L.b,L.o],q)}
 function pickable(L){const e=st.ui.entry;if(!L||L._missing)return false;if(e.mode==='thaw'||e.mode==='refreeze')return catOf(L)==='M';return catOf(L)===e.cat}
@@ -2385,7 +2385,7 @@ function renderEntry(){
   }else{
     f+='<div class="full e-selection" id="selBox"></div>'+dateField('날짜','entry.date');
     if(e.mode==='adj'){
-      f+='<label class="f">실사 수량 (<span class="uu">'+esc(entryUnit())+'</span>)<input type="text" inputmode="decimal" data-f="entry.actual" value="'+esc(e.actual)+'" placeholder="실제로 잰 양"></label>'+
+      f+='<label class="f">실사 수량 (<span class="uu">'+esc(entryUnit())+'</span>)<input type="text" inputmode="decimal" data-f="entry.actual" value="'+esc(e.actual)+'" placeholder="실제로 잰 양"><span class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</span></label>'+
         '<label class="f full">조정 사유<input type="text" data-f="entry.nt" value="'+esc(e.nt)+'" placeholder="예: 월말 실사, 해동 감량"></label>';
     }else{
       f+=qtyField(e.mode==='out'?'출고 수량':'옮길 수량',true);
@@ -2399,7 +2399,7 @@ function renderEntry(){
     }
   }
   const label={in:'입고등록',out:'출고등록',thaw:'해동 등록',refreeze:'재냉동 등록',adj:'조정 등록'}[e.mode];
-  f+='</div><section class="e-result" aria-label="등록 전 예상 결과"><h3>등록 전 예상 결과</h3><div class="preview" id="'+(e.mode==='adj'?'adjPrev':'qPrev')+'" aria-live="polite"></div></section><div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="muted small">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</span><span class="grow"></span><button type="button" class="b1" data-act="ereset">초기화</button><button type="submit" class="b1 p" id="submitBtn"'+(e.busy||st.entrySaving?' disabled':'')+'>'+label+'</button></div></form></section>';
+  f+='</div><section class="e-result" aria-label="등록 전 예상 결과"><h3>등록 전 예상 결과</h3><div class="preview" id="'+(e.mode==='adj'?'adjPrev':'qPrev')+'" aria-live="polite"></div></section><div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span><button type="button" class="b1" data-act="ereset">초기화</button><button type="submit" class="b1 p" id="submitBtn"'+(e.busy||st.entrySaving?' disabled':'')+'>'+label+'</button></div></form></section>';
   const right='<aside class="e-today" aria-label="오늘 등록한 기록"><div class="es-h"><h2>'+(moving?'오늘 해동·재냉동':'오늘 등록한 기록')+'</h2><small id="todayCnt"></small></div><div id="todayList"></div></aside>';
   m.innerHTML=h+'<div class="eg3'+(moving?' mv':'')+(e.mode==='in'?' ein':'')+'">'+left+f+right+'</div>'+(e.mode==='in'?'':datalists(''));
   document.querySelectorAll('#entryForm .dt').forEach(dtHint);

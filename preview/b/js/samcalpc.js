@@ -13,7 +13,7 @@
   var LS = { lunar: "erp.sam.lunar", cats: "erp.sampc.cats", dark: "erp.sampc.dark", side: "erp.sampc.side", view: "erp.sampc.view" };
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function pc() { return window.matchMedia("(min-width:760px)").matches; }
+  function pc() { return window.matchMedia(document.body && document.body.classList.contains("skin-b") ? "(min-width:860px)" : "(min-width:760px)").matches; }
   function $(s, r) { return (r || document).querySelector(s); }
   function svg(d, w) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (w || 1.9) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';

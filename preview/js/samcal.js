@@ -12,7 +12,7 @@
 
   var ST = { collapse: false, lunar: localStorage.getItem(LS_LUNAR) !== "0", wheel: null, catopen: false, pickYear: 0, navH: 0 };
 
-  function phone() { return window.matchMedia("(max-width:759px)").matches; }
+  function phone() { return window.matchMedia(document.body && document.body.classList.contains("skin-b") ? "(max-width:859px)" : "(max-width:759px)").matches; }
   function sb() { return window.erpSB || null; }
   function $(s) { return document.querySelector(s); }
   function pad(n) { return u.pad(n); }

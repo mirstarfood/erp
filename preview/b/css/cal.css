@@ -18,7 +18,7 @@
 .cv-ttl{margin:0 0 0 8px;font-size:19px;font-weight:700;white-space:nowrap;letter-spacing:-0.01em}
 .cv-vs{flex:none;width:156px}
 .cv-fs{flex:none}
-@media (max-width:759px){.cv-nav{flex-basis:100%}.cv-ttl{font-size:17px}.cv-vs{flex:1;width:auto}.cv-fs{flex:1}.cv-fs select{width:100%}}
+@media (max-width:859px){.cv-nav{flex-basis:100%}.cv-ttl{font-size:17px}.cv-vs{flex:1;width:auto}.cv-fs{flex:1}.cv-fs select{width:100%}}
 
 /* 월: 달력 + 오른쪽 날짜 목록 */
 .cv-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
@@ -61,7 +61,7 @@
 .cv-leg span{display:inline-flex;align-items:center;gap:5px}
 .cv-leg i{width:10px;height:10px;border-radius:3px;background:var(--c)}
 .cv-leg .chk2{margin-left:auto;min-height:0}
-@media (max-width:759px){
+@media (max-width:859px){
   .cv-wk{grid-template-rows:26px repeat(var(--lanes),17px) 16px;row-gap:1px}
   .cv-dh{height:26px;padding:0 2px;justify-content:center}
   .cv-dh b{min-width:22px;height:22px;font-size:12.5px}
@@ -152,7 +152,7 @@
 /* 업무공유 */
 .ctabs .cv-new{font-style:normal;margin-left:2px;padding:1px 6px;border-radius:9px;background:#E5484D;color:#FFFFFF;font-size:11px;font-weight:700}
 .cv-ts{flex:none;width:240px}
-@media (max-width:759px){.cv-ts{width:100%}}
+@media (max-width:859px){.cv-ts{width:100%}}
 .cv-grp{padding:8px 16px;background:#F7F8FA;border-bottom:1px solid #EEF0F3;font-size:12.5px;font-weight:700;color:#4B5361}
 .cv-grp.is-over{color:#B01E1E;background:#FDF1F1}
 .cv-trow{align-items:center;box-shadow:inset 3px 0 0 var(--c)}
@@ -163,7 +163,7 @@
 .cv-tdt small{font-size:12px;color:#69717E}
 .cv-tdt.is-over b,.cv-tdt.is-over small{color:#B01E1E}
 .cv-tr{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;flex:none;max-width:46%}
-@media (max-width:759px){.cv-trow{flex-wrap:wrap}.cv-tr{max-width:none;flex-basis:100%;justify-content:flex-start;padding-left:88px}}
+@media (max-width:859px){.cv-trow{flex-wrap:wrap}.cv-tr{max-width:none;flex-basis:100%;justify-content:flex-start;padding-left:88px}}
 
 /* 상세·입력 시트 */
 .cv-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -212,7 +212,7 @@
 /* ===== 화면 꽉 채우기, 옆에 뜨는 카드 ===== */
 .cv-grid{min-width:0}
 .cv-wk{row-gap:2px}
-@media (max-width:759px){.cv-dh{height:24px}}
+@media (max-width:859px){.cv-dh{height:24px}}
 .cv-week{min-height:420px}
 .cv-wc{min-height:0}
 .cv-wl{gap:0}
@@ -280,7 +280,7 @@
 .cvb-seg button[aria-pressed="true"]{background:#1B2645;color:#FFFFFF}
 .cv-vs{width:auto}
 .cv-tb .bsel{width:auto;min-width:170px}
-@media (max-width:759px){.cv-tb .bsel{flex:1;width:auto}.cv-vs{flex:1}.cv-vs button{flex:1}}
+@media (max-width:859px){.cv-tb .bsel{flex:1;width:auto}.cv-vs{flex:1}.cv-vs button{flex:1}}
 .cv-month,.cv-week{border-radius:2px;border-color:#D2D8E1}
 .cv-wh{background:#EDF0F5;border-bottom-color:#AEB8C6}
 .cv-wh span{font-size:12px;color:#3A4252;font-weight:700;padding:6px 0}
@@ -314,7 +314,7 @@
 .cvb-tabs button span{font-size:12px;opacity:.85}
 .cvb-tool{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
 .cvb-tool .cvb-q{width:260px;flex:0 1 260px}
-@media (max-width:759px){.cvb-tool .cvb-q{flex:1 1 100%;width:auto}.cvb-tool .cvb-seg{flex:1}.cvb-tool .cvb-seg button{flex:1}}
+@media (max-width:859px){.cvb-tool .cvb-q{flex:1 1 100%;width:auto}.cvb-tool .cvb-seg{flex:1}.cvb-tool .cvb-seg button{flex:1}}
 .g tbody tr[data-cv]{cursor:pointer}
 .g tbody tr[data-cv]:hover td{background:#F0F5FF}
 .cvb-tt td.nt b{color:#1E2430;font-weight:700}
@@ -365,7 +365,7 @@
 
 /* ===== 일정관리 전체 화면 (팝업·시트 없음) ===== */
 main:has(> .cv-cal){max-width:none}
-@media (max-width:759px){.cv-ev,.cv-more{pointer-events:auto}}
+@media (max-width:859px){.cv-ev,.cv-more{pointer-events:auto}}
 /* 그날 일정 화면 */
 .cv-dbar .cv-nav{flex:0 1 auto}
 .cv-dbar .cv-ttl{margin:0 4px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
@@ -375,7 +375,7 @@ main:has(> .cv-cal){max-width:none}
 @media (min-width:1680px){.cv-dayv{grid-template-columns:minmax(0,1fr) 320px}}
 .cv-dayv .dc{max-width:none}
 @media (max-width:1679px){.cv-dside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
-@media (max-width:759px){.cv-dside{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:859px){.cv-dside{grid-template-columns:minmax(0,1fr)}}
 .cv-dmain{gap:16px}
 .cv-dsec2 h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700;color:#191C22}
 .cv-dsec2 h3 span{font-size:12.5px;font-weight:600;color:#69717E}
@@ -406,7 +406,7 @@ main:has(> .cv-cal){max-width:none}
   .cv-c-tm{grid-area:tm}.cv-c-cat{grid-area:cat}.cv-c-st{grid-area:st;justify-content:flex-end}.cv-c-tt{grid-area:tt}.cv-c-who{grid-area:who;flex-direction:row;gap:6px;align-items:baseline}.cv-c-act{grid-area:act}
   .cv-k{font-size:12.5px}
 }
-@media (max-width:759px){
+@media (max-width:859px){
   .cv-dbar .cv-nav{flex:1 1 100%;justify-content:space-between}
   .cv-dbar .cv-ttl{justify-content:center;flex:1;font-size:16px}
   .cv-dbtn{flex:1 1 auto}.cv-dbtn>*{flex:1}
@@ -446,7 +446,7 @@ main:has(> .cv-cal){max-width:none}
 .cv-fbtn{display:flex;gap:8px;justify-content:flex-start;padding-top:16px;border-top:1px solid #EEF0F3}
 .cv-fbtn>*{min-width:110px}
 @media (max-width:1099px){.cv-fg>.s2{grid-column:span 4}.cv-fg>.s3{grid-column:span 6}.cv-fg>.s6{grid-column:span 12}.cv-fcs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:759px){
+@media (max-width:859px){
   .cv-card{padding:16px}
   .cv-fg{gap:14px}
   .cv-fg>.s2,.cv-fg>.s3,.cv-fg>.s6{grid-column:span 12}
@@ -473,7 +473,7 @@ main:has(> .cv-cal){max-width:none}
 .cv-adc .cv-ad{min-height:30px}
 .cv-mtext{border-radius:2px;font-size:13px}
 .cv-tos{border-radius:2px}
-@media (max-width:759px){.cv-fg input[type=text],.cv-fg select{height:40px;font-size:16px}.cv-fg textarea{font-size:16px}}
+@media (max-width:859px){.cv-fg input[type=text],.cv-fg select{height:40px;font-size:16px}.cv-fg textarea{font-size:16px}}
 
 /* CGPT 2026-12-11: 일정관리 전체 업무 영역. 업무공유와 데이터 로직은 그대로 유지. */
 .cv-cal{min-width:0;container-type:inline-size}
@@ -549,7 +549,7 @@ main:has(> .cv-cal){max-width:none}
  .cv-cal.cv-pg .cv-fg>.cv-c,.cv-cal.cv-pg .cv-fg.is-task>.cv-c,.cv-cal.cv-pg .cv-fg.is-allday>.cv-c,.cv-cal.cv-pg .cv-fg.is-allday.is-task>.cv-c{grid-column:span 6}
  .cv-cal.cv-pg .cv-fg>.cv-adc,.cv-cal.cv-pg .cv-fg>.cv-time,.cv-cal.cv-pg .cv-fg.is-task>.cv-time{grid-column:span 4}
 }
-@media(max-width:759px){
+@media(max-width:859px){
  .cv-cal:not(.cv-v-day) .ph-a{display:flex;flex-wrap:wrap;gap:6px;width:100%}
  .cv-cal:not(.cv-v-day) .ph-a button{flex:1;min-height:40px}
  .cv-cal .cv-dbar .cv-nav{flex:1 1 100%}
@@ -635,7 +635,7 @@ main:has(> .cv-ref){max-width:none;background:#F1F3F8}
 .cv-ref-extra .cv-leg{margin:0;flex:1;justify-content:flex-end}
 .cv-ref-erp:empty{display:none}
 @container(max-width:1100px){.cv-ref-header{grid-template-columns:minmax(0,1fr);gap:12px}.cv-ref-metrics{gap:10px}.cv-ref-metric{min-height:66px;padding:12px;gap:9px}.cv-ref-metric>span{font-size:15px}.cv-ref-metric>strong{font-size:23px}}
-@media(max-width:759px){
+@media(max-width:859px){
  .cv-ref{padding:6px 0 10px}
  .cv-ref-header{display:block}
  .cv-ref-heading{margin-bottom:12px}

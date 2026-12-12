@@ -26,7 +26,7 @@
     return '<section class="dc ' + (cls || "") + '"' + (id ? ' id="' + id + '"' : "") + '><div class="dh"><h2>' + title + "</h2>" + (right || "") + "</div>" + body + "</section>";
   }
   function seg(k, opts, cur, cls) { return '<div class="' + (B2() ? "cvb-seg" : "seg2") + " " + (cls || "") + '" role="group">' + opts.map(function (o) { return '<button type="button" data-cv="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; }
-  function phone() { return window.matchMedia("(max-width:759px)").matches; }
+  function phone() { return window.matchMedia(document.body && document.body.classList.contains("skin-b") ? "(max-width:859px)" : "(max-width:759px)").matches; }
   function empty(t) { return '<p class="' + (B2() ? "bempty" : "dempty") + '">' + t + "</p>"; }
   function stChip(s) { return s ? '<span class="cv-st s-' + s + '">' + K.STN[s] + "</span>" : ""; }
   function catTag(c) { return '<span class="cv-cat c-' + E(c) + '"><i></i>' + E(K.CATN[c] || "일반") + "</span>"; }

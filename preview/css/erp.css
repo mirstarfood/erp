@@ -570,26 +570,55 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .pk .calg .cx{height:28px}
 @media (max-width:700px){.pk .calg .cx{height:34px}}
 
-/* 재고현황 구분: big buttons, one colour per 구분 (원료육 red, 완제품 violet, 부재료 green, 부자재 slate) */
-.cb-all{--cc:#191C22}.cb-M,.cg-M{--cc:#C62839}.cb-P,.cg-P{--cc:#6B39B8}.cb-S,.cg-S{--cc:#2E7D32}.cb-K,.cg-K{--cc:#475569}
-.cbig{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}
-.cbig button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:9px 14px 10px;border:1px solid #DCE0E6;border-top:4px solid var(--cc);border-radius:8px;background:#FFFFFF;color:#191C22;font:inherit;text-align:left;cursor:pointer}
-.cbig button:hover{background:#F7F8FA}
-.cbig b{font-size:16px;font-weight:700;white-space:nowrap}
-.cbig small{font-size:13px;font-weight:600;color:#69717E;white-space:nowrap}
-.cbig button[aria-pressed="true"]{background:var(--cc);border-color:var(--cc);color:#FFFFFF}
-.cbig button[aria-pressed="true"] small{color:rgba(255,255,255,.85)}
-.mchips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 12px}
-.mchips button{height:32px;padding:0 13px;border:1px solid #DCE0E6;border-radius:999px;background:#FFFFFF;color:#3A4252;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
-.mchips button[aria-pressed="true"]{background:#C62839;border-color:#C62839;color:#FFFFFF}
-.cgh{display:flex;align-items:baseline;gap:8px;padding:9px 16px 8px;background:#F5F6F8;border-bottom:1px solid #E5E8ED;box-shadow:inset 4px 0 0 var(--cc)}
-.cgh b{font-size:14.5px;font-weight:700;color:var(--cc)}
-.cgh span{font-size:12.5px;font-weight:600;color:#69717E}
-.tile.ct-M{background:#C62839;color:#FFFFFF}.tile.ct-P{background:#6B39B8;color:#FFFFFF}.tile.ct-S{background:#2E7D32;color:#FFFFFF}.tile.ct-K{background:#475569;color:#FFFFFF}
-@media (max-width:600px){
-  .cbig{gap:5px}
-  .cbig button{align-items:center;text-align:center;padding:8px 2px 9px}
-  .cbig b{font-size:14.5px}
-  .cbig small{font-size:12px}
-  .cgh{padding:8px 12px 7px}
+/* ---------- 1안 PC 화면 (폭 900px 이상). 휴대폰 화면은 위 규칙 그대로 ---------- */
+@media (min-width:760px){
+  main{max-width:1760px}
+}
+@media (min-width:900px){
+  /* 재고 목록: 두 줄 카드 대신 한 줄짜리 표 */
+  .prow.pt,.prow-h.pt{display:grid;grid-template-columns:26px minmax(120px,1.7fr) minmax(70px,.9fr) 34px 124px minmax(84px,.9fr) 92px;align-items:center;gap:10px;padding:7px 16px;min-height:44px}
+  .prow.pt.lt,.prow-h.pt.lt{grid-template-columns:26px minmax(140px,1.7fr) minmax(90px,1fr) 70px 124px minmax(110px,1fr) 104px}
+  .prow-h.pt{min-height:36px;padding-top:0;padding-bottom:0;background:#F7F8FA;border-bottom:1px solid #E5E8ED;font-size:12.5px;font-weight:600;color:#69717E;position:sticky;top:0;z-index:2}
+  .prow.pt .tile{width:28px;height:28px;font-size:10.5px;border-radius:6px}
+  .prow.pt .t-n{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .prow.pt .t-n b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .prow.pt .t-n b{flex:0 1 auto}
+  .prow.pt .t-n small{font-size:12.5px;color:#69717E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1000 auto;min-width:0}
+  .prow.pt .t-v{font-size:13px;color:#3A4250;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .prow.pt .t-l,.prow.pt .t-e{font-size:13px;color:#3A4250;white-space:nowrap}
+  .prow.pt .t-e{display:flex;align-items:center;gap:6px;overflow:hidden}
+  .prow.pt .t-l{text-align:right}.prow-h.pt .t-l{text-align:right}
+  .prow.pt.lt .t-l{text-align:left}.prow-h.pt.lt .t-l{text-align:left}
+  .prow.pt .t-w{justify-content:flex-start;gap:2px 8px;min-width:0}
+  .prow.pt .t-q,.prow-h.pt .t-q{text-align:right;white-space:nowrap}
+  .prow.pt .t-q b{font-size:14.5px;font-weight:700}
+  .prow.pt .t-q b small{font-size:12px;font-weight:500;color:#69717E;margin-left:2px}
+  .plist{flex:1.6 1 640px;overflow:hidden}
+  .pdet{flex:1 1 380px}
+  .prow.pt .t-w{flex-direction:column;align-items:flex-start;gap:1px}
+
+  /* 버튼·입력칸: 손가락 크기에서 마우스 크기로 */
+  .btn{padding:7px 13px;font-size:14px}
+  .btn.big{padding:10px 20px;font-size:15px}
+  .btn.sm{padding:5px 10px;font-size:13px}
+  .seg button{padding:6px 12px;font-size:13.5px}
+  .seg.wide button{padding:9px 6px;font-size:14.5px}
+  .f>.seg button{min-height:38px;font-size:14px}
+  label.f{font-size:14px}
+  label.f input,label.f select,label.f textarea{font-size:14.5px}
+  .catbar,.roomseg{max-width:640px}
+  .formwrap{max-width:none}
+
+  /* 입고·출고·이동·조정: 로트 고르는 칸을 넓혀 품목명이 잘리지 않게 */
+  .pick{padding:8px 14px}
+  .pick .pn{font-size:14.5px}
+  .pick .pq{font-size:15px}
+  .pick .pd{font-size:12.5px}
+  #lotList .pick{padding:8px 16px}
+}
+@media (min-width:1280px){
+  .eg3{grid-template-columns:minmax(330px,1.15fr) minmax(0,1.55fr) minmax(250px,.85fr)}
+}
+@media (min-width:1600px){
+  .eg3{grid-template-columns:minmax(400px,1.2fr) minmax(0,1.5fr) minmax(300px,.85fr)}
 }

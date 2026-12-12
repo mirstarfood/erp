@@ -453,7 +453,7 @@
     if (isAdmin) {
       var order = { pending: 0, approved: 1, rejected: 2 };
       var sorted = users.slice().sort(function (a, b) { return (order[a.status] - order[b.status]) || (a.created_at < b.created_at ? -1 : 1); });
-      list = '<section class="ac-sec"><h3>사용자 관리 <small>' + users.length + '명' + (pendingCount ? ', 승인 대기 ' + pendingCount + '명' : '') + '</small></h3><div class="ac-users">' +
+      list = '<section class="ac-sec"><button class="ac-b" type="button" data-ac="closing">월 마감 관리</button></section><section class="ac-sec"><h3>사용자 관리 <small>' + users.length + '명' + (pendingCount ? ', 승인 대기 ' + pendingCount + '명' : '') + '</small></h3><div class="ac-users">' +
         sorted.map(function (u) {
           var me = u.id === profile.id, acts = "";
           if (!me) {
@@ -493,6 +493,7 @@
     var b = ev.target.closest("[data-ac]");
     if (!b) return;
     var a = b.dataset.ac, id = b.dataset.id, u = users.find(function (x) { return x.id === id; });
+    if (a === "closing" && profile.role === "admin") { closeAccount(); location.hash = "report"; return; }
     if (a === "close") { closeAccount(); return; }
     if (a === "logout") { await signOut(); return; }
     b.disabled = true;

@@ -59,7 +59,7 @@ const catOf=L=>(L&&L.c)||'M';
 const unitOf=L=>(L&&L.u)||'kg';
 function chipOf(L){return catOf(L)==='M'&&L&&L.t?mchip(L.t):cchip(catOf(L))}
 function priceOf(L){return L&&Number(L.p)>0?Number(L.p):0}
-function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function uid(p){return p+crypto.randomUUID().replace(/-/g,'')}
 function uniq(a){return a.filter((v,i)=>v&&a.indexOf(v)===i)}
 function evalExpr(src){
   let s=String(src==null?'':src).replace(/,/g,'').replace(/[×xX]/g,'*').replace(/÷/g,'/').trim();
@@ -552,16 +552,16 @@ function updateEntry(){
   document.querySelectorAll('#entryForm .uu').forEach(x=>x.textContent=entryUnit());
   updateQPrev();updateAdjPrev();
 }
-function updateQPrev(){
+function updateQPrev(){packEditor();
   const p=$('#qPrev');if(!p)return;const e=st.ui.entry,s=e.q,v=evalExpr(s);const parts=[];
   if(s&&/[+\-*/()×xX]/.test(s.replace(/^-/,'')))parts.push(isNaN(v)||v==null?'계산식을 확인하세요':'= '+fq(v,entryUnit()));
   if(v>0){const pr=e.mode==='in'?evalExpr(e.inl.p):(e.mode==='out'?priceOf(st.lots.get(e.lot)):0);if(pr>0)parts.push((e.mode==='in'?'입고금액':'출고금액')+' 약 '+wonT(v*pr))}
   if(e.mode==='in'&&v>0)parts.push(receiptPreview(v));
   p.textContent=parts.filter(Boolean).join(', ');
 }
-function updateAdjPrev(){const p=$('#adjPrev');if(!p)return;const e=st.ui.entry,L=st.lots.get(e.lot),v=evalExpr(e.actual);if(!L||v==null||isNaN(v)){p.textContent='';return}const cur=availOf(L);p.textContent='장부 '+fq(cur,unitOf(L))+' → '+fq(v,unitOf(L))+', 차이 '+sgn(v-cur)+' '+unitOf(L)}
+function updateAdjPrev(){packEditor();const p=$('#adjPrev');if(!p)return;const e=st.ui.entry,L=st.lots.get(e.lot),v=evalExpr(e.actual);if(!L||v==null||isNaN(v)){p.textContent='';return}const cur=availOf(L);p.textContent='장부 '+fq(cur,unitOf(L))+' → '+fq(v,unitOf(L))+', 차이 '+sgn(v-cur)+' '+unitOf(L)}
 function entryKey(){const e=st.ui.entry,I=e.inl,it=st.items.get(e.item),S=x=>String(x||'').trim();if(!it)return {c:e.cat,t:'',n:'',o:'',v:'',b:'',i:e.date,e:I.e||'',m:I.m||'',u:DEF_UNIT[e.cat]};const c=it.c;return {it:it.id,c,t:c==='M'?(it.t||''):'',n:S(it.n),o:S(it.o),v:S(it.v),b:S(it.b),i:e.date,e:I.e||'',m:I.m||'',u:itemUnit(it)}}
-function findLot(k){const S=x=>String(x||'').trim();for(const L of st.lots.values()){if(!L._missing&&catOf(L)===k.c&&S(L.n)===k.n&&S(L.o)===k.o&&S(L.v)===k.v&&S(L.b)===k.b&&(L.i||'')===k.i&&(L.e||'')===k.e&&(L.m||'')===k.m&&unitOf(L)===k.u&&(k.c!=='M'||(L.t||'')===k.t))return L}return null}
+function findLot(k){const S=x=>String(x||'').trim();for(const L of st.lots.values()){if(!L._missing&&catOf(L)===k.c&&S(L.n)===k.n&&S(L.o)===k.o&&S(L.v)===k.v&&S(L.b)===k.b&&(L.i||'')===k.i&&(L.e||'')===k.e&&(L.m||'')===k.m&&unitOf(L)===k.u&&(k.c!=='P'||JSON.stringify(lotPacking(L))===JSON.stringify(packingFor(st.items.get(k.it))))&&(k.c!=='M'||(L.t||'')===k.t))return L}return null}
 function updateMatch(){const b=$('#matchNote');if(!b)return;const e=st.ui.entry;const k=entryKey();const L=k.n&&k.i?findLot(k):null;b.innerHTML=L?'<div class="note match">같은 품목·입고일·제조일·소비기한의 로트가 이미 있어 그 로트에 더합니다. 현재 '+(e.cat==='M'?ROOM[entryWh()]+' 재고 '+fq(stockOf(L.id)[entryWh()],unitOf(L)):'재고 '+fq(totOf(L.id),unitOf(L)))+'</div>':''}
 function updateSug(){
   const box=$('#itemSug'),note=$('#itemNote');if(!box||!note)return;const e=st.ui.entry,I=e.inl,name=I.n.trim(),q=name.toLowerCase();
@@ -653,17 +653,8 @@ async function upsert(coll,docId,field,id,rec,known){
   if(exists)await ref.update({[field]:{[id]:rec}});
   else await ref.set({[field]:{[id]:rec}});
 }
-function pickLedgerDoc(w,ym){for(let n=1;n<50;n++){const id=w+'-'+ym+'-'+n;const sz=st.ledSizes.get(id);if(sz==null||sz<SIZE_LIMIT)return id}return w+'-'+ym+'-'+uid('x')}
-async function addTx(recs){
-  // Store both movement legs together so a single merge commits the transfer.
-  const docId=pickLedgerDoc(recs[0].w,ymOf(recs[0].d));
-  const tx={};
-  for(const {_id,...row} of recs)tx[_id]=row;
-  const ref=st.db.doc('ledger/'+docId);
-  if(st.ledDocs.has(docId)||(await ref.get()).exists)await ref.update({tx});
-  else await ref.set({tx});
-}
 function errMsg(e){
+  if(e&&e.stockMessage)return e.stockMessage;
   if(e&&e.code==='quota_exceeded')return '저장 공간이 가득 찼습니다. 관리자에게 알려 주세요.';
   if(e&&e.code==='invalid_argument')return '저장 권한이 없거나 입력값이 올바르지 않습니다.';
   return '저장하지 못했습니다. 잠시 후 다시 시도하세요.';
@@ -696,7 +687,7 @@ async function submitEntry(){
     const k=entryKey();
     const L=findLot(k);let lid;
     if(L){lid=L.id;const upd={};if(p!=null&&p!==L.p)upd.p=p;if(c!=='M'&&storeOf(L)!==w)upd.s=w;if(!L.it)upd.it=it.id;if(Object.keys(upd).length)lotWrite={doc:L._doc,id:lid,rec:upd,merge:true}}
-    else{lid=uid('L');const rec={c,t:k.t,n:k.n,o:k.o,v:k.v,b:k.b,i:k.i,e:k.e,u:k.u,p,it:it.id,src:'등록',by,at:now};if(k.m)rec.m=k.m;if(c!=='M')rec.s=w;lotWrite={doc:ymOf(todayStr()),id:lid,rec}}
+    else{lid=uid('L');const rec={c,t:k.t,n:k.n,o:k.o,v:k.v,b:k.b,i:k.i,e:k.e,u:k.u,p,it:it.id,src:'등록',by,at:now};Object.assign(rec,packingFor(it));if(k.m)rec.m=k.m;if(c!=='M')rec.s=w;lotWrite={doc:ymOf(todayStr()),id:lid,rec}}
     recs.push(Object.assign({},base,{_id:uid('t'),l:lid,w,q,k:'입고'}));
     okMsg=k.n+' '+fq(q,k.u)+' 입고했습니다';
   }else{
@@ -720,10 +711,11 @@ async function submitEntry(){
       }
     }
   }
+  if(entryUnit()==='팩'&&recs.some(r=>!Number.isSafeInteger(r.q)))return fieldErr('[data-f="entry.'+(e.mode==='adj'?'actual':'q')+'"]','팩 수는 정수로 입력하세요.');
   e.busy=true;const btn=$('#submitBtn');if(btn)btn.disabled=true;
   try{
-    if(lotWrite){if(lotWrite.merge)await st.db.doc('lots/'+lotWrite.doc).update({lots:{[lotWrite.id]:lotWrite.rec}});else await upsert('lots',lotWrite.doc,'lots',lotWrite.id,lotWrite.rec,st.lotDocs)}
-    await addTx(recs);
+    const expected=e.mode==='adj'?availOf(st.lots.get(e.lot)):null;
+    await commitEntry(e,{rows:recs,lot:lotWrite,expected});
     toast(okMsg);
     e.q='';e.nt='';e.actual='';
     if(e.mode==='in'){e.item='';e.ipq='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''})}else{e.lot='';e.search=''}
@@ -832,7 +824,7 @@ async function saveLot(){
 }
 
 /* ---------- MASTER (기준정보) ---------- */
-const ITEM_COLS=[['품목코드','code'],['구분','c'],['육류','t'],['품목명','n'],['원산지','o'],['업체','v'],['브랜드','b'],['단위','u'],['보관방법','w'],['기본단가','p'],['메모','memo'],['사용여부','off']];
+const ITEM_COLS=[['품목코드','code'],['구분','c'],['육류','t'],['품목명','n'],['원산지','o'],['업체','v'],['브랜드','b'],['단위','u'],['보관방법','w'],['기본단가','p'],['메모','memo'],['사용여부','off'],['박스당팩수','boxPacks'],['팩당중량(kg)','packKg']];
 const PART_COLS=[['거래처명','n'],['구분','k'],['사업자번호','biz'],['담당자','man'],['연락처','tel'],['메모','memo'],['사용여부','off']];
 function itemKey(r){const S=x=>String(x||'').trim();return [r.c||'',r.t||'',S(r.n),S(r.o),S(r.v),S(r.b)].join('|')}
 function partKey(r){return (r.n||'').trim()}
@@ -872,7 +864,7 @@ function partSheet(){
     '<div class="err full" id="partErr"></div><div class="row full"><button type="submit" class="btn primary">저장</button><button type="button" class="btn" data-act="closeSheet">돌아가기</button>'+(isNew?'':'<span class="grow"></span><button type="button" class="btn danger" data-act="delMaster" data-v="partners">삭제</button>')+'</div></form>';
   return sheetWrap(isNew?'거래처 등록':'거래처 수정',isNew?'':esc(E.n),'',h);
 }
-function syncItemForm(){const f=$('#itemForm');if(!f)return;const E=st.sheet.form;for(const k of ['code','n','o','u','w','v','b','p','memo'])if(f.elements[k])E[k]=f.elements[k].value;if(f.elements.off)E.off=f.elements.off.checked}
+function syncItemForm(){const f=$('#itemForm');if(!f)return;const E=st.sheet.form;for(const k of ['code','n','o','u','w','v','b','p','memo','boxPacks','packKg'])if(f.elements[k])E[k]=f.elements[k].value;if(f.elements.off)E.off=f.elements.off.checked}
 async function putMaster(kind,entries){
   const docs=kind==='items'?st.itemDocs:st.partDocs;
   const sizes=new Map();for(const [id,d] of docs)sizes.set(id,enc.encode(JSON.stringify(d)).length);
@@ -894,7 +886,9 @@ async function saveItem(){
   const f=$('#itemForm');clearErrs(f);syncItemForm();const E=st.sheet.form,id=st.sheet.item;
   if(!String(E.n||'').trim())return fieldErr(f.elements.n,NAME_LABEL[E.c]+'을 입력하세요.');
   const p=String(E.p==null?'':E.p).trim()===''?null:evalExpr(E.p);if(p!=null&&(isNaN(p)||p<0))return fieldErr(f.elements.p,'기본 단가를 숫자로 입력하세요.');
-  const rec={code:String(E.code||'').trim(),c:E.c,t:E.c==='M'?E.t:'',n:E.n.trim().replace(/\s*-\s*(냉장|냉동)$/,'-$1'),o:String(E.o||'').trim(),u:E.u,w:E.w||'',v:String(E.v||'').trim(),b:String(E.b||'').trim(),p,memo:String(E.memo||'').trim(),off:!!E.off,by:st.me||'',at:new Date().toISOString()};
+  const n=E.c==='P'?String(E.boxPacks||'').trim():'',k=E.c==='P'?String(E.packKg||'').trim():'';
+  const invalid=packingError(E.c,E.u,n,k);if(invalid)return fieldErr(f.elements.boxPacks,invalid);
+  const rec={boxPacks:n||null,packKg:k||null,code:String(E.code||'').trim(),c:E.c,t:E.c==='M'?E.t:'',n:E.n.trim().replace(/\s*-\s*(냉장|냉동)$/,'-$1'),o:String(E.o||'').trim(),u:E.u,w:E.w||'',v:String(E.v||'').trim(),b:String(E.b||'').trim(),p,memo:String(E.memo||'').trim(),off:!!E.off,by:st.me||'',at:new Date().toISOString()};
   const dup=[...st.items.values()].find(x=>x.id!==id&&(itemKey(x)===itemKey(rec)||(rec.code&&x.code===rec.code)));
   if(dup)return fieldErr(rec.code&&dup.code===rec.code?f.elements.code:f.elements.n,'같은 품목이 이미 있습니다: '+dup.n+(dup.o?' ('+dup.o+')':'')+(rec.code&&dup.code===rec.code?', 코드 '+dup.code:''));
   const ex=id!=='new'&&st.items.get(id);
@@ -951,7 +945,9 @@ function parseItemRow(get){
   const u=get('단위')||(c?DEF_UNIT[c]:'kg');if(!UNITS.includes(u))errs.push('단위를 확인하세요: "'+u+'" ('+UNITS.join(', ')+' 중 하나)');
   const wl=get('보관방법')||get('기본창고');let w='';if(wl){w=WHS.find(x=>ROOM[x]===wl||WHN[x]===wl||(x==='A'&&/^(실온|상온)/.test(wl)))||'';if(!w)errs.push('보관방법을 확인하세요: "'+wl+'" (냉동, 냉장, 실온 중 하나)');else if(c==='M'&&w==='A'){errs.push('원료육의 보관방법은 냉동 또는 냉장입니다');w=''}}
   const pr=get('기본단가');let p=null;if(pr!==''){p=evalExpr(pr);if(p==null||isNaN(p)||p<0){errs.push('기본단가가 숫자가 아닙니다: "'+pr+'"');p=null}}
-  return {errs,rec:{code:get('품목코드'),c:c||'',t:c==='M'?t:'',n,o:get('원산지'),u,w,v:get('업체')||get('기본매입처'),b:get('브랜드'),p,memo:get('메모'),off:isOff(get('사용여부'))}};
+  const boxPacks=get('박스당팩수'),packKg=get('팩당중량(kg)');
+  const invalid=packingError(c,u,boxPacks,packKg);if(invalid)errs.push(invalid);
+  return {errs,rec:{boxPacks:boxPacks||null,packKg:packKg||null,code:get('품목코드'),c:c||'',t:c==='M'?t:'',n,o:get('원산지'),u,w,v:get('업체')||get('기본매입처'),b:get('브랜드'),p,memo:get('메모'),off:isOff(get('사용여부'))}};
 }
 function parsePartRow(get){
   const errs=[];const n=get('거래처명');if(!n)errs.push('거래처명이 비어 있습니다');
@@ -1017,9 +1013,9 @@ function exportMaster(){
   const isI=st.ui.master.tab==='items';
   if(isI){
     const rows=[ITEM_COLS.map(c=>c[0])];const list=[...st.items.values()].sort((a,b)=>(a.c+(a.t||'')+a.n)<(b.c+(b.t||'')+b.n)?-1:1);
-    if(list.length)list.forEach(it=>rows.push([it.code||'',CATN[it.c]||'',it.c==='M'&&it.t?meatOf(it.t).label:'',it.n,it.o||'',it.v||'',it.b||'',it.u||'',it.w?WHN[it.w]:'',it.p||'',it.memo||'',it.off?'사용 안 함':'사용']));
+    if(list.length)list.forEach(it=>rows.push([it.code||'',CATN[it.c]||'',it.c==='M'&&it.t?meatOf(it.t).label:'',it.n,it.o||'',it.v||'',it.b||'',it.u||'',it.w?WHN[it.w]:'',it.p||'',it.memo||'',it.off?'사용 안 함':'사용',it.boxPacks||'',it.packKg||'']));
     else rows.push(['','원료육','돈육','목전지','미국','선우프레시','','kg','냉동',5200,'예시 줄입니다. 지우고 쓰세요','사용']);
-    const guide=[['항목','넣는 값'],['품목코드','선택. 넣으면 다음 업로드 때 이 코드로 같은 품목을 찾습니다'],['구분','원료육, 완제품, 부재료, 부자재 중 하나 (필수)'],['육류','우육, 돈육, 계육, 양육 (원료육만)'],['품목명','필수'],['원산지','선택'],['업체','선택. 같은 제품도 업체가 다르면 따로 등록합니다'],['브랜드','선택'],['단위',UNITS.join(', ')+' 중 하나. 비우면 구분별 기본값 (원료육은 kg)'],['보관방법','냉동, 냉장, 실온 중 하나. 입고할 때 이 보관방법(원료육은 냉동고·냉장고)으로 들어갑니다'],['기본단가','숫자, 원 단위 (선택). 입고 기록이 있으면 마지막 입고 단가가 먼저 채워집니다'],['메모','선택'],['사용여부','사용 또는 사용 안 함'],['같은 품목 판단','품목코드가 같거나, 구분·육류·품목명·원산지·업체·브랜드가 모두 같으면 같은 품목으로 보고 수정합니다']];
+    const guide=[['항목','넣는 값'],['품목코드','선택. 넣으면 다음 업로드 때 이 코드로 같은 품목을 찾습니다'],['구분','원료육, 완제품, 부재료, 부자재 중 하나 (필수)'],['육류','우육, 돈육, 계육, 양육 (원료육만)'],['품목명','필수'],['원산지','선택'],['업체','선택. 같은 제품도 업체가 다르면 따로 등록합니다'],['브랜드','선택'],['단위',UNITS.join(', ')+' 중 하나. 비우면 구분별 기본값 (원료육은 kg)'],['보관방법','냉동, 냉장, 실온 중 하나. 입고할 때 이 보관방법(원료육은 냉동고·냉장고)으로 들어갑니다'],['기본단가','숫자, 원 단위 (선택). 입고 기록이 있으면 마지막 입고 단가가 먼저 채워집니다'],['메모','선택'],['사용여부','사용 또는 사용 안 함'],['박스당팩수 / 팩당중량(kg)','팩 단위 완제품만 두 칸 모두 입력. 예시 10 / 0.5'],['같은 품목 판단','품목코드가 같거나, 구분·육류·품목명·원산지·업체·브랜드가 모두 같으면 같은 품목으로 보고 수정합니다']];
     saveXlsx('품목목록_'+todayStr().replace(/-/g,'')+'.xlsx',[{name:'품목',rows},{name:'안내',rows:guide}]);
   }else{
     const rows=[PART_COLS.map(c=>c[0])];const list=[...st.parts.values()].sort((a,b)=>(a.k+a.n)<(b.k+b.n)?-1:1);

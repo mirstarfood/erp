@@ -70,10 +70,12 @@
     var snap = { docs: rows.map(function (r) { return { id: r.id, data: function () { return r.data; } }; }), metadata: { fromCache: false } };
     (listeners[c] || []).forEach(function (l) { try { l.cb(snap); } catch (e) { console.error(e); } });
   }
+  var versions = {};
   function refresh(c, delay) {
+    var ticket = versions[c] = (versions[c] || 0) + 1;
     clearTimeout(timers[c]);
     timers[c] = setTimeout(function () {
-      fetchColl(c).then(function (rows) { loaded[c] = true; emit(c, rows); }, function (e) {
+      fetchColl(c).then(function (rows) { if (versions[c] !== ticket) return; loaded[c] = true; emit(c, rows); }, function (e) {
         console.warn("refresh failed", c, e);
         if (!loaded[c]) (listeners[c] || []).forEach(function (l) { if (l.err) l.err(e); });
       });
@@ -82,6 +84,31 @@
   function refreshAll() { COLLS.forEach(function (c) { if (listeners[c]) refresh(c, 0); }); }
 
   var dbApi = {
+    commitStock: async function (p) {
+      var res;
+      try { res = await sb.rpc('stock_commit', {p:p}); }
+      finally { refresh('lots',0); refresh('ledger',0); }
+      if (res.error) {
+        var e = mapErr(res.error);
+        var messages = {
+          STOCK_SHORT:'다른 작업 후 재고가 부족합니다. 최신 재고를 확인하세요.',
+          STOCK_STALE:'실사 중 장부 재고가 변경됐습니다. 다시 확인하세요.',
+          STOCK_CLOSED:'마감된 달입니다. 관리자에게 문의하세요.',
+          STOCK_DENIED:'승인된 직원만 등록할 수 있습니다.',
+          STOCK_MISSING:'해당 로트를 찾지 못했습니다. 새로고침하세요.',
+          STOCK_PAIR:'연결된 이동 기록을 확인하세요.',
+          STOCK_PACK:'팩 수와 포장 규격을 확인하세요.',
+          STOCK_INVALID:'날짜, 보관장소, 수량을 확인하세요.',
+          STOCK_CONFLICT:'다른 기록과 충돌했습니다. 최신 내역을 확인하세요.'
+        };
+        e.stockMessage = messages[e.message] || (e.code==='PGRST202' ?
+          '재고 서버 업데이트가 필요합니다. 관리자에게 문의하세요.' :
+          '저장 여부를 확인하지 못했습니다. 내역 확인 후 같은 화면에서 재시도하세요.');
+        noteDevice(messages[e.message]?'저장 거절':'저장 응답 오류');
+        throw e;
+      }
+      return res.data;
+    },
     collection: function (c) {
       return {
         onSnapshot: function (cb, err) {
@@ -449,6 +476,7 @@
       '<div class="ac-h"><span class="ac-av" aria-hidden="true">' + esc((profile.name || "?").slice(0, 1)) + '</span><div class="ac-hi"><h2 id="acT">' + esc(profile.name || "내 계정") + '</h2><span>' + esc(profile.email || "") + ' · ' + (isAdmin ? "관리자" : "직원") + '</span></div>' +
       '<button type="button" class="ac-x" data-ac="close" aria-label="닫기">✕</button></div>' +
       (msg ? '<div class="ac-msg" role="status">' + esc(msg) + '</div>' : '') +
+      '<section class="ac-sec"><button type="button" class="ac-b" data-ac="diagnose">기기 진단</button><textarea id="deviceReport" aria-label="기기 진단 결과" readonly hidden></textarea></section>' +
       '<section class="ac-sec"><h3>비밀번호 바꾸기</h3><form class="ac-pw" data-acf="pw" novalidate>' +
         '<label>새 비밀번호 <span class="au-muted">(8자 이상)</span><input name="p1" type="password" autocomplete="new-password"></label>' +
         '<label>새 비밀번호 확인<input name="p2" type="password" autocomplete="new-password"></label>' +
@@ -466,7 +494,11 @@
     var b = ev.target.closest("[data-ac]");
     if (!b) return;
     var a = b.dataset.ac, id = b.dataset.id, u = users.find(function (x) { return x.id === id; });
-    if (a === "closing" && profile.role === "admin") { closeAccount(); location.hash = "report"; return; }
+    if (a === "diagnose") {
+      var report = document.getElementById('deviceReport');
+      report.hidden = false; report.value = deviceReport(); report.select(); return;
+    }
+    if (a === "closing"  && profile.role === "admin") { closeAccount(); location.hash = "report"; return; }
     if (a === "close") { closeAccount(); return; }
     if (a === "logout") { await signOut(); return; }
     b.disabled = true;

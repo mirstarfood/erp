@@ -122,11 +122,19 @@ function cancellationPlan(id){
   return {rows,preview:preview.join(' · ')};
 }
 async function saveCancellation(rows,vd){
-  const anchor=rows.find(x=>x.k==='이동입고')||rows[0];
-  if(rows.length===2)vd={...vd,pairedId:anchor.lk};
-  const tx={};
-  for(const row of rows)if(row._doc===anchor._doc)tx[row.id]={vd};
-  await st.db.doc('ledger/'+anchor._doc).update({tx});
+  await st.db.commitStock({cancel:rows[0].id,why:vd.why});
+}
+// A lost response must not create a new transaction on retry.
+async function commitEntry(e,payload){
+  const key=JSON.stringify([st.me,e.mode,e.date,e.item,e.lot,e.cat,e.wh,e.q,e.actual,e.to,e.pr,e.nt,e.inl]);
+  if(e.retry?.key!==key)e.retry={key,payload};
+  try{
+    await st.db.commitStock(e.retry.payload);
+    delete e.retry;
+  }catch(err){
+    if(err?.message?.startsWith('STOCK_'))delete e.retry;
+    throw err;
+  }
 }
 function receiptPreview(q){
   const e=st.ui.entry,it=st.items.get(e.item);

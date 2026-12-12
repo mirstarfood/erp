@@ -413,6 +413,7 @@
     if (window.ERPSam && ERPSam.off) { try { ERPSam.off(); } catch (e) {} }
     syncView();
     document.body.classList.add("sampc-on");
+    document.documentElement.classList.add("sampc-on");
     measure(main);
     main.innerHTML = shell();
     var st = $("#spStage");
@@ -422,6 +423,7 @@
   }
   function off() {
     document.body.classList.remove("sampc-on");
+    document.documentElement.classList.remove("sampc-on");
     var h = document.getElementById("samPCHost"); if (h) h.innerHTML = "";
     try { document.documentElement.style.removeProperty("--sampc-h"); } catch (e) {}
   }

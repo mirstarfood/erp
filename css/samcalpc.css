@@ -22,6 +22,7 @@ body.skin-b .sampc,body.skin-b .sp-back,body.skin-b .sp-wrap{--sp-acc:#1E56D0;--
 .sampc.dark .c-red,#samPCHost.dark .c-red{--c:#E86A6A;--cs:#3E2222;--ct:#F5BDBD}
 .sampc.dark .c-gray,#samPCHost.dark .c-gray{--c:#8A92A0;--cs:#2A2D34;--ct:#C6CBD4}
 
+html.sampc-on{overflow:hidden;scrollbar-gutter:auto}
 body.sampc-on{overflow:hidden}
 body.sampc-on #main{padding:0!important;margin:0!important;max-width:none!important;height:var(--sampc-h,100vh);overflow:hidden}
 

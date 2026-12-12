@@ -668,3 +668,13 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
  .pcstock .pc-lower{flex:0 0 auto;min-height:0}
  .pcstock .pc-lot,.pcstock .pc-history{height:365px;min-height:365px;max-height:365px}
 }
+
+/* 1안 PC lot balance: exact quantity and share of the currently scoped product total. */
+@media(min-width:951px){
+ .pcstock .pc-table .pc-balance-table{min-width:640px}
+ .pcstock .pc-table td.pc-balance{padding-top:4px;padding-bottom:4px}
+ .pcstock .pc-balance-value{font-size:15px;font-weight:700;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pcstock .pc-balance-value small,.pcstock .pc-balance-total small{font-size:11px;font-weight:500;color:#667181}
+ .pcstock .pc-balance-track{width:min(84px,100%);height:5px;background:#E5E9F0;border-radius:3px;overflow:hidden;margin:3px 0 0 auto}
+ .pcstock .pc-balance-fill{height:100%;background:#2F6AE8;border-radius:3px}
+}

@@ -1046,13 +1046,14 @@ function suBul(ym,wh){
   for(const t of st.txs){
     if(t.vd||t.d>end)continue;if(wh!=='all'&&t.w!==wh)continue;
     const L=st.lots.get(t.l)||{n:'?'};if(!inCat(L))continue;if(wh!=='all'&&catOf(L)!=='M')continue;
-    const k=catOf(L)+'|'+(L.n||'?')+'|'+unitOf(L);let o=g.get(k);if(!o){o={c:catOf(L),t:L.t,n:L.n||'?',u:unitOf(L),op:0,in:0,out:0,amt:0};g.set(k,o)}
+    const k=catOf(L)+'|'+(L.n||'?')+'|'+unitOf(L);let o=g.get(k);if(!o){o={c:catOf(L),t:L.t,n:L.n||'?',u:unitOf(L),op:0,in:0,out:0,adj:0,amt:0};g.set(k,o)}
     const isMove=t.k==='이동입고'||t.k==='이동출고';
     if(t.d<start||t.k==='기초')o.op+=t.q;
     else if(wh==='all'&&isMove){}
+    else if(t.k==='조정')o.adj+=t.q;
     else if(t.q>0)o.in+=t.q;else{o.out-=t.q;if(t.k==='출고')o.amt+=amtOf(t)}
   }
-  return [...g.values()].map(o=>Object.assign(o,{cl:round2(o.op+o.in-o.out),op:round2(o.op),in:round2(o.in),out:round2(o.out)})).filter(o=>o.op||o.in||o.out||o.cl).sort((a,b)=>(a.c+(a.t||'')+a.n)<(b.c+(b.t||'')+b.n)?-1:1);
+  return [...g.values()].map(o=>Object.assign(o,{cl:round2(o.op+o.in-o.out+o.adj),op:round2(o.op),in:round2(o.in),out:round2(o.out),adj:round2(o.adj)})).filter(o=>o.op||o.in||o.out||o.adj||o.cl).sort((a,b)=>(a.c+(a.t||'')+a.n)<(b.c+(b.t||'')+b.n)?-1:1);
 }
 function balancesAt(end){
   const b=new Map();for(const t of st.txs){if(t.vd||t.d>end||!WHN[t.w])continue;let s=b.get(t.l);if(!s){s={F:0,R:0,A:0};b.set(t.l,s)}s[t.w]+=t.q}
@@ -1148,7 +1149,7 @@ function xLedger(){
 }
 function xSubul(){
   const u=st.ui.report;
-  const mk=r=>{const rows=[['구분','육류','품목명','단위','기초','입고','출고','기말','출고금액(원)']];r.forEach(x=>rows.push([CATN[x.c],x.c==='M'?meatOf(x.t).label:'',x.n,x.u,x.op,x.in,x.out,x.cl,x.amt?Math.round(x.amt):'']));return rows};
+  const mk=r=>{const rows=[['구분','육류','품목명','단위','기초','입고','출고','조정','기말','출고금액(원)']];r.forEach(x=>rows.push([CATN[x.c],x.c==='M'?meatOf(x.t).label:'',x.n,x.u,x.op,x.in,x.out,x.adj||'',x.cl,x.amt?Math.round(x.amt):'']));return rows};
   const sheets=[{name:'전체',rows:mk(suBul(u.ym,'all'))}];
   if(st.ui.cat==='all'||st.ui.cat==='M')sheets.push({name:'원료육 냉동고',rows:mk(suBul(u.ym,'F'))},{name:'원료육 냉장고',rows:mk(suBul(u.ym,'R'))});
   const outs=monthOut(u.ym,'all');const ar=[['날짜','보관','구분','품목명','업체명','수량','단위','단가(원)','출고금액(원)','출고처','생산품목·용도']];

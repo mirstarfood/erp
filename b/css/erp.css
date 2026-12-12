@@ -744,7 +744,7 @@ b.adj{color:#5A6576}
 .g tfoot td{background:#F4F6F9;font-weight:700;border-top:1px solid #AEB8C6}
 .g td.r{text-align:right}
 .g td.c{text-align:center}
-.g td.nt{white-space:normal;min-width:80px;color:#5F6877}
+.g td.nt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:80px;color:#5F6877}
 .g td.bempty{padding:18px 8px;white-space:normal}
 .g b.nm{font-weight:600}
 .g tbody tr[data-lot],.g tbody tr[data-tx],.g tbody tr[data-act],.g tbody tr[data-item],.g tbody tr[data-part]{cursor:pointer}

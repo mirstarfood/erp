@@ -1195,7 +1195,7 @@ document.addEventListener('click',ev=>{
     case'cat':st.ui.cat=v;saveCat(v);if(CATN[v]){setEntryCat(v);if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot=''}st.ui.stock.limit=150;st.ui.ledger.limit=150;st.ui.stock.flag='';renderPage();break;
     case'mode':e.mode=v;e.err='';{const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(v!=='adj'&&v!=='in'&&!(availOf(L)>0.004))))e.lot=''}renderEntry();break;
     case'ecat':setEntryCat(v);e.err='';if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot='';renderEntry();break;
-    case'catStock':st.ui.cat=v;saveCat(v);setEntryCat(v);freshStock();go('stock');break;
+    case'catStock':st.ui.cat=v;saveCat(v);setEntryCat(v);freshStock();Object.assign(st.ui.stock,{bv:'',bb:'',pg:1,mlim:50});go('stock');break;
     case'meat':e.inl.t=v;a.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===a)));break;
     case'pick':e.lot=a.dataset.id;e.err='';clearErrs($('#entryForm'));updateEntry();{const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');if(q&&window.matchMedia('(min-width:760px)').matches)q.focus()}break;
     case'all':if(e.lot){e.q=String(availOf(st.lots.get(e.lot)));const q=$('[data-f="entry.q"]');if(q)q.value=e.q;updateQPrev()}break;

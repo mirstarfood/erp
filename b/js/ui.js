@@ -31,6 +31,7 @@ function hiNav(){
   const t=$('#bTitle');if(t)t.textContent=(!wide&&B_MT[k])||B_T[k]||'';
   document.body.classList.toggle('b-home',k==='home');
   document.body.classList.toggle('r-report',k==='report');
+  erpNavSync();
   const d=$('#bDate');if(d){const x=new Date();d.textContent=todayStr()+' ('+WD[x.getDay()]+')'}
 }
 function ph(){return ''}
@@ -111,7 +112,7 @@ function renderHome(){
     const warn=[['over','지남','소비기한 지남'],['soon','soon','90일 이내'],['mid','mid','91~180일']].map(([f,,label])=>{const o=fl[f];return '<a class="bmw" href="#stock" data-act="flag" data-v="'+f+'">'+(o.d!=null?bBd(ddText(o.d),'dd-'+(f==='over'?'over':f)):'')+'<span>'+label+'</span><b>'+o.n+'로트</b></a>'}).join('');
     m.innerHTML='<div class="bm-top"><span>'+esc(todayStr()+' ('+WD[new Date().getDay()]+')')+'</span><span>'+esc(st.names.get(st.me)||'')+(st.names.get(st.me)?' · '+(st.canEdit?'관리자':'직원'):'')+'</span></div>'+
       '<div class="bm-pad"><div class="bm-tiles">'+tile('in',B_IC.in,'k-in','입고등록')+tile('out',B_IC.out,'k-out','출고등록')+tile('move',B_IC.thaw,'k-mv','해동·재냉동')+tile('adj',B_IC.adj,'k-adj','재고조정')+
-      tile('stock',B_IC.stock,'k-nv','재고조회')+tile('ledger',B_IC.ledger,'k-nv','입출고내역')+tile('items',B_IC.items,'k-nv','품목관리')+tile('parts',B_IC.parts,'k-nv','거래처관리')+tile('report',B_IC.report,'k-nv','분석·마감')+tile('cal',B_IC.cal,'k-nv','캘린더')+'</div>'+
+      tile('stock',B_IC.stock,'k-nv','재고조회')+tile('ledger',B_IC.ledger,'k-nv','입출고내역')+tile('items',B_IC.items,'k-nv','품목관리')+tile('parts',B_IC.parts,'k-nv','거래처관리')+'<span class="bmt erp-report-placeholder"><span class="bmt-i k-nv">'+B_IC.report+'</span>분석·마감</span>'+tile('cal',B_IC.cal,'k-nv','캘린더')+'</div>'+
       '<section class="bm-box"><h2>오늘 작업</h2><div class="bm-cnt"><a href="#ledger" data-b="today" data-v="입고"><span>입고</span><b class="pos">'+c['입고']+'</b></a><a href="#ledger" data-b="today" data-v="출고"><span>출고</span><b class="neg">'+c['출고']+'</b></a><a href="#ledger" data-b="today" data-v="이동"><span>이동</span><b class="mv">'+(c['해동']+c['재냉동'])+'</b></a><a href="#ledger" data-b="today" data-v="조정"><span>조정</span><b class="adj">'+c['조정']+'</b></a></div></section>'+
       '<section class="bm-box"><h2>소비기한 경고</h2>'+warn+'</section></div>';
     if(window.ERPCal)ERPCal.home();return;
@@ -151,15 +152,15 @@ function renderHome(){
 /* ---------- 재고현황 ---------- */
 function bStockData(){const u=st.ui.stock;u.room='all';const r=stockRows();const v=u.bv||'',b=u.bb||'';if(v||b)r.arr=r.arr.filter(L=>(!v||qMatch([L.v],v))&&(!b||qMatch([L.b],b)));return r}
 function renderStock(){
+  erpNavSync();
   const u=st.ui.stock,m=$('#main');u.room='all';if(u.sort==='thaw')u.sort='exp';
   const nd=noData();if(nd){m.innerHTML=nd;return}
   if(bWide()){
     const lots=[...st.lots.values()].filter(L=>!L._missing);
     const origins=uniq(lots.map(L=>L.o).filter(Boolean)).sort();
     const f1=k=>(u.f[k]||[])[0]||'';
-    m.innerHTML=bCond([
-      ['구분',bSel('cat',bCatOpts(),st.ui.cat,{label:'구분'})],
-      ['육류',bSel('stock.t',[['','전체']].concat(MEATS.map(x=>[x.label,x.label])),f1('t'),{label:'육류'})],
+    m.innerHTML=erpStockTabs()+bCond([
+      st.ui.cat==='all'||st.ui.cat==='M'?['육류',bSel('stock.t',[['','전체']].concat(MEATS.map(x=>[x.label,x.label])),f1('t'),{label:'육류'})]:null,
       ['보관',WHS.map(w=>bChk('stock.w',WHN[w],(u.f.w||[]).includes(WHN[w]),WHN[w])).join('')],
       ['품목명',bTxt('data-f="stock.q" value="'+esc(u.q)+'" placeholder="품목명 입력" aria-label="품목명"')],
       ['업체',bTxt('data-f="stock.bv" value="'+esc(u.bv||'')+'" placeholder="업체명 입력" aria-label="업체"')],
@@ -171,7 +172,7 @@ function renderStock(){
     ],'sreset')+'<section class="bs-tabs"><nav class="btabs" id="bStTabs" aria-label="상태"></nav><div class="bs bs-flat" id="stockBody"></div></section>';
   }else{
     const w1=(u.f.w||[]).length===1?u.f.w[0]:'';
-    m.innerHTML='<div class="bmf"><div class="bmf-r">'+bSel('cat',[['all','구분 전체']].concat(CATS.map(c=>[c.k,c.label])),st.ui.cat,{label:'구분'})+bSel('stock.wsel',[['','창고 전체']].concat(WHS.map(w=>[WHN[w],ROOM[w]])),w1,{label:'창고'})+'</div>'+
+    m.innerHTML=erpStockTabs()+'<div class="bmf"><div class="bmf-r">'+bSel('stock.wsel',[['','창고 전체']].concat(WHS.map(w=>[WHN[w],ROOM[w]])),w1,{label:'창고'})+'</div>'+
       '<div class="bmf-r"><input type="search" class="bi" data-f="stock.q" value="'+esc(u.q)+'" placeholder="품목명, 업체, 원산지" aria-label="검색"><button type="button" class="bb dk" data-b="noop">조회</button></div>'+
       '<div class="bmf-k" id="bStTabs"></div></div><div class="bml" id="bStLine"></div><div id="stockBody"></div>';
   }
@@ -610,12 +611,12 @@ document.addEventListener('click',ev=>{
   const k=a.dataset.b,v=a.dataset.v;
   switch(k){
     case'bback':go('home');break;
-    case'bmini':{const on=document.body.classList.toggle('bmini');try{localStorage.setItem('erpb.mini',on?'1':'0')}catch(e){}a.setAttribute('aria-label',on?'메뉴 펼치기':'메뉴 접기');break}
+    case'bmini':{const on=document.body.classList.toggle('bmini');try{localStorage.setItem('erpb.mini',on?'1':'0')}catch(e){}a.setAttribute('aria-label',on?'메뉴 펼치기':'메뉴 접기');erpNavSync();break}
     case'noop':refresh();break;
     case'pg':{const sc=a.dataset.k;st.ui[sc].pg=Number(v)||1;bScope(sc)();const t=$(sc==='stock'?'#stockBody':sc==='ledger'?'#ledBody':'#masterBody');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'});break}
     case'mmore':{const sc=a.dataset.k;st.ui[sc].mlim=(st.ui[sc].mlim||50)+100;bScope(sc)();break}
     case'sflag':{const u=st.ui.stock;u.flag=v||'';updateStock();break}
-    case'sreset':{freshStock();Object.assign(st.ui.stock,{bv:'',bb:''});st.ui.cat='all';saveCat('all');renderStock();break}
+    case'sreset':{freshStock();Object.assign(st.ui.stock,{bv:'',bb:'',pg:1,mlim:50});renderStock();break}
     case'lreset':{const u=st.ui.ledger,T=todayStr();Object.assign(u,{from:ymOf(T)+'-01',to:lastDay(ymOf(T)),q:'',showVoid:false,f:{},bn:'',bv:'',bpr:'',bnt:'',limit:150});st.ui.cat='all';saveCat('all');renderLedger();break}
     case'lkind':{const u=st.ui.ledger;if(!v)delete u.f.k;else u.f.k=v==='이동'?['해동','재냉동']:[v];updateLedger();break}
     case'lq':{const u=st.ui.ledger,T=todayStr(),td=new Date(),d=n=>{const x=new Date(td.getFullYear(),td.getMonth(),td.getDate()+n);return isoD(x)},ym=ymOf(T);

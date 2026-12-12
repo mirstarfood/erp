@@ -553,8 +553,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 <link rel="stylesheet" href="css/samcal.css?v=s10">
 <link rel="stylesheet" href="css/samcalpc.css?v=s20">
 <link rel="stylesheet" href="css/samtask.css?v=s18">
-<link rel="stylesheet" href="css/erp-nav.css?v=stock1213a">
-<script src="js/erp-nav.js?v=stock1213a"></script>
+<link rel="stylesheet" href="css/erp-nav.css?v=stock1213b">
+<script src="js/erp-nav.js?v=stock1213b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/backend.js?v=a4"></script>
 <script src="js/cal.js?v=s19"></script>
@@ -1975,7 +1975,7 @@ function route(){
   if(al){r=al[0];
     if(r==='entry'){let e=st.ui.entry,m=al[1];if(!(m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze'))&&e.mode!==m){e=switchDraft(m);e.err='';const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>0.004))))e.lot=''}}
     else if(st.ui.master.tab!==al[1]){st.ui.master.tab=al[1];st.ui.master.q=''}}
-  const changed=r!==st.ui.route||!!al;st.ui.route=r;moreMenu(false);renderPage();if(changed)window.scrollTo(0,0);
+  const changed=r!==st.ui.route||!!al;st.ui.route=r;moreMenu(false);renderPage();if(changed)window.scrollTo(0,0);erpScrollToOutInfo();
 }
 /* ---------- 1안 (박스히어로형) layout ---------- */
 const i2=d=>'<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
@@ -2232,7 +2232,7 @@ function renderEntry(){
       '<div class="es-list" id="pickWrap"><div id="lotList"></div></div></aside>';
   }
   const secT={in:'입고 정보',out:'출고 정보',thaw:'해동 정보',refreeze:'재냉동 정보',adj:'조정 정보'}[e.mode];
-  let f='<section class="e-main" aria-label="'+secT+'"><form class="e-form" id="entryForm" autocomplete="off" novalidate><h2 class="e-h">'+secT+'</h2><div class="fgrid">';
+  let f='<section class="e-main"'+(e.mode==='out'?' id="erpOutInfo"':'')+' aria-label="'+secT+'"><form class="e-form" id="entryForm" autocomplete="off" novalidate><h2 class="e-h">'+secT+'</h2><div class="fgrid">';
   const storeSeg='<div class="f"><span class="fl">보관방법</span>'+seg('entry.wh',[['F','냉동'],['R','냉장'],['A','실온']])+'</div>';
   if(e.mode==='in'){
     const I=e.inl,it=st.items.get(e.item),c=it?it.c:e.cat;

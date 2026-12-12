@@ -1343,7 +1343,7 @@ function route(){
   if(al){r=al[0];
     if(r==='entry'){let e=st.ui.entry,m=al[1];if(!(m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze'))&&e.mode!==m){e=switchDraft(m);e.err='';const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>0.004))))e.lot=''}}
     else if(st.ui.master.tab!==al[1]){st.ui.master.tab=al[1];st.ui.master.q=''}}
-  const changed=r!==st.ui.route||!!al;st.ui.route=r;moreMenu(false);renderPage();if(changed)window.scrollTo(0,0);
+  const changed=r!==st.ui.route||!!al;st.ui.route=r;moreMenu(false);renderPage();if(changed)window.scrollTo(0,0);erpScrollToOutInfo();
 }
 /* ---------- 1안 (박스히어로형) layout ---------- */
 const i2=d=>'<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';

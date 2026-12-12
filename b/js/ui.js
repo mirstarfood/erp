@@ -309,7 +309,7 @@ function bOutForm(){
       ['출고 후 재고','<span id="bAfter" class="bafter">-</span>'],
       ['비고',bTxt('data-f="entry.nt" value="'+esc(e.nt)+'" placeholder="메모 입력" aria-label="비고"')]];
   }
-  const info=bSec(adj?'조정 정보':'출고 정보','<span class="bsh"><span class="rq">*</span> 필수 입력</span>',bFG(fields)+bEBtns(adj?'조정등록':'출고등록'));
+  const info=bSec(adj?'조정 정보':'출고 정보','<span class="bsh"><span class="rq">*</span> 필수 입력</span>',(adj?'':'<div id="erpOutSelection" class="erp-out-selection" aria-live="polite"></div>')+bFG(fields)+bEBtns(adj?'조정등록':'출고등록'),adj?{}:{id:'erpOutInfo'});
   return cond+lots+info+bTodaySec();
 }
 function bMoveForm(){
@@ -366,6 +366,7 @@ function updateEntry(){
       if(total>arr.length)box.insertAdjacentHTML('beforeend','<p class="bnote">'+(total-arr.length)+'개 더 있습니다. 검색어로 좁혀 주세요.</p>');
     }
     const av=$('#bAvail'),L=st.lots.get(e.lot);
+    const summary=$('#erpOutSelection');if(summary)summary.innerHTML=L&&pickable(L)?'<span>'+bChip(L)+' <b>'+esc(L.n)+'</b> '+esc(L.v||'')+'</span><span>소비 '+(L.e?fd(L.e):'-')+' · <b>'+esc(catOf(L)==='M'?ROOM[wh]+' 재고':'재고')+' '+esc(fq(availOf(L),unitOf(L)))+'</b></span>':'<span>출고할 로트를 선택하세요.</span>';
     if(av)av.textContent=L&&pickable(L)?'('+(moving?ROOM[wh]+' ':'가용 ')+kg(availOf(L))+')':'(로트를 고르세요)';
   }else{updateMatch();updateSug();updateItemPick()}
   document.querySelectorAll('#entryForm .uu').forEach(x=>x.textContent=entryUnit());

@@ -161,7 +161,7 @@ function erpSortDesc(){const u=st.ui.stock;return (['qty','in','val'].includes(u
 function erpSortLabel(){const u=st.ui.stock;return (ERP_SORT_OPTS.find(x=>x[0]===u.sort)||ERP_SORT_OPTS[0])[1]+' · '+(erpSortDesc()?'내림차순':'오름차순')}
 function erpSortControl(){
   const u=st.ui.stock,desc=erpSortDesc(),opts=ERP_SORT_OPTS.filter(x=>x[0]!=='thaw'||st.ui.cat==='M');
-  return '<div class="erp-sort" role="group" aria-label="정렬"><button type="button" data-erp-sortdir aria-label="'+(desc?'내림차순, 오름차순으로 변경':'오름차순, 내림차순으로 변경')+'" title="정렬 방향 전환"><span aria-hidden="true">'+(desc?'↓↑':'↑↓')+'</span><span class="erp-sort-dir">'+(desc?'내림':'오름')+'</span></button><select data-erp-sort aria-label="정렬 기준">'+opts.map(([k,l])=>'<option value="'+k+'"'+(u.sort===k?' selected':'')+'>'+l+'</option>').join('')+'</select></div>';
+  return '<div class="erp-sort" role="group" aria-label="정렬"><button type="button" data-erp-sortdir aria-label="'+(desc?'내림차순, 오름차순으로 변경':'오름차순, 내림차순으로 변경')+'" title="정렬 방향 전환"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18V5M3 9l4-4 4 4" opacity="'+(desc?'.42':'1')+'"/><path d="M17 6v13m-4-4 4 4 4-4" opacity="'+(desc?'1':'.42')+'"/></svg></button><select data-erp-sort aria-label="정렬 기준">'+opts.map(([k,l])=>'<option value="'+k+'"'+(u.sort===k?' selected':'')+'>'+l+'</option>').join('')+'</select></div>';
 }
 function erpSortLots(arr,cmp){
   const u=st.ui.stock;
@@ -204,7 +204,25 @@ function erpOpenEntryLot(L,mode,ws){
   e.lot=L.id;e.search=String(L.n||'');e.err='';
   closeSheet();
   const h=mode==='thaw'||mode==='refreeze'?'move':mode;
-  if(st.ui.route==='entry'&&location.hash==='#'+h)renderEntry();else go(h);
+  if(mode==='out')erpPendingOutLot=L.id;
+  if(st.ui.route==='entry'&&location.hash==='#'+h){renderEntry();erpScrollToOutInfo()}else go(h);
   return true;
 }
 function erpPrioritizeLot(arr,e){const i=arr.findIndex(L=>L.id===e.lot);if(i>0)arr.unshift(arr.splice(i,1)[0]);return arr}
+
+/* One-shot navigation after a stock-detail 출고 shortcut. Keep the lot picker available above. */
+let erpPendingOutLot=null;
+function erpScrollToOutInfo(){
+  if(erpPendingOutLot===null)return;
+  const id=erpPendingOutLot;erpPendingOutLot=null;
+  if(st.ui.route!=='entry'||st.ui.entry.mode!=='out'||st.ui.entry.lot!==id)return;
+  requestAnimationFrame(()=>{
+    if(st.ui.route!=='entry'||st.ui.entry.mode!=='out'||st.ui.entry.lot!==id)return;
+    const target=document.querySelector('#erpOutInfo');if(!target)return;
+    const rect=target.getBoundingClientRect();
+    const bar=document.querySelector('.bh');
+    const top=bar?Math.max(0,bar.getBoundingClientRect().bottom):0;
+    const narrow=window.matchMedia(document.body.classList.contains('skin-b')?'(max-width:859px)':'(max-width:759px)').matches;
+    if(narrow||rect.top<top||rect.top+80>window.innerHeight)target.scrollIntoView({block:'start',behavior:'instant'});
+  });
+}

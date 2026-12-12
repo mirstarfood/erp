@@ -241,8 +241,8 @@ body.skin-b .stp-title h1{display:none}
   .stp-tools{padding:10px 16px 0;gap:8px;flex-wrap:wrap}
   .stp-tabs{flex:none;max-width:100%}
   .stp-tools .grow{display:none}
-  .stp-seg{margin-left:auto}
-  .stp-sel{flex:1 1 100%;max-width:none}
+  .stp-seg{margin-left:0}
+  .stp-sel{flex:1 1 110px;max-width:none;min-width:0}
   .stp-kpis{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 16px 0;gap:8px}
   .stp-kpi{padding:9px 13px 10px;border-radius:14px}
   .stp-kpi b{font-size:20px}

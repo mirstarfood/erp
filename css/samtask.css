@@ -44,8 +44,9 @@ body.stp-on #main{padding:0!important;margin:0!important;max-width:none!importan
 .stp-title{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .stp-title h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.4px;white-space:nowrap}
 .stp-title p{margin:0;font-size:12.5px;color:var(--stp-text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-/* 2안은 위 머리글에 화면 이름이 이미 있어 제목을 한 번만 보여 줍니다 */
-body.skin-b .stp-title h1{display:none}
+/* 2안은 위 머리글에 화면 이름이 이미 있어 제목 줄을 두지 않고 액션만 오른쪽에 둡니다 */
+body.skin-b .stp-title{display:none}
+body.skin-b .stp-top{justify-content:flex-end;padding-top:13px;padding-bottom:12px}
 .stp-acts{display:flex;align-items:center;gap:8px;flex:none}
 .stp-search{display:flex;align-items:center;gap:7px;background:var(--stp-surface2);border-radius:999px;padding:9px 14px;width:236px;color:var(--stp-text3);min-width:0}
 .stp-search svg{width:16px;height:16px;flex:none}

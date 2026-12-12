@@ -570,55 +570,549 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .pk .calg .cx{height:28px}
 @media (max-width:700px){.pk .calg .cx{height:34px}}
 
-/* ---------- PC 화면 (폭 900px 이상). 휴대폰 화면은 위 규칙 그대로 ---------- */
-@media (min-width:760px){
-  main{max-width:1760px}
+/* Approved desktop stock geometry — only when the new PC workspace is present. */
+@media(min-width:951px){
+#main:has(.pcstock){max-width:none;width:100%;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:19px 23px 12px;background:#fff}
+#main:has(.pcstock)>.ph{padding:0 0 11px;min-height:70px;flex:none}
+#main:has(.pcstock)>.ph .ph-row{align-items:center}
+#main:has(.pcstock)>.ph h1{font-size:23px;white-space:nowrap}
+#main:has(.pcstock)>.ph p{font-size:12px}
+#main:has(.pcstock)>.ph .ph-a .b1{color:#167648;border-color:#c1d9cc}
+#main:has(.pcstock)>.tb1{min-height:36px;flex:none;margin-bottom:10px;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#main:has(.pcstock)>.tb1 .srch{width:clamp(245px,32vw,460px);flex:0 1 auto;min-width:160px;height:36px}
+#main:has(.pcstock)>.tb1 .erp-room-buttons{order:1}
+#main:has(.pcstock)>.tb1 .grow{flex:1;order:2}
+#main:has(.pcstock)>.tb1 .vseg{order:3;flex:none}
+#main:has(.pcstock)>#stockChips{flex:none}
+#main:has(.pcstock)>#stockBody{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+#main:has(.pcstock) .sum1{height:40px;min-height:40px;flex:none;display:flex;flex-wrap:nowrap;white-space:nowrap;overflow:auto;scrollbar-width:none;background:#f6f8fb;border:1px solid #e7ebf0;padding:7px 11px;margin:0 0 9px;gap:10px 18px;font-size:13px}
+#main:has(.pcstock) .sum1>*{flex:none}
+#main:has(.pcstock) .sum1 b{font-size:14px;color:#20252c;font-variant-numeric:tabular-nums}
+.pcstock{display:grid;grid-template-columns:minmax(350px,39fr) minmax(0,61fr);flex:1 1 0;min-height:0;overflow:hidden;border:1px solid #e1e5eb;border-radius:5px;background:#fff;color:#20252c;font-size:14px}
+.pcstock *{box-sizing:border-box}.pc-left{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid #e1e5eb}
+.pc-listhead,.pc-row{display:grid;grid-template-columns:minmax(0,1fr) 45px 120px;gap:9px;align-items:center;padding:7px 13px}
+.pc-listhead{height:42px;min-height:42px;background:#f7f8fa;border-bottom:1px solid #e1e5eb;font-size:12px;color:#4c5869;font-weight:500}.pc-listhead span:nth-child(2){text-align:center}.pc-listhead span:last-child{text-align:right}
+.pc-list,.pc-detail,.pc-table,.pc-lot,.pc-history{scrollbar-gutter:stable;scrollbar-width:thin;overflow-anchor:none}
+.pc-list{flex:1;min-height:0;overflow:auto}
+.pc-row{width:100%;height:54px;min-height:54px;max-height:54px;position:relative;border:0;border-bottom:1px solid #edf0f3;background:#fff;text-align:left;color:#20252c;font:inherit;cursor:pointer}
+.pc-row:hover{background:#f6f8fc}.pc-row[aria-pressed=true]{background:#eff4fd;box-shadow:inset 3px 0 #2863d6}
+.pc-identity{display:flex;align-items:center;gap:8px;min-width:0}.pc-identity>.tile{width:auto;min-width:35px;height:25px;border-radius:4px;padding:0 5px;font-size:11px;flex:none}
+.pc-ptext{min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:2px}.pc-ptext b,.pc-ptext small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-ptext b{font-size:14px;font-weight:650}.pc-ptext small{font-size:11.5px;color:#667181}
+.pc-count{font-size:13px;color:#566375;text-align:center;font-variant-numeric:tabular-nums}
+.pc-qty{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.25;min-width:0}.pc-qty b{font-size:16px;font-weight:700}.pc-qty small{font-size:11px;color:#667181;font-weight:400}
+.pc-roomnote{display:flex;justify-content:flex-end;gap:5px;height:13px;overflow:hidden;font-size:10.5px;color:#657181;margin-top:3px}
+.pc-detail{min-width:0;min-height:0;padding:15px 19px;overflow-y:auto;overflow-x:hidden}
+.pc-detailhead{display:flex;align-items:center;gap:10px;height:52px;min-height:52px;max-height:52px;margin-bottom:9px}
+.pc-detailhead>div{min-width:0;flex:1}.pc-detailhead>.tile{min-width:42px;width:auto;height:38px;flex:none;font-size:12px}.pc-detailhead h2{font-size:25px;letter-spacing:-.5px;font-weight:750;margin:0;line-height:1.2}.pc-detailhead h2,.pc-detailhead>div>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-detailhead>div>span{color:#667181;font-size:12px;margin-top:3px}.pc-detailhead>.b1{flex:none}
+.pc-stats{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:8px;height:83px;min-height:83px;margin-bottom:14px}
+.pc-stat{background:#f3f5f8;border:1px solid #e1e5eb;border-radius:4px;padding:9px 12px;height:83px;min-width:0;overflow:hidden}.pc-stat.cold{background:#eaedf9;color:#36499d;border-color:#dce2f5}.pc-stat.chill{background:#e8f2fb;color:#176ba5;border-color:#d5e7f5}
+.pc-stat label{display:block;font-size:12px;font-weight:600;margin-bottom:3px}.pc-num{font-size:29px;font-weight:750;line-height:1.35;letter-spacing:-.8px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-num small{font-size:13px;font-weight:500;letter-spacing:0;margin-left:4px}
+.pc-sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;height:25px;min-height:25px;max-height:25px;margin-bottom:6px;white-space:nowrap}.pc-sechead h3{font-size:16px;font-weight:700;margin:0}.pc-sechead h3 small{font-size:13px;color:#667181;font-weight:400;margin-left:7px}.pc-sechead>span{color:#667181;font-size:12px}
+.pc-table{height:267px;min-height:267px;max-height:267px;overflow:auto;border:1px solid #e1e5eb;border-radius:3px}
+.pc-table table{width:100%;min-width:410px;table-layout:fixed;border-collapse:separate;border-spacing:0;height:100%;font-size:14px}
+.pc-table thead{position:sticky;top:0;z-index:2}.pc-table tfoot{position:sticky;bottom:0;z-index:2}
+.pc-table th{height:36px;padding:0 8px;text-align:left;background:#f5f7fa;color:#526071;font-size:12px;font-weight:600;white-space:nowrap;border-bottom:1px solid #dce2e9}
+.pc-table tbody tr:not(.pc-spacer){height:48px;cursor:pointer}.pc-table tbody td{height:48px;padding:3px 8px;border-bottom:1px solid #e7ebf0;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-table tbody tr:nth-child(even):not(.pc-spacer){background:#fafbfd}.pc-table tbody tr:hover:not(.pc-spacer),.pc-table tbody tr[aria-pressed=true]{background:#eef4ff}.pc-table tbody tr[aria-pressed=true] td:first-child{box-shadow:inset 3px 0 #2863d6}
+.pc-table .vendor{font-weight:600}.pc-table .vendor small,.pc-table .dd2{display:block;font-size:11px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-table .vendor small{color:#738092;font-weight:400}
+.pc-table .date{font-size:13px;font-variant-numeric:tabular-nums;line-height:18px}.pc-table .num{text-align:right;font-variant-numeric:tabular-nums}.pc-table td.num{font-size:17px;font-weight:700}.pc-table .cold{color:#36499d}.pc-table .chill{color:#176ba5}.pc-table .zero{color:#8a94a1;font-weight:400!important}.pc-table .arrow{text-align:center;color:#8793a3;font-size:17px}
+.pc-table tfoot td{height:37px;padding:0 8px;white-space:nowrap;background:#f5f7fa;border-top:1px solid #e1e5eb;font-weight:700;font-size:13px}.pc-table .pc-spacer td{height:auto;padding:0;border:0;background:#fff}
+.pc-note{color:#667181;font-size:11px;margin:7px 0 0;height:17px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-list>.pc-note{padding:12px;height:auto}
+.pc-lower{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;margin-top:10px;align-items:stretch}
+.pc-lot,.pc-history{height:278px;min-height:278px;max-height:278px;min-width:0;overflow-y:auto;overflow-x:hidden;border:1px solid #dce3ed;border-radius:4px;background:#fff}
+.pc-empty{height:100%;min-height:0;background:#fafbfd;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:15px;color:#6c7788;font-size:12px}.pc-empty b{font-size:14px;color:#384456}
+.pc-lothead{position:sticky;top:0;z-index:1;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f3f7ff;border-bottom:1px solid #dce6f8;padding:7px 10px}.pc-lothead h3{font-size:14px;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc-lothead small{display:block;font-size:11px;font-weight:400;color:#667181;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-x{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid #d4dce7;border-radius:5px;background:white;font-size:19px;cursor:pointer}
+.pc-lotbody{padding:9px 10px}.pc-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:8px}.pc-facts>div{min-width:0;height:39px}.pc-facts label{display:block;font-size:11px;color:#667181}.pc-facts b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-lotqty{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px}.pc-lotqty>div{padding:6px 8px;background:#f3f5f8;border-radius:4px;font-size:11px;color:#526071;overflow:hidden}.pc-lotqty>div.cold{color:#36499d;background:#eaedf9}.pc-lotqty>div.chill{color:#176ba5;background:#e8f2fb}.pc-lotqty b{display:block;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}.pc-lotqty b small{font-size:11px;font-weight:400}
+.pc-actions{display:flex;gap:5px;flex-wrap:wrap}.pc-actions .b1{height:28px;min-height:28px;font-size:11.5px;padding:0 7px}.pc-actions .b1:disabled{opacity:.45;cursor:default}
+.pc-history{padding:10px}.pc-histhead{display:flex;gap:6px;align-items:center;position:sticky;top:-10px;z-index:1;background:#fff;padding:4px 0}.pc-histhead>button:first-child{flex:1;display:flex;align-items:center;justify-content:space-between;gap:4px;border:0;background:none;text-align:left;font:inherit;cursor:pointer;color:#20252c;min-width:0}.pc-histhead b{font-size:14px;white-space:nowrap}.pc-histhead small,.pc-histhead span{font-size:11px;color:#667181;font-weight:400;white-space:nowrap}
+.pc-tx{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;min-height:37px;padding:8px 0;border:0;border-top:1px solid #edf0f3;background:#fff;color:#667181;text-align:left;font:inherit;font-size:11.5px;cursor:pointer}.pc-tx b{color:#2863d6;font-weight:650}.pc-tx strong{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}.pc-tx:hover{background:#f5f8fd}.pc-lothist{margin-top:7px}
 }
-@media (min-width:900px){
-  /* 재고 목록: 두 줄 카드 대신 한 줄짜리 표 */
-  .prow.pt,.prow-h.pt{display:grid;grid-template-columns:26px minmax(120px,1.7fr) minmax(70px,.9fr) 34px 124px minmax(84px,.9fr) 92px;align-items:center;gap:10px;padding:7px 16px;min-height:44px}
-  .prow.pt.lt,.prow-h.pt.lt{grid-template-columns:26px minmax(140px,1.7fr) minmax(90px,1fr) 70px 124px minmax(110px,1fr) 104px}
-  .prow-h.pt{min-height:36px;padding-top:0;padding-bottom:0;background:#F7F8FA;border-bottom:1px solid #E5E8ED;font-size:12.5px;font-weight:600;color:#69717E;position:sticky;top:0;z-index:2}
-  .prow.pt .tile{width:28px;height:28px;font-size:10.5px;border-radius:6px}
-  .prow.pt .t-n{display:flex;align-items:baseline;gap:6px;min-width:0}
-  .prow.pt .t-n b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .prow.pt .t-n b{flex:0 1 auto}
-  .prow.pt .t-n small{font-size:12.5px;color:#69717E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1000 auto;min-width:0}
-  .prow.pt .t-v{font-size:13px;color:#3A4250;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .prow.pt .t-l,.prow.pt .t-e{font-size:13px;color:#3A4250;white-space:nowrap}
-  .prow.pt .t-e{display:flex;align-items:center;gap:6px;overflow:hidden}
-  .prow.pt .t-l{text-align:right}.prow-h.pt .t-l{text-align:right}
-  .prow.pt.lt .t-l{text-align:left}.prow-h.pt.lt .t-l{text-align:left}
-  .prow.pt .t-w{justify-content:flex-start;gap:2px 8px;min-width:0}
-  .prow.pt .t-q,.prow-h.pt .t-q{text-align:right;white-space:nowrap}
-  .prow.pt .t-q b{font-size:14.5px;font-weight:700}
-  .prow.pt .t-q b small{font-size:12px;font-weight:500;color:#69717E;margin-left:2px}
-  .plist{flex:1.6 1 640px;overflow:hidden}
-  .pdet{flex:1 1 380px}
-  .prow.pt .t-w{flex-direction:column;align-items:flex-start;gap:1px}
+@media(min-width:951px) and (max-width:1250px){
+.pcstock{grid-template-columns:minmax(270px,37fr) minmax(0,63fr)}.pc-lower{grid-template-columns:1fr}.pc-detail{padding:14px}.pc-num{font-size:23px}
+.pc-row,.pc-listhead{grid-template-columns:minmax(0,1fr) 32px 93px;gap:6px;padding-left:9px;padding-right:9px}.pc-qty b{font-size:14px}.pc-identity{gap:5px}
+.pc-table td,.pc-table th,.pc-table tfoot td{padding-left:5px;padding-right:5px}.pc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 
-  /* 버튼·입력칸: 손가락 크기에서 마우스 크기로 */
-  .btn{padding:7px 13px;font-size:14px}
-  .btn.big{padding:10px 20px;font-size:15px}
-  .btn.sm{padding:5px 10px;font-size:13px}
-  .seg button{padding:6px 12px;font-size:13.5px}
-  .seg.wide button{padding:9px 6px;font-size:14.5px}
-  .f>.seg button{min-height:38px;font-size:14px}
-  label.f{font-size:14px}
-  label.f input,label.f select,label.f textarea{font-size:14.5px}
-  .catbar,.roomseg{max-width:640px}
-  .formwrap{max-width:none}
+/* PC stock: aligned search controls and readable selected-lot actions/history. */
+@media(min-width:951px){
+ #main:has(.pcstock)>.tb1{height:48px;min-height:48px;align-items:center;padding:4px 3px 6px;gap:8px;margin:0 0 12px;box-sizing:border-box}
+ #main:has(.pcstock)>.tb1 .srch{height:38px;min-height:38px;max-width:460px;box-sizing:border-box}
+ #main:has(.pcstock)>.tb1 .srch input{height:38px;min-height:38px;max-height:38px;box-sizing:border-box;line-height:normal;font-size:14px;border:1px solid #D5DAE1;background:#fff;padding:0 12px 0 36px;margin:0}
+ #main:has(.pcstock)>.tb1 .srch .i2{width:18px;height:18px;top:10px;left:11px}
+ #main:has(.pcstock)>.tb1 .fbtn,#main:has(.pcstock)>.tb1 .erp-sort,#main:has(.pcstock)>.tb1 .erp-room-buttons,#main:has(.pcstock)>.tb1 .vseg{height:38px;min-height:38px;max-height:38px;box-sizing:border-box;flex-shrink:0}
+ #main:has(.pcstock)>.tb1 .erp-sort button,#main:has(.pcstock)>.tb1 .erp-sort select,#main:has(.pcstock)>.tb1 .erp-room-buttons button{height:36px;min-height:36px;max-height:36px;box-sizing:border-box}
+ #main:has(.pcstock)>.tb1 .vseg button{height:32px;min-height:32px;box-sizing:border-box}
+ #main:has(.pcstock)>.tb1 .chk2{display:inline-flex;align-items:center;gap:6px;min-height:38px;white-space:nowrap;flex:none;font-size:13px}
+ #main:has(.pcstock)>.tb1 .chk2 input{margin:0}
+ #main:has(.pcstock) .sum1{margin-top:0;margin-bottom:9px}
+ .pcstock .pc-detail{display:flex;flex-direction:column}
+ .pcstock .pc-detailhead,.pcstock .pc-stats,.pcstock .pc-sechead,.pcstock .pc-table,.pcstock .pc-detail>.pc-note{flex:none}
+ .pcstock .pc-lower{flex:1 0 365px;min-height:365px;margin-top:12px}
+ .pcstock .pc-lot,.pcstock .pc-history{height:auto;min-height:365px;max-height:none}
+ .pcstock .pc-lotbody{padding:12px 14px}
+ .pcstock .pc-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+ .pcstock .pc-actions .b1{height:36px;min-height:36px;box-sizing:border-box;font-size:14px;font-weight:500;padding:0 10px;white-space:nowrap}
+ .pcstock .pc-lothist{margin:0;padding-top:12px;border-top:1px solid #DCE3ED}
+ .pcstock .pc-lothist h4{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:22px;margin:0 0 8px;color:#20252c}
+ .pcstock .pc-lothist h4 small{font-size:12px;font-weight:400;color:#667181}
+ .pcstock .pc-lothist-cols,.pcstock .pc-lothist .pc-tx{display:grid;grid-template-columns:minmax(70px,1fr) minmax(48px,.8fr) minmax(48px,.9fr) minmax(100px,1.4fr);gap:8px;align-items:center;text-align:left}
+ .pcstock .pc-lothist-cols{font-size:12px;color:#526071;background:#F5F7FA;padding:8px 6px;min-height:32px;border-bottom:1px solid #DCE3ED}
+ .pcstock .pc-lothist .pc-tx{padding:9px 6px;min-height:44px;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;border-top:0;border-bottom:1px solid #EDF0F3}
+ .pcstock .pc-lothist-cols>span:last-child,.pcstock .pc-lothist .pc-tx strong{text-align:right}
+ .pcstock .pc-lothist .pc-tx strong{margin-left:0;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+ .pcstock .pc-lothist .pc-tx>span,.pcstock .pc-lothist .pc-tx>b{min-width:0;overflow-wrap:anywhere}
+}
+@media(min-width:951px) and (max-width:1250px){
+ .pcstock .pc-lower{flex:0 0 auto;min-height:0}
+ .pcstock .pc-lot,.pcstock .pc-history{height:365px;min-height:365px;max-height:365px}
+}
 
-  /* 입고·출고·이동·조정: 로트 고르는 칸을 넓혀 품목명이 잘리지 않게 */
-  .pick{padding:8px 14px}
-  .pick .pn{font-size:14.5px}
-  .pick .pq{font-size:15px}
-  .pick .pd{font-size:12.5px}
-  #lotList .pick{padding:8px 16px}
+/* PC lot balance: exact quantity and share of the currently scoped product total. */
+@media(min-width:951px){
+ .pcstock .pc-table .pc-balance-table{min-width:640px}
+ .pcstock .pc-table td.pc-balance{padding-top:4px;padding-bottom:4px}
+ .pcstock .pc-balance-value{font-size:15px;font-weight:700;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pcstock .pc-balance-value small,.pcstock .pc-balance-total small{font-size:11px;font-weight:500;color:#667181}
+ .pcstock .pc-balance-track{width:min(84px,100%);height:5px;background:#E5E9F0;border-radius:3px;overflow:hidden;margin:3px 0 0 auto}
+ .pcstock .pc-balance-fill{height:100%;background:#2F6AE8;border-radius:3px}
 }
-@media (min-width:1280px){
-  .eg3{grid-template-columns:minmax(330px,1.15fr) minmax(0,1.55fr) minmax(250px,.85fr)}
+
+/* Common workspace layout; retain original input handlers and stock logic. */
+#main:has(.eg3),#main:has(.pcstock){--work-gap:12px;--work-border:#DFE4EB;--work-head:#F5F7FA;--work-pad:14px;--work-radius:6px}
+.eg3,.eg3.ein{gap:var(--work-gap,12px);align-items:stretch;grid-template-columns:minmax(0,1fr)}
+.eg3 .e-side,.eg3 .e-main,.eg3 .e-today{min-width:0;min-height:0;padding:0;gap:0;border:1px solid var(--work-border);border-radius:var(--work-radius);background:#fff;overflow:hidden}
+.eg3 .es-h,.eg3 .e-h,.pcstock .pc-panelhead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;flex:none;padding:10px var(--work-pad,14px);margin:0;border-bottom:1px solid var(--work-border);background:var(--work-head);box-sizing:border-box;font-size:16px;font-weight:700;line-height:1.35;color:#20252C}
+.eg3 .es-h h2,.pcstock .pc-panelhead h2{font-size:16px;font-weight:700;margin:0;line-height:1.35;min-width:0}
+.eg3 .es-h small{font-size:12px;color:#667181;text-align:right;min-width:0;overflow-wrap:anywhere}
+.eg3 .e-pickerbody{padding:12px;gap:10px;min-height:0;flex:1;box-sizing:border-box}
+.eg3 .e-side>.seg2,.eg3 .e-side>.srch,.eg3 .e-side>.es-note{margin:10px 12px 0;width:auto;min-width:0}
+.eg3 .e-side>.srch,.eg3 #ipBox .ipq{height:38px;min-height:38px;min-width:0;flex:none}
+.eg3 .e-side .srch input,.eg3 #ipBox .ipq input{height:38px;min-height:38px;padding:0 12px 0 36px;font-size:14px;border-radius:6px;box-sizing:border-box}
+.eg3 .e-side .srch .i2{left:11px;top:10px}
+.eg3 .es-list{margin:10px 0 0;min-height:0;max-height:min(440px,56vh);flex:1;overflow:auto;scrollbar-gutter:stable}
+.eg3 #itemPick{min-height:0;flex:1;max-height:min(440px,56vh);border-radius:4px;overflow:auto;scrollbar-gutter:stable}
+.eg3 .iplist .ip,.eg3 #lotList .pick{min-height:56px;box-sizing:border-box;padding:9px 12px;font-size:14px}
+.eg3 .iplist .ip{flex-wrap:wrap;gap:5px 8px}
+.eg3 .iplist .ip>span:not(.tile){flex:1 1 90px;min-width:0}
+.eg3 .iplist .ip em{flex:0 1 auto;font-size:12px;white-space:normal;min-width:0;flex-wrap:wrap}
+.eg3 .iplist .ip b{overflow-wrap:anywhere}
+.eg3 #lotList .pick .pn{font-size:14px}
+.eg3 #lotList .pick .pq{font-size:15px}
+.eg3 #lotList .pick .pd{font-size:12px}
+.eg3 .iplist .ip[aria-pressed=true],.eg3 #lotList .pick[aria-pressed=true]{background:#EFF4FD;box-shadow:inset 3px 0 #2863D6}
+.eg3 .e-form{display:flex;flex-direction:column;min-height:0;flex:1;margin:0}
+.eg3 .e-main{container-type:inline-size}
+.eg3 .e-formbody{padding:14px;min-height:0;flex:1;box-sizing:border-box;overflow:auto;scrollbar-gutter:stable}
+.eg3 .e-form .fgrid{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.eg3 .e-form .f{font-size:13px;gap:6px;min-width:0}
+.eg3 .e-form .f input[type=text],.eg3 .e-form .f input[type=search],.eg3 .e-form .f select{height:38px;min-height:38px;box-sizing:border-box;width:100%;min-width:0;font-size:14px}
+.eg3 .e-form .f input.dt{font-variant-numeric:tabular-nums}
+.eg3 .e-form .dthint{font-size:12px;min-height:19px;margin-top:0;line-height:1.5;overflow-wrap:anywhere}
+.eg3 .e-form .ferr{font-size:12px;line-height:1.45}
+.eg3 .e-selection{min-height:70px;min-width:0}
+.eg3 .e-selection:empty::before,.eg3 .e-select-empty{content:"작업할 로트를 선택하세요.";display:flex;align-items:center;min-height:70px;padding:12px;border:1px dashed var(--work-border);border-radius:6px;background:#F7F9FC;color:#667181;font-size:13px;box-sizing:border-box}
+.eg3 .e-selection .ipsel,.eg3 .e-selection .sel{min-height:70px;padding:10px 12px;gap:7px;border:1px solid #DBE6F8;border-radius:6px;background:#F2F6FD;box-sizing:border-box;flex-wrap:wrap;font-size:14px}
+.eg3 .ipsel .ipm{min-width:90px;flex:1 1 90px}
+.eg3 .ipsel .ipm b{font-size:15px;overflow-wrap:anywhere}
+.eg3 .ipsel .ipt{margin-left:0;flex-wrap:wrap}
+.eg3 .ipsel .b1{height:34px;margin-left:auto}
+.eg3 .e-selection .sel .r{font-size:16px;margin-left:auto}
+.eg3 .e-form .row.nowrap{gap:6px}
+.eg3 .e-form .row.nowrap .btn{height:38px;min-height:38px;flex:none;padding:0 9px;font-size:13px}
+.eg3 .e-result{margin-top:12px;padding:11px 12px;min-height:70px;box-sizing:border-box;background:#F5F7FA;border:1px solid var(--work-border);border-radius:6px}
+.eg3 .e-result h3{font-size:13px;font-weight:700;margin:0 0 5px;color:#495567}
+.eg3 .e-result .preview{font-size:14px;font-weight:600;color:#20252C;line-height:1.65;min-height:22px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.eg3 .e-result .preview:empty::before{content:"수량을 입력하면 예상 결과가 표시됩니다.";font-size:12px;font-weight:400;color:#697586}
+.eg3 .e-btns{margin:0;padding:12px 14px;border-top:1px solid var(--work-border);background:#fff;gap:8px;flex:none}
+.eg3 .e-btns .muted{font-size:11px;flex:1 1 100%;line-height:1.4}
+.eg3 .e-btns .b1{min-height:40px;height:40px;font-size:14px;font-weight:600;padding:0 13px}
+.eg3 .e-btns .b1.p{min-width:104px}
+.eg3 .e-today #todayList{min-height:0;max-height:min(440px,56vh);flex:1;overflow:auto;scrollbar-gutter:stable;padding:0 8px}
+.eg3 .e-today #todayList .rrow{min-height:54px;font-size:13px}
+.eg3 .e-today #todayList .rt{min-width:0}
+.eg3 .e-today #todayList .rq{font-size:14px;font-variant-numeric:tabular-nums}
+#main:has(.eg3)>.e-modes{display:flex;gap:2px;align-self:stretch;min-height:38px;margin:0 0 12px;padding:0;border:1px solid #D5DAE1;border-radius:6px;background:#fff;flex:none;overflow:hidden}
+#main:has(.eg3)>.e-modes button{flex:1 1 0;min-width:0;height:38px;border:0;border-radius:0;background:#fff;color:#495567;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+#main:has(.eg3)>.e-modes button+button{border-left:1px solid #E0E5EC}
+#main:has(.eg3)>.e-modes button[aria-pressed=true]{background:#E7EEFD;color:#1F54C8;box-shadow:inset 0 -3px #2F6AE8}
+#main:has(.eg3)>.e-conditions{display:flex;align-items:center;min-height:48px;margin:0 0 12px;flex:none;min-width:0}
+.e-conditions .ctabs{margin:0;width:100%;min-width:0;gap:18px}
+.e-conditions .mv-dir{max-width:none;width:100%;margin:0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.e-conditions .mv-dir button{min-height:48px;padding:4px 10px;border-radius:6px;gap:0;flex-direction:row;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:8px}
+.e-conditions .mv-dir button b{font-size:14px}
+.e-conditions .mv-dir button span{font-size:12px}
+.e-conditions .mv-dir button[aria-pressed=true]{border-color:#2F6AE8;background:#E7EEFD;color:#1F54C8;box-shadow:inset 0 -3px #2F6AE8}
+.e-conditions-note{font-size:13px;color:#667181;display:flex;align-items:center;padding:0 2px}
+@media(min-width:960px) and (max-width:1279px){
+ .eg3,.eg3.ein{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+ .eg3 .e-today,.eg3.ein .e-today{grid-column:1/-1}
+ .eg3 .e-side,.eg3 .e-main{min-height:420px}
 }
-@media (min-width:1600px){
-  .eg3{grid-template-columns:minmax(400px,1.2fr) minmax(0,1.5fr) minmax(300px,.85fr)}
+@media(min-width:951px){
+ #main:has(.eg3){max-width:none;width:100%;min-width:0;padding:19px 23px 24px;background:#fff}
+ #main:has(.eg3)>.ph{padding:0 0 11px;min-height:70px;flex:none}
+ #main:has(.eg3)>.ph .ph-row{align-items:center}
+ #main:has(.eg3)>.ph h1{font-size:23px;white-space:nowrap}
+ #main:has(.eg3)>.ph p{font-size:12px}
+ .pcstock{gap:var(--work-gap,12px);border:0;border-radius:0;background:transparent}
+ .pcstock .pc-left,.pcstock .pc-right{border:1px solid var(--work-border);border-radius:var(--work-radius);background:#fff;overflow:hidden}
+ .pcstock .pc-right{min-width:0;min-height:0;display:flex;flex-direction:column}
+ .pcstock .pc-right>.pc-detail{flex:1;min-height:0}
+ .pcstock .pc-panelhead{height:48px}
+ .pcstock .pc-table .pc-balance-table{min-width:560px}
+ .pcstock .pc-listhead{background:#FAFBFC}
+}
+@media(min-width:1280px){
+ #main:has(.eg3){height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}
+ .eg3,.eg3.ein{grid-template-columns:minmax(190px,3fr) minmax(310px,4fr) minmax(190px,3fr);flex:1 1 0;min-height:0;overflow:hidden}
+ .eg3 .e-today,.eg3.ein .e-today{grid-column:auto}
+ .eg3 .es-list,.eg3 #itemPick,.eg3 .e-today #todayList{max-height:none}
+}
+@media(max-width:959px){
+ .eg3,.eg3.ein{grid-template-columns:minmax(0,1fr)}
+ .eg3 .e-today,.eg3.ein .e-today{grid-column:auto}
+ .eg3 .e-side,.eg3 .e-main,.eg3 .e-today{min-height:0}
+ .eg3 .es-list,.eg3 #itemPick,.eg3 .e-today #todayList{max-height:300px}
+ .eg3 .e-formbody{overflow:visible;scrollbar-gutter:auto;padding:12px}
+}
+@media(max-width:759px){
+ .eg3 .e-form .f input[type=text],.eg3 .e-form .f select,.eg3 #ipBox .ipq input{font-size:16px;min-height:42px;height:42px}
+ .eg3 .e-side>.srch,.eg3 #ipBox .ipq{height:42px;min-height:42px}
+ .eg3 .e-form .row.nowrap .btn{height:42px}
+ .eg3 .e-btns .muted{display:none}
+ .eg3 .e-btns .b1{height:48px;min-height:48px;flex:1;font-size:16px}
+ .e-conditions .mv-dir button{flex-direction:column}
+}
+@container(max-width:340px){.eg3 .e-form .fgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* Preserve the original date/quantity entry examples and their readable field sizing. */
+.eg3 .e-form .f input.dt,.eg3 .e-form #erpQty,.eg3 .e-form #erpBoxes,.eg3 .e-form [data-f="entry.actual"]{height:auto;min-height:40px;padding:8px 11px;font-size:14.5px}
+.eg3 .e-form .dthint{font-size:13.5px;font-weight:500;min-height:20px;margin-top:4px;line-height:1.5}
+.eg3 .e-input-example{font-size:12px;font-weight:500;color:#69717E;line-height:1.5;overflow-wrap:anywhere}
+.eg3 .e-form .row.nowrap .btn{height:40px;min-height:40px}
+@container(max-width:450px){.eg3 .e-form .f:has(input.dt),.eg3 .e-form .f:has(#erpQty),.eg3 .e-form .f:has([data-f="entry.actual"]){grid-column:1/-1}}
+@media(max-width:759px){.eg3 .e-form .f input.dt,.eg3 .e-form #erpQty,.eg3 .e-form #erpBoxes,.eg3 .e-form [data-f="entry.actual"]{min-height:46px;font-size:16px;padding:10px 12px}.eg3 .e-form .row.nowrap .btn{min-height:46px;height:46px}}
+@media(max-width:520px){.eg3 .e-form .fgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* ==========================================================================
+   PREVIEW 전용 — 공통 설계 규격 (2026-12-13)
+   재고현황 / 입출고 등록 / 입출고내역 세 화면의 공통 레이아웃 규격.
+   운영 경로(루트 index.html, css/erp.css)에는 적용하지 않습니다.
+   ========================================================================== */
+@media (min-width: 951px) {
+
+  /* 1) 페이지 셸: 100vh 고정, 안쪽 스크롤만 허용 */
+  #main:has(.pcstock),
+  #main:has(.eg3),
+  #main:has(#ledBody) {
+    max-width: none;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 18px 22px 14px;
+    background: #FFFFFF;
+    box-sizing: border-box;
+  }
+
+  /* 2) 상단 머리글: 56px 고정 / 제목 22px */
+  #main:has(.pcstock) > .ph,
+  #main:has(.eg3) > .ph,
+  #main:has(#ledBody) > .ph {
+    height: 56px;
+    min-height: 56px;
+    max-height: 56px;
+    margin: 0 0 10px;
+    padding: 0;
+    flex: none;
+    overflow: hidden;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+  }
+  #main:has(.pcstock) > .ph > .ph-row,
+  #main:has(.eg3) > .ph > .ph-row,
+  #main:has(#ledBody) > .ph > .ph-row {
+    width: 100%;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px 16px;
+  }
+  #main:has(.pcstock) > .ph h1,
+  #main:has(.eg3) > .ph h1,
+  #main:has(#ledBody) > .ph h1 {
+    font-size: 22px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  #main:has(.pcstock) > .ph p,
+  #main:has(.eg3) > .ph p,
+  #main:has(#ledBody) > .ph p {
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 3) 입출고내역 (#ledBody) */
+  #main:has(#ledBody) > .tb1 {
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+    flex: none;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0 0 10px;
+    box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #main:has(#ledBody) > .tb1 .srch {
+    height: 36px;
+    min-height: 36px;
+    flex: 0 1 auto;
+    width: clamp(240px, 30vw, 420px);
+    min-width: 160px;
+  }
+  #main:has(#ledBody) > .tb1 .srch input {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    margin: 0;
+    box-sizing: border-box;
+    font-size: 14px;
+    border: 1px solid #D5DAE1;
+    background: #FFFFFF;
+    padding: 0 12px 0 36px;
+  }
+  #main:has(#ledBody) > .tb1 .srch .i2 { width: 18px; height: 18px; top: 9px; left: 11px; }
+  #main:has(#ledBody) > .tb1 .b1,
+  #main:has(#ledBody) > .tb1 .chk2 {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    flex: none;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) > .ctabs {
+    height: 38px;
+    min-height: 38px;
+    max-height: 38px;
+    flex: none;
+    margin: 0 0 10px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #E7EBF0;
+    overflow-x: auto;
+  }
+  #main:has(#ledBody) > .ctabs button {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) > .chips {
+    flex: none;
+    margin: 0 0 10px;
+    min-height: 0;
+  }
+  #main:has(#ledBody) > #ledBody {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #main:has(#ledBody) .sum1 {
+    height: 38px;
+    min-height: 38px;
+    max-height: 38px;
+    flex: none;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px 18px;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: #F6F8FB;
+    border: 1px solid #E7EBF0;
+    padding: 6px 11px;
+    margin: 0 0 12px;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) .sum1 > * { flex: none; }
+
+  /* 입출고내역 본문: 목록 1fr + 상세 390px 2단 그리드 */
+  #main:has(#ledBody) .stk-body {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 12px;
+    align-items: stretch;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+  #main:has(#ledBody) .stk-body:has(> .dempty) {
+    display: block;
+    border: 1px solid #DFE4EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    overflow: auto;
+  }
+  #main:has(#ledBody) .stk-body > .plist.lgl {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    flex: none;
+    padding: 0 14px;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: 1px solid #DFE4EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) .plist.lgl .ltab thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #FFFFFF;
+  }
+  #main:has(#ledBody) .stk-body > .pdet {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    flex: none;
+    position: static;
+    top: auto;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: 1px solid #DFE4EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) .pdet > .pd-h {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+    flex: none;
+    margin: 0;
+    padding: 0 14px;
+    background: #F5F7FA;
+    border-bottom: 1px solid #DFE4EB;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #main:has(#ledBody) .pdet > .pd-h .b1 { margin-left: auto; flex: none; }
+  #main:has(#ledBody) .pdet > .bigq { margin: 14px 16px 0; }
+  #main:has(#ledBody) .pdet > .facts { margin: 12px 16px 0; }
+  #main:has(#ledBody) .pdet > .row { margin: 14px 16px 0; }
+  #main:has(#ledBody) .pdet > p.small { margin: 8px 16px 0; }
+  #main:has(#ledBody) .pdet > *:last-child { margin-bottom: 16px; }
+
+  /* 4) 공통 패널: 1px #DFE4EB / 6px 라운드 / 흰 배경 */
+  #main:has(.pcstock) > #stockBody {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pcstock { flex: 1 1 0; min-height: 0; }
+  .pcstock .pc-left,
+  .pcstock .pc-right,
+  .eg3 .e-side,
+  .eg3 .e-main,
+  .eg3 .e-today {
+    border: 1px solid #DFE4EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  /* 5) 공통 패널 머리글: 46px / #F5F7FA / 하단 1px 테두리 */
+  .pcstock .pc-panelhead,
+  .eg3 .es-h,
+  .eg3 .e-h,
+  #main:has(#ledBody) .pdet > .pd-h {
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+    flex: none;
+    margin: 0;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #F5F7FA;
+    border-bottom: 1px solid #DFE4EB;
+    box-sizing: border-box;
+    line-height: 1.35;
+  }
+  .pcstock .pc-panelhead h2,
+  .eg3 .es-h h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    min-width: 0;
+  }
+  .eg3 .es-h small { font-size: 12px; color: #667181; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .eg3 .e-h { font-size: 16px; font-weight: 700; color: #20252C; }
+
+  /* 6) 스크롤 영역: 스크롤바 자리 고정 */
+  .pcstock .pc-list,
+  .pcstock .pc-detail,
+  .eg3 .es-list,
+  .eg3 .e-formbody,
+  .eg3 #todayList,
+  #main:has(#ledBody) .plist.lgl {
+    scrollbar-gutter: stable;
+  }
+
+  /* 7) 입출고 등록: 남는 높이를 패널이 나눠 갖도록 */
+  #main:has(.eg3) > .eg3,
+  #main:has(.eg3) > .eg3.ein {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .eg3 .es-list,
+  .eg3 #itemPick,
+  .eg3 #todayList { max-height: none; }
+}
+
+/* 951~1279px: 2단 + 오늘 기록 행이 화면 높이를 넘지 않도록 */
+@media (min-width: 951px) and (max-width: 1279px) {
+  .eg3, .eg3.ein {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 0.9fr);
+    align-items: stretch;
+  }
+  .eg3 .e-side, .eg3 .e-main, .eg3.ein .e-side, .eg3.ein .e-main { min-height: 0; }
+  .eg3 .e-today, .eg3.ein .e-today { grid-column: 1 / -1; min-height: 0; }
 }

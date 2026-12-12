@@ -238,10 +238,11 @@ body.skin-b .stp-title h1{display:none}
   .stp-acts{flex:1 1 100%;gap:8px}
   .stp-search{flex:1;width:auto}
   .stp-primary{height:38px;padding:0 15px;font-size:13.5px}
-  .stp-tools{padding:10px 16px 0;gap:8px;flex-wrap:nowrap;overflow-x:auto}
-  .stp-tabs{flex:none}
+  .stp-tools{padding:10px 16px 0;gap:8px;flex-wrap:wrap}
+  .stp-tabs{flex:none;max-width:100%}
   .stp-tools .grow{display:none}
-  .stp-sel{flex:none;max-width:150px}
+  .stp-seg{margin-left:auto}
+  .stp-sel{flex:1 1 100%;max-width:none}
   .stp-kpis{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 16px 0;gap:8px}
   .stp-kpi{padding:9px 13px 10px;border-radius:14px}
   .stp-kpi b{font-size:20px}

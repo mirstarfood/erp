@@ -2,10 +2,8 @@
 
 원료·제품 재고관리 프로그램입니다. 화면은 GitHub Pages, 데이터와 로그인은 Supabase가 맡습니다.
 
-- 1안(박스히어로형): https://mirstarfood.github.io/erp/
-- 2안(사방넷형): https://mirstarfood.github.io/erp/b/
-- 두 화면은 파일을 완전히 따로 씁니다. 1안은 저장소 맨 위의 파일, 2안은 `b/` 폴더 안의 파일만 씁니다.
-- 함께 쓰는 것은 Supabase 데이터(품목, 거래처, 입출고 기록)와 계정 목록뿐입니다. 로그인 상태와 화면 설정은 따로 저장됩니다.
+- ERP: https://mirstarfood.github.io/erp/
+- 데이터(품목, 거래처, 입출고 기록)와 계정은 Supabase에 저장됩니다.
 - Supabase 프로젝트: `mirstarfood-erp` (서울)
 
 ## 처음 쓰는 방법
@@ -24,22 +22,16 @@
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 1안 화면 전체 |
-| `js/backend.js` | 1안: Supabase 연결, 로그인·계정 만들기·승인, 사용자 관리 |
-| `css/erp.css` | 1안 스타일, 로그인 화면 |
-| `assets/` | 1안 로고와 아이콘 |
-| `b/index.html` | 2안 화면 틀 |
-| `b/js/app.js` | 2안: 재고 계산·저장 |
-| `b/js/ui.js` | 2안: 화면 |
-| `b/js/backend.js` | 2안: Supabase 연결, 로그인·계정 신청·승인, 사용자 관리 |
-| `b/css/erp.css` | 2안 스타일 |
-| `b/assets/` | 2안 로고와 아이콘 |
-| `js/cal.js` | 캘린더 공용 로직 (일정·업무 데이터, 저장, 알림). 2안 `b/js/cal.js`와 같은 파일 |
-| `js/calui.js` | 캘린더 화면 (1안·2안 공용, 각 앱 부품 사용). 2안 `b/js/calui.js`와 같은 파일 |
-| `css/cal.css`, `b/css/cal.css` | 캘린더 모양 (1안, 2안 각각) |
-| `js/samcal.js` | 휴대폰 일정관리 화면 (삼성 캘린더 방식). 2안 `b/js/samcal.js`와 같은 파일 |
-| `css/samcal.css`, `b/css/samcal.css` | 휴대폰 일정관리 모양 (1안, 2안 공용) |
-| `sw.js` | 알림(웹 푸시)용 서비스 워커. 1안, 2안 공용 |
+| `index.html` | 화면 전체 |
+| `js/backend.js` | Supabase 연결, 로그인·계정 만들기·승인, 사용자 관리 |
+| `css/erp.css` | 스타일, 로그인 화면 |
+| `assets/` | 로고와 아이콘 |
+| `js/cal.js` | 캘린더 공용 로직 (일정·업무 데이터, 저장, 알림) |
+| `js/calui.js` | 캘린더 화면 |
+| `css/cal.css` | 캘린더 모양 |
+| `js/samcal.js` | 휴대폰 일정관리 화면 (삼성 캘린더 방식) |
+| `css/samcal.css` | 휴대폰 일정관리 모양 |
+| `sw.js` | 알림(웹 푸시)용 서비스 워커 |
 | `supabase/functions/push/` | 알림 발송 함수 (Supabase Edge Function `push`, 배포됨) |
 | `supabase/migrations/` | 데이터베이스 구조와 권한 (이미 적용됨) |
 

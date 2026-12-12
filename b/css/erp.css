@@ -1200,3 +1200,27 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   .bip-r .a{grid-area:a}.bip-r b{grid-area:b}.bip-r .d{grid-area:d;font-size:12.5px}.bip-r .e{grid-area:e}
   .bipsel .sp{flex-basis:100%;height:0}
 }
+
+/* 3안 — desktop stock search only. Preserve stock table and other screens. */
+.skin-b .bstock-search{padding:10px 12px;margin-bottom:10px;min-width:0}
+.bstock-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bstock-query{display:flex;align-items:center;gap:7px;flex:1 1 280px;min-width:180px;height:38px;border:1px solid #D5DAE1;background:#fff;padding:0 10px;border-radius:2px}
+.bstock-query svg,.bstock-expand svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;color:#657185}
+.skin-b .bstock-query .bi{width:100%;min-width:0;flex:1;border:0!important;box-shadow:none;height:36px;padding:0;font-size:14px;background:transparent}
+.bstock-query:focus-within{outline:2px solid #2F6AE8;outline-offset:-1px}
+.skin-b .bstock-expand{height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap;font-size:14px;padding:0 10px}
+.bstock-expand[aria-expanded=true] .bstock-chevron{transform:rotate(180deg)}
+.bstock-expand[aria-expanded=true]{color:#1E56D0;border-color:#8EAEE9;background:#F0F5FF}
+.bstock-advanced{border-top:1px solid #E3E7ED;margin-top:10px;padding-top:10px}
+.bstock-advanced[hidden]{display:none!important}
+.bstock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px 12px}
+.bstock-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bstock-field>span,.bstock-room>span{font-size:12.5px;font-weight:600;color:#485468}
+.bstock-field>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-height:34px}
+.skin-b .bstock-field .bi,.skin-b .bstock-field .bsel{width:100%;min-width:0;max-width:none;height:34px;font-size:13px}
+.bstock-room{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bstock-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:9px}
+.bstock-chips:empty{display:none}
+.bstock-chip,.bstock-reset{font:inherit;font-size:12px;min-height:27px;max-width:100%;padding:3px 8px;cursor:pointer;overflow-wrap:anywhere}
+.bstock-chip{color:#244D9C;border:1px solid #D5E0F5;background:#F0F5FF;border-radius:2px}
+.bstock-reset{color:#64748B;border:0;background:transparent;text-decoration:underline}

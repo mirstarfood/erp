@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=a11-pcstable1213">
+<link rel="stylesheet" href="css/erp.css?v=a11-pcstable1213b">
 <link rel="stylesheet" href="css/cal.css?v=ref1211a">
 <link rel="stylesheet" href="css/samcal.css?v=s10">
 <link rel="stylesheet" href="css/samcalpc.css?v=s21">
@@ -2131,7 +2131,7 @@ function pcStockLot(p,L){
  const hist=st.txs.filter(t=>t.l===L.id).slice().reverse(),qty=(lab,n,cl)=>'<div class="'+cl+'">'+lab+'<b>'+kg(n)+' <small>'+esc(un)+'</small></b></div>';
  return '<div class="pc-lothead"><h3>개별 로트 상세 <small>'+esc(p.L.n+' · '+(L.v||'-'))+'</small></h3><button type="button" class="pc-x" data-act="pcLotClose" aria-label="로트 상세 닫기">×</button></div><div class="pc-lotbody"><div class="pc-facts">'+facts.map(([k,v])=>'<div><label>'+k+'</label><b title="'+esc(v)+'">'+esc(v)+'</b></div>').join('')+'</div><div class="pc-lotqty">'+(raw?qty('냉동고',s.F,'cold')+qty('냉장고',s.R,'chill'):qty('재고',totOf(L.id),'')+'<div>보관방법<b>'+esc(WHN[storeOf(L)])+'</b></div>')+'</div>'+
  (raw&&s.A>0.004?'<p class="small">기타 보관 재고 '+kg(s.A)+' '+esc(un)+'</p>':'')+(L.m?'<p class="small">제조일 '+esc(fd(L.m))+'</p>':'')+
- '<div class="pc-actions">'+btn('out','출고',totOf(L.id)<=0.004)+btn('thaw','해동',!raw||s.F<=0.004)+btn('refreeze','재냉동',!raw||s.R<=0.004)+btn('adj','재고 조정',false)+'<button type="button" class="b1 sm needs-write" data-act="price" data-id="'+esc(L.id)+'">단가 입력</button><button type="button" class="b1 sm needs-write" data-act="pcLotEdit" data-id="'+esc(L.id)+'">정보 수정</button></div><div class="pc-lothist">'+(hist.length?hist.map(pcStockTx).join(''):'<p class="pc-note">이력이 없습니다.</p>')+'</div></div>';
+ '<div class="pc-actions">'+btn('out','출고',totOf(L.id)<=0.004)+btn('thaw','해동',!raw||s.F<=0.004)+btn('refreeze','재냉동',!raw||s.R<=0.004)+btn('adj','재고 조정',false)+'<button type="button" class="b1 sm needs-write" data-act="price" data-id="'+esc(L.id)+'">단가 입력</button><button type="button" class="b1 sm needs-write" data-act="pcLotEdit" data-id="'+esc(L.id)+'">정보 수정</button></div><section class="pc-lothist" aria-label="선택 로트 이력"><h4>선택 로트 이력 <small>'+hist.length+'건</small></h4><div class="pc-lothist-cols" aria-hidden="true"><span>날짜</span><span>구분</span><span>보관</span><span>수량</span></div>'+(hist.length?hist.map(pcStockTx).join(''):'<p class="pc-note">이력이 없습니다.</p>')+'</section></div>';
 }
 function pcStockDetail(p,val,ws){
  if(!p)return '<div class="pc-empty"><b>상품 상세정보</b><span>왼쪽에서 품목을 선택하세요.</span></div>';

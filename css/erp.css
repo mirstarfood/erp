@@ -634,3 +634,37 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .pc-row,.pc-listhead{grid-template-columns:minmax(0,1fr) 32px 93px;gap:6px;padding-left:9px;padding-right:9px}.pc-qty b{font-size:14px}.pc-identity{gap:5px}
 .pc-table td,.pc-table th,.pc-table tfoot td{padding-left:5px;padding-right:5px}.pc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* PC stock: aligned search controls and readable selected-lot actions/history. */
+@media(min-width:951px){
+ #main:has(.pcstock)>.tb1{height:48px;min-height:48px;align-items:center;padding:4px 3px 6px;gap:8px;margin:0 0 12px;box-sizing:border-box}
+ #main:has(.pcstock)>.tb1 .srch{height:38px;min-height:38px;max-width:460px;box-sizing:border-box}
+ #main:has(.pcstock)>.tb1 .srch input{height:38px;min-height:38px;max-height:38px;box-sizing:border-box;line-height:normal;font-size:14px;border:1px solid #D5DAE1;background:#fff;padding:0 12px 0 36px;margin:0}
+ #main:has(.pcstock)>.tb1 .srch .i2{width:18px;height:18px;top:10px;left:11px}
+ #main:has(.pcstock)>.tb1 .fbtn,#main:has(.pcstock)>.tb1 .erp-sort,#main:has(.pcstock)>.tb1 .erp-room-buttons,#main:has(.pcstock)>.tb1 .vseg{height:38px;min-height:38px;max-height:38px;box-sizing:border-box;flex-shrink:0}
+ #main:has(.pcstock)>.tb1 .erp-sort button,#main:has(.pcstock)>.tb1 .erp-sort select,#main:has(.pcstock)>.tb1 .erp-room-buttons button{height:36px;min-height:36px;max-height:36px;box-sizing:border-box}
+ #main:has(.pcstock)>.tb1 .vseg button{height:32px;min-height:32px;box-sizing:border-box}
+ #main:has(.pcstock)>.tb1 .chk2{display:inline-flex;align-items:center;gap:6px;min-height:38px;white-space:nowrap;flex:none;font-size:13px}
+ #main:has(.pcstock)>.tb1 .chk2 input{margin:0}
+ #main:has(.pcstock) .sum1{margin-top:0;margin-bottom:9px}
+ .pcstock .pc-detail{display:flex;flex-direction:column}
+ .pcstock .pc-detailhead,.pcstock .pc-stats,.pcstock .pc-sechead,.pcstock .pc-table,.pcstock .pc-detail>.pc-note{flex:none}
+ .pcstock .pc-lower{flex:1 0 365px;min-height:365px;margin-top:12px}
+ .pcstock .pc-lot,.pcstock .pc-history{height:auto;min-height:365px;max-height:none}
+ .pcstock .pc-lotbody{padding:12px 14px}
+ .pcstock .pc-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+ .pcstock .pc-actions .b1{height:36px;min-height:36px;box-sizing:border-box;font-size:14px;font-weight:500;padding:0 10px;white-space:nowrap}
+ .pcstock .pc-lothist{margin:0;padding-top:12px;border-top:1px solid #DCE3ED}
+ .pcstock .pc-lothist h4{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:22px;margin:0 0 8px;color:#20252c}
+ .pcstock .pc-lothist h4 small{font-size:12px;font-weight:400;color:#667181}
+ .pcstock .pc-lothist-cols,.pcstock .pc-lothist .pc-tx{display:grid;grid-template-columns:minmax(70px,1fr) minmax(48px,.8fr) minmax(48px,.9fr) minmax(100px,1.4fr);gap:8px;align-items:center;text-align:left}
+ .pcstock .pc-lothist-cols{font-size:12px;color:#526071;background:#F5F7FA;padding:8px 6px;min-height:32px;border-bottom:1px solid #DCE3ED}
+ .pcstock .pc-lothist .pc-tx{padding:9px 6px;min-height:44px;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;border-top:0;border-bottom:1px solid #EDF0F3}
+ .pcstock .pc-lothist-cols>span:last-child,.pcstock .pc-lothist .pc-tx strong{text-align:right}
+ .pcstock .pc-lothist .pc-tx strong{margin-left:0;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+ .pcstock .pc-lothist .pc-tx>span,.pcstock .pc-lothist .pc-tx>b{min-width:0;overflow-wrap:anywhere}
+}
+@media(min-width:951px) and (max-width:1250px){
+ .pcstock .pc-lower{flex:0 0 auto;min-height:0}
+ .pcstock .pc-lot,.pcstock .pc-history{height:365px;min-height:365px;max-height:365px}
+}

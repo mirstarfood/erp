@@ -174,7 +174,7 @@ body.sampc-on #main{padding:0!important;margin:0!important;max-width:none!import
 .sp-dn2{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:700}
 .sp-dh.today .sp-dn2{background:var(--sp-today-bg);color:var(--sp-today-fg)}
 .sp-dh.sel:not(.today) .sp-dn2{background:var(--sp-acc-soft);color:var(--sp-acc)}
-.sp-adrow{display:grid;border-bottom:1px solid var(--sp-border);flex:none;max-height:96px;overflow-y:auto}
+.sp-adrow{display:grid;border-bottom:1px solid var(--sp-border);flex:none;min-height:24px;max-height:96px;overflow-y:auto}
 .sp-adlab{display:grid;place-items:center;font-size:10.5px;color:var(--sp-text3);border-right:1px solid var(--sp-border)}
 .sp-adcell{border-left:1px solid var(--sp-border);padding:2px 3px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .sp-tgscroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
@@ -244,7 +244,8 @@ body.sampc-on #main{padding:0!important;margin:0!important;max-width:none!import
 .sp-kind button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px 0;font-size:13px;font-weight:600;color:var(--sp-text2)}
 .sp-kind button[aria-pressed="true"]{background:var(--sp-surface);color:var(--sp-text);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .sp-trow{display:flex;align-items:center;gap:10px;padding:8px 0 11px;border-bottom:1px solid var(--sp-border)}
-.sp-trow input{flex:1;min-width:0;border:0;background:transparent;outline:none;font:inherit;font-size:17.5px;font-weight:600;color:var(--sp-text);padding:2px 0}
+.sp-trow input{flex:1;min-width:0;border:0;background:transparent;outline:none;box-shadow:none;font:inherit;font-size:17.5px;font-weight:600;color:var(--sp-text);padding:2px 0;border-radius:0}
+.sp-trow input:focus{outline:none;border:0;box-shadow:none;background:transparent}
 .sp-trow input::placeholder{color:var(--sp-text3);font-weight:500}
 .sp-dotbtn{width:19px;height:19px;border-radius:50%;border:0;background:var(--c,#2F6AE8);flex:none;padding:0}
 .sp-colors{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;border-bottom:1px solid var(--sp-border)}

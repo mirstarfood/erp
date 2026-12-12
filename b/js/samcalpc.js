@@ -391,6 +391,8 @@
   function syncView() {
     var v = ST.view === "week" ? "week" : ST.view === "day" ? "day" : "month";
     if (S.view !== v) S.view = v;
+    /* 주·일 보기는 선택한 날이 들어 있는 주·날을 불러옵니다 (월 보기에서는 S.cur 이 그 달 아무 날) */
+    if ((v === "week" || v === "day") && S.cur !== S.sel) S.cur = S.sel;
   }
   function afterStage() {
     var sc = $("#spTgScroll");

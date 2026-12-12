@@ -5,7 +5,7 @@
    - 데이터는 ERPCal 그대로 씁니다: S.recv, S.sent, event_to 상태(안 읽음·확인함·완료).
      저장·상태 변경·수정·삭제·검색은 cal.js 가 하고, 이 파일은 화면만 그립니다.
      cal.js·calui.js 의 화면 함수(ui.tasks·ui.tasksList·ui.sheet·ui.pop …)를 감싸 끼워 넣습니다.
-   1안(index.html)과 2안(b/index.html)이 같은 파일을 씁니다. */
+   ERP 화면에서 사용합니다. */
 (function () {
   "use strict";
   var K = window.ERPCal; if (!K) return;

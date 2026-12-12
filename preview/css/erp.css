@@ -1,7 +1,7 @@
-/* MirstarFood ERP: 1안 (박스히어로형) look on top of the inventory screens,
+/* MirstarFood ERP: layout on top of the inventory screens,
    plus the sign-in screens and the account sheet. */
 
-/* ---------- 1안 shell: left menu (PC), bottom tabs (phone), page header ---------- */
+/* ---------- shell: left menu (PC), bottom tabs (phone), page header ---------- */
 :root{--nav-h:68px}
 .i2{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 body{font-family:Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;color:#191C22}
@@ -57,7 +57,7 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
   .ph-brand{display:none}
 }
 
-/* ---------- 1안 building blocks ---------- */
+/* ---------- building blocks ---------- */
 .b1{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#3A4250;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
 @media (hover:hover){.b1:hover{background:#F7F8FA;color:#191C22}}
 .b1.p{background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF}
@@ -295,7 +295,7 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
   .e-btns .b1{flex:1;height:48px;font-size:16px}
 }
 
-/* inputs and cards in the 1안 sizes */
+/* inputs and cards in the sizes */
 @media (min-width:760px){
   input[type=text],input[type=search],select,textarea{min-height:40px;padding:8px 11px;border-color:#D5DAE1;border-radius:6px;font-size:14.5px}
   .srch input[type=search]{padding:0 12px 0 36px}
@@ -570,7 +570,7 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .pk .calg .cx{height:28px}
 @media (max-width:700px){.pk .calg .cx{height:34px}}
 
-/* ---------- 1안 PC 화면 (폭 900px 이상). 휴대폰 화면은 위 규칙 그대로 ---------- */
+/* ---------- PC 화면 (폭 900px 이상). 휴대폰 화면은 위 규칙 그대로 ---------- */
 @media (min-width:760px){
   main{max-width:1760px}
 }

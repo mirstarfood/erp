@@ -5,7 +5,7 @@
    - 월간 보기에서 마우스 휠을 위로 돌리면 이전 달, 아래로 돌리면 다음 달입니다. 한 번 돌릴 때 한 달만 넘어갑니다.
    - 데이터는 ERPCal(events, event_to) 그대로: S.ev, 저장·삭제·상태 변경도 cal.js 가 합니다.
      화면만 여기서 그리고, cal.js·calui.js 의 화면 함수(K.ui.cal·K.ui.form)를 감싸 끼워 넣습니다.
-   1안(index.html)과 2안(b/index.html)이 같은 파일을 씁니다. */
+   ERP 화면에서 사용합니다. */
 (function () {
   "use strict";
   var K = window.ERPCal; if (!K) return;
@@ -13,7 +13,7 @@
   var LS = { lunar: "erp.sam.lunar", cats: "erp.sampc.cats", dark: "erp.sampc.dark", side: "erp.sampc.side", view: "erp.sampc.view" };
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function pc() { return window.matchMedia(document.body && document.body.classList.contains("skin-b") ? "(min-width:860px)" : "(min-width:760px)").matches; }
+  function pc() { return window.matchMedia("(min-width:760px)").matches; }
   function $(s, r) { return (r || document).querySelector(s); }
   function svg(d, w) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (w || 1.9) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';

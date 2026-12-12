@@ -1,6 +1,5 @@
 /* MirstarFood ERP 캘린더 화면 (일정관리, 업무공유). 로직은 cal.js.
-   1안(js/calui.js)과 2안(b/js/calui.js)은 같은 파일이고, 각 화면의 부품을 씁니다:
-   1안은 ph·b1·dc·ctabs·seg2, 2안(body.skin-b)은 bb·bs·표. 색과 선은 각 앱의 cal.css.
+   ERP 화면 부품과 cal.css를 사용합니다.
    일정관리는 팝업·시트 없이 전체 화면으로 바뀝니다: 월(주) 보기 → 날짜 누르면 그날 일정 화면,
    일정 누르면 상세 화면, 등록·수정도 별도 화면. 저장·취소하면 이전 화면으로 돌아갑니다 (S.scr, S.stack).
    업무공유·대시보드는 예전처럼 옆 카드(PC)·시트(휴대폰)를 씁니다. */
@@ -8,7 +7,6 @@
   "use strict";
   var K = window.ERPCal, S = K.S, u = K.u, m = K.m, E = u.esc;
   function $(s) { return document.querySelector(s); }
-  function B2() { return document.body && document.body.classList.contains("skin-b"); }
   function ic(d) { return '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
   var I = {
     prev: ic("M15 6l-6 6 6 6"), next: ic("M9 6l6 6-6 6"), plus: ic("M12 5v14M5 12h14"), send: ic("M4 12l16-8-6 16-2.5-6.5z"),
@@ -16,18 +14,16 @@
     check: ic("M5 12.5l4.5 4.5L19 7.5"), x: ic("M6 6l12 12M18 6L6 18"), day: ic("M4 5h16v15H4zM4 10h16M9 14h6"), back: ic("M15 6l-6 6 6 6")
   };
   /* ---------- 앱별 부품 ---------- */
-  function bt(k) { return (B2() ? { b: "bb", p: "bb pr", sm: "bb sm", psm: "bb pr sm", ic: "bb ic", d: "bb danger", dsm: "bb danger sm" } : { b: "b1", p: "b1 p", sm: "b1 sm", psm: "b1 p sm", ic: "b1 ic", d: "b1 danger", dsm: "b1 danger sm" })[k]; }
+  function bt(k) { return ({ b: "b1", p: "b1 p", sm: "b1 sm", psm: "b1 p sm", ic: "b1 ic", d: "b1 danger", dsm: "b1 danger sm" })[k]; }
   function head(title, sub, acts) {
-    if (B2()) return '<div class="cvb-head"><p>' + sub + '</p><div class="cvb-acts">' + acts + "</div></div>";
     return ph(title, sub, acts);
   }
   function sec(title, right, body, cls, id) {
-    if (B2()) return '<section class="bs ' + (cls || "") + '"' + (id ? ' id="' + id + '"' : "") + '><div class="bs-h"><h2><i aria-hidden="true"></i>' + title + "</h2>" + (right || "") + '</div><div class="bs-b">' + body + "</div></section>";
     return '<section class="dc ' + (cls || "") + '"' + (id ? ' id="' + id + '"' : "") + '><div class="dh"><h2>' + title + "</h2>" + (right || "") + "</div>" + body + "</section>";
   }
-  function seg(k, opts, cur, cls) { return '<div class="' + (B2() ? "cvb-seg" : "seg2") + " " + (cls || "") + '" role="group">' + opts.map(function (o) { return '<button type="button" data-cv="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; }
+  function seg(k, opts, cur, cls) { return '<div class="' + "seg2" + " " + (cls || "") + '" role="group">' + opts.map(function (o) { return '<button type="button" data-cv="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; }
   function phone() { return window.matchMedia("(max-width:759px)").matches; }
-  function empty(t) { return '<p class="' + (B2() ? "bempty" : "dempty") + '">' + t + "</p>"; }
+  function empty(t) { return '<p class="' + "dempty" + '">' + t + "</p>"; }
   function stChip(s) { return s ? '<span class="cv-st s-' + s + '">' + K.STN[s] + "</span>" : ""; }
   function catTag(c) { return '<span class="cv-cat c-' + E(c) + '"><i></i>' + E(K.CATN[c] || "일반") + "</span>"; }
   function pushBar() {
@@ -65,7 +61,7 @@
     if (big) h += '<div class="cv-erp gray"><b>이날 입출고</b><a href="#ledger" class="cv-erpr"><span>입고 ' + x.tin + "건 · 출고 " + x.tout + "건</span><em>입출고 내역</em></a></div>";
     return h;
   }
-  function quick(d) { return '<form id="cvQuick" class="cv-quick" data-d="' + d + '" autocomplete="off"><input type="text" class="' + (B2() ? "bi" : "") + '" name="q" placeholder="빠른 추가: 제목 쓰고 Enter (이날 종일 일정)" aria-label="빠른 추가"></form>'; }
+  function quick(d) { return '<form id="cvQuick" class="cv-quick" data-d="' + d + '" autocomplete="off"><input type="text" class="' + "" + '" name="q" placeholder="빠른 추가: 제목 쓰고 Enter (이날 종일 일정)" aria-label="빠른 추가"></form>'; }
   function dayList(d, full) {
     var evs = m.dayEvents(d);
     return evs.length ? '<div class="cv-list">' + evs.map(function (e) { return item(e, d, full); }).join("") + "</div>" : empty(S.loaded ? "일정이 없습니다." : "불러오는 중입니다.");
@@ -170,7 +166,7 @@
   }
   function legend() {
     return '<div class="cv-leg" id="cvLeg">' + K.CATS.map(function (c) { return '<span class="c-' + c[0] + '"><i></i>' + c[1] + "</span>"; }).join("") +
-      '<label class="' + (B2() ? "bck" : "chk2") + '"><input type="checkbox" data-cvf="erp"' + (S.erp ? " checked" : "") + ">소비기한·월마감 표시</label></div>";
+      '<label class="' + "chk2" + '"><input type="checkbox" data-cvf="erp"' + (S.erp ? " checked" : "") + ">소비기한·월마감 표시</label></div>";
   }
 
   /* CGPT: 2026-12-01 reference layout. Calendar selection is presentation-only. */
@@ -210,7 +206,7 @@
     grid += '</div>';
     var list = !S.loaded ? '<div class="cv-ref-empty"><b>불러오는 중입니다.</b></div>' : evs.length ? '<div class="cv-ref-list">' + evs.map(function(e){return dayRow(e,d);}).join("") + '</div>' :
       '<div class="cv-ref-empty">' + I.day + '<b>등록된 업무가 없습니다.</b><span>업무를 등록하면 이곳에서 확인할 수 있습니다.</span></div>';
-    var filter = '<select data-cvf="filt" class="' + (B2() ? "bsel" : "") + '" aria-label="보기 범위">' + K.FILTS.map(function(f){return '<option value="'+f[0]+'"'+(S.filt===f[0]?' selected':'')+'>'+f[1]+'</option>';}).join("") + '</select>';
+    var filter = '<select data-cvf="filt" class="' + "" + '" aria-label="보기 범위">' + K.FILTS.map(function(f){return '<option value="'+f[0]+'"'+(S.filt===f[0]?' selected':'')+'>'+f[1]+'</option>';}).join("") + '</select>';
     main.innerHTML = '<div class="cv cv-cal cv-ref cv-v-month"><header class="cv-ref-header"><div class="cv-ref-heading"><div><h1>캘린더</h1><button type="button" class="' + bt("p") + ' needs-write cv-ref-register" data-cv="new" data-v="' + d + '">' + I.plus + '업무 등록</button></div><p>개인 일정 및 팀 업무를 한곳에서 관리합니다.</p></div><div class="cv-ref-metrics">' + metrics + '</div></header>' +
       '<div class="cv-ref-tabs">' + seg("view",[["day","일간"],["week","주간"],["month","월간"]],S.view,"cv-ref-seg") + '</div>' + pushBar() +
       '<section class="cv-ref-calendar">' + nav + grid + '</section><section class="cv-ref-panel"><div class="cv-ref-panelhead"><h2>' + E(d) + '</h2><span>' + (S.loaded ? "업무 " + evs.length + "건" : "조회 중") + '</span></div>' + list + '</section>' +
@@ -245,14 +241,14 @@
     if (S.view === "month") { referenceMonth(main); return; }
     var keepY = window.scrollY, keepFocus = document.activeElement && document.activeElement.closest && document.activeElement.closest("#cvQuick");
     var acts = testBtn() + '<button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask">' + I.send + '업무 전달</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new">' + I.plus + "일정 등록</button>";
-    var filt = '<select data-cvf="filt" class="' + (B2() ? "bsel" : "") + '" aria-label="보기 범위">' + K.FILTS.map(function (f) { return '<option value="' + f[0] + '"' + (S.filt === f[0] ? " selected" : "") + ">" + f[1] + "</option>"; }).join("") + "</select>";
-    var fsel = B2() ? filt : '<label class="b1 sel cv-fs">' + I.filt + filt + "</label>";
+    var filt = '<select data-cvf="filt" class="' + "" + '" aria-label="보기 범위">' + K.FILTS.map(function (f) { return '<option value="' + f[0] + '"' + (S.filt === f[0] ? " selected" : "") + ">" + f[1] + "</option>"; }).join("") + "</select>";
+    var fsel = '<label class="b1 sel cv-fs">' + I.filt + filt + "</label>";
     var bar = S.view === "day" ? dayBar(fsel) : '<div class="cv-tb"><div class="cv-nav"><button type="button" class="' + bt("ic") + '" data-cv="prev" aria-label="이전">' + I.prev + '</button><button type="button" class="' + bt("b") + '" data-cv="today">오늘</button><button type="button" class="' + bt("ic") + '" data-cv="next" aria-label="다음">' + I.next + '</button><h2 class="cv-ttl">' + E(title()) + "</h2></div>" +
       seg("view", [["month", "월"], ["week", "주"], ["day", "일"]], S.view, "cv-vs") +
       fsel + "</div>";
     var sub = S.view === "month" ? "날짜를 누르면 그날 일정 화면으로, 일정을 누르면 상세 화면으로 이동합니다." : S.view === "week" ? "한 주 일정·업무를 날짜별로 봅니다. 날짜를 누르면 그날 일정 화면으로 이동합니다." : "종일 일정과 시간 지정 일정을 나눠 봅니다. 줄을 누르면 상세 화면으로 이동합니다.";
     var body = S.view === "month" ? '<div id="cvGrid" class="cv-grid"></div>' + legend() : S.view === "week" ? weekHtml() + legend() : dayHtml();
-    main.innerHTML = '<div class="cv cv-cal cv-v-' + S.view + '">' + head("캘린더", sub, S.view === "day" ? (B2() ? "" : testBtn()) : acts) + pushBar() + bar + body + "</div>";
+    main.innerHTML = '<div class="cv cv-cal cv-v-' + S.view + '">' + head("캘린더", sub, S.view === "day" ? testBtn() : acts) + pushBar() + bar + body + "</div>";
     if (S.view === "month") {
       var g = $("#cvGrid"), lg = $("#cvLeg"), weeks = Math.round((m.range()[1] - m.range()[0]) / 604800000);
       var avail = availH(g, (lg ? lg.offsetHeight + 10 : 0) + (phone() ? 26 : 32) + 2);
@@ -294,14 +290,14 @@
   function formPage() {
     var main = $("#main"), M = S.sheet; if (!main || !M) return;
     if (window.ERPSam && ERPSam.on()) { ERPSam.form(); return; }
-    var isT2 = M.kind === "task", others = S.users.filter(function (x) { return x.id !== S.me; }), rems = M.all_day ? K.REMIND_D : K.REMIND_T, seg2 = B2() ? "cvb-seg" : "seg2";
+    var isT2 = M.kind === "task", others = S.users.filter(function (x) { return x.id !== S.me; }), rems = M.all_day ? K.REMIND_D : K.REMIND_T, seg2 = "seg2";
     var ttl = M.id ? (isT2 ? "업무 수정" : "일정 수정") : (isT2 ? "업무 전달" : "일정 등록");
     var f = '<form id="cvForm" class="cv-fg' + (isT2 ? " is-task" : "") + (M.all_day ? " is-allday" : "") + '" novalidate autocomplete="off">' +
       (M.id ? "" : '<div class="f s12"><span class="fl">종류</span><div class="' + seg2 + ' cv-kseg">' + [["event", "내 일정"], ["task", "업무 전달"]].map(function (o) { return '<button type="button" data-cv="kind" data-v="' + o[0] + '" aria-pressed="' + (M.kind === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>") +
       '<label class="f s12">' + (isT2 ? "업무 내용" : "제목") + '<input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT2 ? "예: 내일 오전 목전지 300kg 해동" : "예: 선우프레시 미팅, 냉동고 청소") + '"></label>' +
       (isT2 ? '<div class="f s12"><span class="fl">받는 사람 <span class="h">(여러 명 가능)</span></span><div class="cv-people">' + (others.length ? others.map(function (x) { return '<button type="button" data-cv="to" data-v="' + x.id + '" aria-pressed="' + (M.to.indexOf(x.id) >= 0) + '">' + E(x.name || "이름 없음") + "</button>"; }).join("") : '<span class="dempty">다른 사용자가 없습니다.</span>') + "</div></div>" : "") +
       '<div class="cv-c s3">' + dateField(isT2 ? "날짜 (기한)" : "시작일", "", { name: "sd", value: M.sd }) + "</div>" + (isT2 ? "" : '<div class="cv-c s3">' + dateField("종료일", "", { name: "ed", value: M.ed }) + "</div>") +
-      '<div class="f s2 cv-adc"><span class="fl">종일</span><label class="' + (B2() ? "bck" : "chk2") + ' cv-ad"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + ">시간 없음</label></div>" +
+      '<div class="f s2 cv-adc"><span class="fl">종일</span><label class="' + "chk2" + ' cv-ad"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + ">시간 없음</label></div>" +
       (M.all_day ? "" : '<label class="f s2 cv-time">시작 시간<select name="st">' + timeOpts(M.st) + '</select></label><label class="f s2 cv-time">끝 시간<select name="et">' + timeOpts(M.et) + "</select></label>") +
       '<div class="f s6 cv-category"><span class="fl">분류</span><div class="cv-cats">' + K.CATS.map(function (c) { return '<button type="button" class="c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (M.cat === c[0]) + '"><i></i>' + c[1] + "</button>"; }).join("") + "</div></div>" +
       '<label class="f s3 cv-rem">미리 알림<select name="remind">' + rems.map(function (o) { return '<option value="' + o[0] + '"' + (String(M.remind) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
@@ -317,7 +313,7 @@
   /* ---------- 옆에 뜨는 카드 (PC) ---------- */
   var P = null;
   function popOk() { return !phone(); }
-  function popEl() { var el = $("#cvPop"); if (!el) { el = document.createElement("div"); el.id = "cvPop"; el.className = "cv-pop" + (B2() ? " is-b" : ""); el.setAttribute("role", "dialog"); document.body.appendChild(el); } return el; }
+  function popEl() { var el = $("#cvPop"); if (!el) { el = document.createElement("div"); el.id = "cvPop"; el.className = "cv-pop" + ""; el.setAttribute("role", "dialog"); document.body.appendChild(el); } return el; }
   function popClose() { P = null; var el = $("#cvPop"); if (el) el.remove(); document.querySelectorAll(".cv-anchor").forEach(function (x) { x.classList.remove("cv-anchor"); }); }
   function evCard(e) {
     var r = m.role(e), my = m.myRow(e), isT = e.kind === "task", mine = e.owner === S.me;
@@ -419,26 +415,17 @@
   }
   function taskRows() {
     var arr = taskArr(), T = u.today(), q = (S.tq || "").trim();
-    if (!arr.length) return '<p class="' + (B2() ? "bempty" : "dempty pad") + '">' + (q ? "검색 결과가 없습니다." : S.tab === "in" ? (S.tfilt === "done" ? "완료한 업무가 없습니다." : "처리할 받은 업무가 없습니다.") : (S.tfilt === "done" ? "완료된 업무가 없습니다." : "진행 중인 보낸 업무가 없습니다. 업무 전달로 보내 보세요.")) + "</p>";
+    if (!arr.length) return '<p class="' + "dempty pad" + '">' + (q ? "검색 결과가 없습니다." : S.tab === "in" ? (S.tfilt === "done" ? "완료한 업무가 없습니다." : "처리할 받은 업무가 없습니다.") : (S.tfilt === "done" ? "완료된 업무가 없습니다." : "진행 중인 보낸 업무가 없습니다. 업무 전달로 보내 보세요.")) + "</p>";
     var last = null, h = "";
-    if (B2() && !phone()) {
-      h = '<div class="bscroll"><table class="g gf cvb-tt"><thead><tr><th style="width:4%">No</th><th style="width:10%">날짜(기한)</th><th style="width:9%">분류</th><th>업무 내용</th><th style="width:14%">' + (S.tab === "in" ? "보낸 사람" : "받는 사람") + '</th><th style="width:22%">상태</th></tr></thead><tbody>';
-      arr.forEach(function (e, i) {
-        var g = grpOf(e); if (g && g !== last) { h += '<tr class="cvb-grp' + (g === "기한 지남" ? " is-over" : "") + '"><td colspan="6">' + g + "</td></tr>"; last = g; }
-        var over = !m.isDone(e) && m.evE(e) < T;
-        h += '<tr class="cv-trow' + (S.tab === "in" && m.myRow(e).status === "new" ? " is-new" : "") + (m.isDone(e) ? " is-done" : "") + '" data-cv="open" data-id="' + e.id + '" tabindex="0"><td class="c">' + (i + 1) + '</td><td class="c' + (over ? " cvb-over" : "") + '">' + E(u.mdw(m.evS(e))) + (e.all_day ? "" : " " + u.hm(new Date(e.start_at))) + '</td><td class="c">' + catTag(e.color) + '</td><td class="nt"><b>' + E(e.title) + "</b>" + (e.memo ? " <span class=\"cvb-memo\">" + E(e.memo.split("\n")[0]) + "</span>" : "") + '</td><td class="c">' + E(people(e)) + '</td><td><span class="cv-tr">' + actCell(e) + "</span></td></tr>";
-      });
-      return h + "</tbody></table></div>";
-    }
     arr.forEach(function (e) {
       var g = grpOf(e); if (g && g !== last) { h += '<div class="cv-grp' + (g === "기한 지남" ? " is-over" : "") + '">' + g + "</div>"; last = g; }
       var over = !m.isDone(e) && m.evE(e) < T;
-      h += '<div class="' + (B2() ? "" : "prow ") + "cv-trow c-" + E(e.color) + (S.tab === "in" && m.myRow(e).status === "new" ? " is-new" : "") + (m.isDone(e) ? " is-done" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
+      h += '<div class="' + "prow " + "cv-trow c-" + E(e.color) + (S.tab === "in" && m.myRow(e).status === "new" ? " is-new" : "") + (m.isDone(e) ? " is-done" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
         '<span class="cv-tdt' + (over ? " is-over" : "") + '"><b>' + E(u.mdw(m.evS(e))) + "</b><small>" + E(e.all_day ? "종일" : u.hm(new Date(e.start_at))) + (over ? " · 지남" : "") + "</small></span>" +
         '<span class="pm"><b>' + E(e.title) + "</b><small>" + E((S.tab === "in" ? "보낸 사람 " : "받는 사람 ") + people(e)) + (e.memo ? " · " + E(e.memo.split("\n")[0]) : "") + "</small></span>" +
         '<span class="cv-tr">' + actCell(e) + "</span></div>";
     });
-    return B2() ? '<div class="cvb-list">' + h + "</div>" : '<div class="stk-body"><div class="plist">' + h + "</div></div>";
+    return '<div class="stk-body"><div class="plist">' + h + "</div></div>";
   }
   function tasks() {
     var main = $("#main"); if (!main) return;
@@ -446,12 +433,12 @@
     var openIn = S.recv.filter(function (e) { return !m.isDone(e); }).length, openOut = S.sent.filter(function (e) { return !m.isDone(e); }).length;
     var newIn = S.recv.filter(function (e) { var r = m.myRow(e); return r && r.status === "new"; }).length;
     var acts = testBtn() + '<button type="button" class="' + bt("p") + ' needs-write" data-cv="newtask">' + I.send + "업무 전달</button>";
-    var tabs = '<nav class="' + (B2() ? "cvb-tabs" : "ctabs") + '" aria-label="업무 구분"><button type="button" data-cv="tab" data-v="in" aria-pressed="' + (S.tab === "in") + '">받은 업무<span>' + openIn + "</span>" + (newIn ? '<em class="cv-new">새 ' + newIn + "</em>" : "") + '</button><button type="button" data-cv="tab" data-v="out" aria-pressed="' + (S.tab === "out") + '">보낸 업무<span>' + openOut + "</span></button></nav>";
-    var srch = B2() ? '<input type="search" class="bi cvb-q" data-cvf="tq" value="' + E(S.tq) + '" placeholder="제목, 사람, 내용 검색" aria-label="업무 검색">' : '<label class="srch">' + I.search + '<input type="search" data-cvf="tq" value="' + E(S.tq) + '" placeholder="제목, 사람, 내용 검색" aria-label="업무 검색"></label>';
-    var tool = '<div class="' + (B2() ? "cvb-tool" : "tb1") + '">' + seg("tfilt", [["open", "진행 중"], ["done", "완료"], ["all", "전체"]], S.tfilt, "cv-ts") + srch + "</div>";
-    var list = '<div id="cvTasks">' + (S.tloaded ? taskRows() : '<p class="' + (B2() ? "bempty" : "dempty pad") + '">불러오는 중입니다.</p>') + "</div>";
-    main.innerHTML = '<div class="cv cv-tasks">' + head("업무공유", "다른 사람에게 일을 날짜와 함께 보내면 그 사람 달력에 들어가고 알림이 갑니다.", acts) + pushBar() + (B2() ? "" : '<div class="cv-mact">' + acts + "</div>") +
-      (B2() ? '<section class="bs"><div class="bs-b">' + tabs + tool + list + "</div></section>" : tabs + tool + list) + "</div>";
+    var tabs = '<nav class="' + "ctabs" + '" aria-label="업무 구분"><button type="button" data-cv="tab" data-v="in" aria-pressed="' + (S.tab === "in") + '">받은 업무<span>' + openIn + "</span>" + (newIn ? '<em class="cv-new">새 ' + newIn + "</em>" : "") + '</button><button type="button" data-cv="tab" data-v="out" aria-pressed="' + (S.tab === "out") + '">보낸 업무<span>' + openOut + "</span></button></nav>";
+    var srch = '<label class="srch">' + I.search + '<input type="search" data-cvf="tq" value="' + E(S.tq) + '" placeholder="제목, 사람, 내용 검색" aria-label="업무 검색"></label>';
+    var tool = '<div class="' + "tb1" + '">' + seg("tfilt", [["open", "진행 중"], ["done", "완료"], ["all", "전체"]], S.tfilt, "cv-ts") + srch + "</div>";
+    var list = '<div id="cvTasks">' + (S.tloaded ? taskRows() : '<p class="' + "dempty pad" + '">불러오는 중입니다.</p>') + "</div>";
+    main.innerHTML = '<div class="cv cv-tasks">' + head("업무공유", "다른 사람에게 일을 날짜와 함께 보내면 그 사람 달력에 들어가고 알림이 갑니다.", acts) + pushBar() + ('<div class="cv-mact">' + acts + "</div>") +
+      (tabs + tool + list) + "</div>";
     if (keep) { var q = document.querySelector('[data-cvf="tq"]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     popAgain();
   }
@@ -463,7 +450,7 @@
   function sheet() {
     var M = S.sheet, el = $("#sheet"); if (!M || !el) return;
     if (M.mode === "day") { daySheet(M.d); return; }
-    var h, seg2 = B2() ? "cvb-seg" : "seg2";
+    var h, seg2 = "seg2";
     if (M.mode === "view") {
       var e = M.e, r = m.role(e), my = m.myRow(e), isT = e.kind === "task", mine = e.owner === S.me;
       var rem = e.remind_min == null ? "없음" : ((e.all_day ? K.REMIND_D : K.REMIND_T).filter(function (x) { return x[0] === String(e.remind_min); })[0] || ["", e.remind_min + "분 전"])[1];
@@ -504,7 +491,7 @@
     var main = $("#main"); if (!main || (typeof st !== "undefined" && st.ui.route !== "home")) return;
     var list = (D.evs.length ? '<div class="cv-list">' + D.evs.slice(0, 8).map(function (e) { return item(e, D.today, false); }).join("") + "</div>" + (D.evs.length > 8 ? '<a class="dlink" href="#cal">' + (D.evs.length - 8) + "건 더 보기</a>" : "") : empty("오늘 일정이 없습니다.")) +
       '<a class="cv-hq" href="#cal"><span><b>처리할 받은 업무</b><small>' + (D.fresh ? "새로 받은 업무 " + D.fresh + "건" : "받은 업무 중 완료하지 않은 것") + "</small></span><em>" + D.open + "건</em></a>";
-    var html = sec("오늘 일정", '<a class="' + (B2() ? "bsh cvb-link" : "dlink") + '" href="#cal">캘린더 열기</a>', list, "cv cv-home");
+    var html = sec("오늘 일정", '<a class="' + "dlink" + '" href="#cal">캘린더 열기</a>', list, "cv cv-home");
     var el = $("#cvHome");
     if (el) el.outerHTML = html.replace("<section ", '<section id="cvHome" '); else main.insertAdjacentHTML("beforeend", html.replace("<section ", '<section id="cvHome" '));
   }

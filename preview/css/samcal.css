@@ -1,7 +1,6 @@
 /* MirstarFood ERP 휴대폰 일정관리 — 삼성 캘린더 화면 (js/samcal.js와 짝).
    폭 759px 이하에서만 쓰고, 클래스는 모두 sam-/samf- 로 시작해 다른 화면과 겹치지 않습니다. */
 .sam,.samf{--acc:#2F6AE8;--acc-soft:rgba(47,106,232,.12)}
-body.skin-b .sam,body.skin-b .samf{--acc:#1E56D0;--acc-soft:rgba(30,86,208,.12)}
 body.sam-on #main{padding:0!important;margin:0!important;max-width:none!important}
 body.sam-on .bh{display:none}
 body.sam-lock{overflow:hidden}

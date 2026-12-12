@@ -1,4 +1,4 @@
-/* MirstarFood ERP 알림용 서비스 워커 (1안, 2안 공용). 화면 파일은 저장하지 않고 알림만 다룹니다. */
+/* MirstarFood ERP 알림용 서비스 워커. 화면 파일은 저장하지 않고 알림만 다룹니다. */
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
 

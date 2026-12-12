@@ -1,6 +1,5 @@
 /* MirstarFood ERP 캘린더 공용 로직: 일정·업무 데이터, 저장, 알림, 화면 상태.
-   화면은 앱마다 따로 그립니다: 1안 js/calui.js, 2안 b/js/calui.js (ERPCal.ui).
-   이 파일은 1안(js/cal.js)과 2안(b/js/cal.js)에 같은 내용으로 둡니다. */
+   화면은 js/calui.js에서 그립니다. */
 (function () {
   "use strict";
   var VAPID = "BP26nEc_2wAoH1cu36Kw6_02fQn-ocpvoWOO4jC00ztaAiZdorAJWldYUfqwUYNZDfO12UhTBm9fiD5WRoBk3k4";

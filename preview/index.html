@@ -18,7 +18,7 @@
    IDEA the walk-in rooms: freezer, chiller and dry store as coloured panels, like signs on their doors
    PICTURE room panels with total stock and its split, then plain, large-print lists and tables
    COLOUR freezer blue, chiller teal, dry-store ochre; four category tags (wine, violet, olive, slate); ink on white
-   TYPE Inter + Noto Sans KR (1안 박스히어로형)
+   TYPE Inter + Noto Sans KR (ERP)
    LAYOUT sidebar + room panels + cards on a laptop; icon rail beside chat; bottom tabs and two-line rows on a phone */
 :root{
   --bg:#FFFFFF; --surface:#FFFFFF; --surface2:#F5F6F8; --ink:#191C22; --muted:#5B6371; --line:#DCE0E6; --line2:#EEF0F3;
@@ -548,20 +548,20 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=a11-pv1213">
-<link rel="stylesheet" href="css/cal.css?v=ref1211a-pv1213">
-<link rel="stylesheet" href="css/samcal.css?v=s10-pv1213">
-<link rel="stylesheet" href="css/samcalpc.css?v=s21-pv1213">
-<link rel="stylesheet" href="css/samtask.css?v=s18-pv1213">
-<link rel="stylesheet" href="css/erp-nav.css?v=stock1213b-pv1213">
-<script src="js/erp-nav.js?v=stock1213b-pv1213"></script>
+<link rel="stylesheet" href="css/erp.css?v=clean1213">
+<link rel="stylesheet" href="css/cal.css?v=clean1213">
+<link rel="stylesheet" href="css/samcal.css?v=clean1213">
+<link rel="stylesheet" href="css/samcalpc.css?v=clean1213">
+<link rel="stylesheet" href="css/samtask.css?v=clean1213">
+<link rel="stylesheet" href="css/erp-nav.css?v=clean1213">
+<script src="js/erp-nav.js?v=clean1213"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/backend.js?v=a4-pv1213"></script>
-<script src="js/cal.js?v=s19-pv1213"></script>
-<script src="js/calui.js?v=s19-pv1213"></script>
-<script src="js/samcal.js?v=s19-pv1213"></script>
-<script src="js/samcalpc.js?v=s19-pv1213"></script>
-<script src="js/samtask.js?v=s18-pv1213"></script>
+<script src="js/cal.js?v=clean1213"></script>
+<script src="js/calui.js?v=clean1213"></script>
+<script src="js/samcal.js?v=clean1213"></script>
+<script src="js/samcalpc.js?v=clean1213"></script>
+<script src="js/samtask.js?v=clean1213"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -1977,7 +1977,7 @@ function route(){
     else if(st.ui.master.tab!==al[1]){st.ui.master.tab=al[1];st.ui.master.q=''}}
   const changed=r!==st.ui.route||!!al;st.ui.route=r;moreMenu(false);renderPage();if(changed)window.scrollTo(0,0);erpScrollToOutInfo();
 }
-/* ---------- 1안 (박스히어로형) layout ---------- */
+/* ---------- ERP layout ---------- */
 const i2=d=>'<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
 const IC2={
   home:i2('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'),
@@ -2286,7 +2286,7 @@ function updateToday(){
   box.innerHTML=arr.length?arr.slice(0,40).map(t=>txLine(t,false)).join(''):'<p class="dempty">오늘 등록한 기록이 없습니다. 등록하면 여기에 바로 보입니다.</p>';
 }
 
-/* ---------- 입출고 내역 (1안 A6) ---------- */
+/* ---------- 입출고 내역  ---------- */
 IC2.up=i2('M12 16V5M7 10l5-5 5 5M5 20h14');IC2.prev=i2('M15 6l-6 6 6 6');IC2.next=i2('M9 6l6 6-6 6');IC2.cal=i2('M3.5 5h17v15h-17zM3.5 10h17M8 3v4M16 3v4');
 function ledgerWide(){return window.matchMedia('(min-width:1100px)').matches}
 function periodLabel(f,t){
@@ -2360,7 +2360,7 @@ function updateLedger(){
     (selT?'<aside class="pdet" aria-label="기록 상세"><div class="pd-h">'+chipOf(L)+'<div class="pd-t"><h2>'+esc(kindOf(selT))+' 기록 · '+esc(L.n)+'</h2></div><button type="button" class="b1 sm ic" data-act="tclose" aria-label="닫기">'+IC2.x+'</button></div>'+txBody(selT)+'</aside>':'')+'</div>';
 }
 
-/* ---------- 품목관리·거래처관리 (1안 A7) ---------- */
+/* ---------- 품목관리·거래처관리  ---------- */
 function masterWide(){return window.matchMedia('(min-width:900px)').matches}
 function renderMaster(){
   const u=st.ui.master,isI=u.tab==='items';

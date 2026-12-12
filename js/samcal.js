@@ -83,7 +83,7 @@
   function title(y, mo) { return (y === new Date().getFullYear() ? "" : y + "년 ") + (mo + 1) + "월"; }
 
   function navEl() {
-    var tb = document.querySelector(".tabbar"), nv = document.querySelector(".nav, .bnav");
+    var tb = document.querySelector(".tabbar"), nv = document.querySelector(".nav");
     if (tb && getComputedStyle(tb).display !== "none") return tb;
     if (nv && getComputedStyle(nv).display !== "none" && getComputedStyle(nv).position === "fixed") return nv;
     return null;
@@ -170,8 +170,7 @@
     return h;
   }
 
-  /* 화면을 #main 안이 아니라 body 바로 아래에 그립니다. 2안 main에는 container(contain: layout)가 걸려 있어
-     그 안의 position:fixed가 화면이 아니라 main을 기준으로 잡히기 때문입니다. */
+  /* 전체 화면을 body 바로 아래에 그립니다. */
   function host() {
     var r = document.getElementById("samRoot");
     if (!r) { r = document.createElement("div"); r.id = "samRoot"; document.body.appendChild(r); }

@@ -1,4 +1,4 @@
-/* Shared navigation only. Existing stock actions and calculations remain in each ERP. */
+/* ERP navigation. Existing stock actions and calculations remain unchanged. */
 function erpStockTitle(){return '재고현황 · '+(st.ui.cat==='all'?'전체재고':(CATN[st.ui.cat]||'전체재고'))}
 function erpStockTabs(){
   return '<nav class="stock-category-tabs" aria-label="재고 품목 분류">'+[['all','전체'],...CATS.map(c=>[c.k,c.label])].map(([k,l])=>'<button type="button" data-act="catStock" data-v="'+k+'" aria-pressed="'+(st.ui.cat===k)+'">'+l+'</button>').join('')+'</nav>';
@@ -6,8 +6,8 @@ function erpStockTabs(){
 function erpNavSync(){
   const nav=document.querySelector('.erp-nav');if(!nav)return;
   const children=nav.querySelector('.erp-stock-children'),toggle=nav.querySelector('.erp-stock-toggle');
-  const active=st.ui.route==='stock',open=!children.hidden,mini=document.body.classList.contains('bmini');
-  const show=active&&open&&!mini;
+  const active=st.ui.route==='stock',open=!children.hidden;
+  const show=active&&open;
   document.body.classList.toggle('erp-stock-sub-open',show);
   toggle.setAttribute('aria-expanded',String(open));
   toggle.setAttribute('aria-label','재고현황 하위 메뉴 '+(open?'접기':'펼치기'));
@@ -16,7 +16,6 @@ function erpNavSync(){
   for(const b of children.querySelectorAll('[data-v]')){
     if(show&&b.dataset.v===st.ui.cat)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   }
-  const title=document.getElementById('bTitle');if(active&&title)title.textContent=erpStockTitle();
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('.erp-stock-toggle');
@@ -136,7 +135,7 @@ function receiptPreview(q){
   return ROOM[room]+' '+fq(before,unit)+' → '+fq(round2(before+q),unit);
 }
 
-/* Stock filter, sort and exact-lot shortcuts shared by both layouts. */
+/* Stock filter, sort and exact-lot shortcuts for ERP. */
 function erpOriginValues(L){
   const o=String(L.o||'').trim();
   if(!o||/^(?:미기재|미상|불명|알수없음|알 수 없음|기타|없음|[-?]|\(미기재\))$/.test(o))return [o||'(미기재)'];
@@ -220,9 +219,8 @@ function erpScrollToOutInfo(){
     if(st.ui.route!=='entry'||st.ui.entry.mode!=='out'||st.ui.entry.lot!==id)return;
     const target=document.querySelector('#erpOutInfo');if(!target)return;
     const rect=target.getBoundingClientRect();
-    const bar=document.querySelector('.bh');
-    const top=bar?Math.max(0,bar.getBoundingClientRect().bottom):0;
-    const narrow=window.matchMedia(document.body.classList.contains('skin-b')?'(max-width:859px)':'(max-width:759px)').matches;
+    const top=0;
+    const narrow=window.matchMedia('(max-width:759px)').matches;
     if(narrow||rect.top<top||rect.top+80>window.innerHeight)target.scrollIntoView({block:'start',behavior:'instant'});
   });
 }

@@ -1,4 +1,4 @@
-/* MirstarFood ERP 1안 캘린더 (일정관리, 업무공유). 1안 화면과 같은 색·선·글꼴을 씁니다. */
+/* MirstarFood ERP 캘린더 (일정관리, 업무공유). 화면과 같은 색·선·글꼴을 씁니다. */
 .c-blue{--c:#2F6AE8;--cs:#E8EFFD;--ct:#1F54C8}
 .c-green{--c:#2E8B57;--cs:#E4F3EA;--ct:#1E6B40}
 .c-orange{--c:#E07B12;--cs:#FDF0E1;--ct:#9A520A}
@@ -267,7 +267,7 @@
 .cv-wl .cv-t1 b{white-space:normal;overflow-wrap:anywhere}
 .cv-wfill{color:#C3C8D0}
 
-/* 1안 휴대폰: 머리말 버튼이 숨겨지므로 업무공유의 업무 전달 버튼을 본문에 표시 */
+/* 휴대폰: 머리말 버튼이 숨겨지므로 업무공유의 업무 전달 버튼을 본문에 표시 */
 .cv-mact{display:flex;gap:8px;margin:0 0 14px}
 .cv-mact .b1{flex:1;height:44px;font-size:15px}
 @media (min-width:760px){.cv-mact{display:none}}
@@ -349,7 +349,7 @@ main:has(> .cv-cal){max-width:none}
 .cv-fg .cv-c>.f{display:block}
 .cv-fg input[type=text],.cv-fg select,.cv-fg textarea{width:100%}
 .cv-fg textarea{min-height:120px;resize:vertical;margin-top:6px;display:block}
-.cv-fg .seg2,.cv-fg .cvb-seg{margin-top:6px}
+.cv-fg .seg2{margin-top:6px}
 .cv-adc .cv-ad{display:flex;align-items:center;margin-top:6px;min-height:40px}
 .cv-fg .err:empty{display:none}
 .cv-fbtn{display:flex;gap:8px;justify-content:flex-start;padding-top:16px;border-top:1px solid #EEF0F3}

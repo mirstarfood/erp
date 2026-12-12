@@ -225,7 +225,8 @@
     var q = (S.tq || "").trim();
     if (q) return '<div class="stp-empty"><span class="stp-ei">' + IC.search + "</span><b>검색 결과가 없습니다.</b><span>다른 말로 찾아보거나 검색어를 지워 보세요.</span></div>";
     if (ST.quick || ST.filt === "done" || ST.person) return '<div class="stp-empty"><span class="stp-ei">' + IC.flag + "</span><b>조건에 맞는 업무가 없습니다.</b><span>위의 숫자를 다시 누르면 전체 업무로 돌아갑니다.</span></div>";
-    if (ST.tab === "out") return '<div class="stp-empty"><span class="stp-ei">' + IC.send + "</span><b>보낸 업무가 없습니다.</b><span>업무 전달로 일을 보내면 받는 사람 달력에 들어가고 알림이 갑니다.</span><button type=\"button\" class=\"stp-primary needs-write\" data-cv=\"newtask\">' + IC.plus + "업무 전달</button></div>";
+    if (ST.tab === "out") return '<div class="stp-empty"><span class="stp-ei">' + IC.send + "</span><b>보낸 업무가 없습니다.</b><span>업무 전달로 일을 보내면 받는 사람 달력에 들어가고 알림이 갑니다.</span>" +
+      '<button type="button" class="stp-primary needs-write" data-cv="newtask">' + IC.plus + "업무 전달</button></div>";
     if (ST.tab === "in") return '<div class="stp-empty"><span class="stp-ei">' + IC.inbox + "</span><b>받은 업무가 없습니다.</b><span>다른 사람이 보낸 업무가 이곳에 모입니다.</span></div>";
     return '<div class="stp-empty"><span class="stp-ei">' + IC.task + "</span><b>업무가 없습니다.</b><span>업무 전달로 일을 보내면 이곳에서 확인할 수 있습니다.</span></div>";
   }

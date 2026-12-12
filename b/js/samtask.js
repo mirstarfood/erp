@@ -225,7 +225,8 @@
     var q = (S.tq || "").trim();
     if (q) return '<div class="stp-empty"><span class="stp-ei">' + IC.search + "</span><b>검색 결과가 없습니다.</b><span>다른 말로 찾아보거나 검색어를 지워 보세요.</span></div>";
     if (ST.quick || ST.filt === "done" || ST.person) return '<div class="stp-empty"><span class="stp-ei">' + IC.flag + "</span><b>조건에 맞는 업무가 없습니다.</b><span>위의 숫자를 다시 누르면 전체 업무로 돌아갑니다.</span></div>";
-    if (ST.tab === "out") return '<div class="stp-empty"><span class="stp-ei">' + IC.send + "</span><b>보낸 업무가 없습니다.</b><span>업무 전달로 일을 보내면 받는 사람 달력에 들어가고 알림이 갑니다.</span><button type=\"button\" class=\"stp-primary needs-write\" data-cv=\"newtask\">' + IC.plus + "업무 전달</button></div>";
+    if (ST.tab === "out") return '<div class="stp-empty"><span class="stp-ei">' + IC.send + "</span><b>보낸 업무가 없습니다.</b><span>업무 전달로 일을 보내면 받는 사람 달력에 들어가고 알림이 갑니다.</span>" +
+      '<button type="button" class="stp-primary needs-write" data-cv="newtask">' + IC.plus + "업무 전달</button></div>";
     if (ST.tab === "in") return '<div class="stp-empty"><span class="stp-ei">' + IC.inbox + "</span><b>받은 업무가 없습니다.</b><span>다른 사람이 보낸 업무가 이곳에 모입니다.</span></div>";
     return '<div class="stp-empty"><span class="stp-ei">' + IC.task + "</span><b>업무가 없습니다.</b><span>업무 전달로 일을 보내면 이곳에서 확인할 수 있습니다.</span></div>";
   }
@@ -355,11 +356,18 @@
     if (!h) { h = document.createElement("div"); h.id = "stpHost"; document.body.appendChild(h); }
     return h;
   }
-  function renderModal() {
+  function formSig(M) { return M ? [M.id || "new", M.kind || "", M.all_day ? "d" : "t"].join("|") : ""; }
+  function renderModal(force) {
     if (S.page !== "tasks") return;
     var h = host(), M = S.sheet;
-    if (!M || !M.mode || M.mode === "view") { h.innerHTML = ""; h.classList.toggle("dark", ST.dark); return; }
+    if (!M || !M.mode || M.mode === "view") {
+      if (h.innerHTML !== "") h.innerHTML = "";
+      ST.formSig = ""; h.classList.toggle("dark", ST.dark); return;
+    }
+    var s = formSig(M);
+    if (!force && ST.formSig === s && h.querySelector("#cvForm")) { h.classList.toggle("dark", ST.dark); return; }
     h.innerHTML = formHtml();
+    ST.formSig = s;
     h.classList.toggle("dark", ST.dark);
   }
   function render() {
@@ -419,7 +427,11 @@
       render();
     }
     else if (k === "close") { ST.sel = null; render(); }
-    else if (k === "cancel") { S.sheet = null; render(); }
+    else if (k === "cancel") {
+      S.sheet = null;
+      try { if (typeof window.closeSheet === "function") window.closeSheet(); } catch (e) {}
+      render();
+    }
     else if (k === "dark") { ST.dark = !ST.dark; ls(LS.dark, ST.dark ? "1" : "0"); render(); }
   });
   document.addEventListener("change", function (ev) {
@@ -428,7 +440,13 @@
   });
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape" || S.page !== "tasks") return;
-    if (S.sheet) { ev.preventDefault(); S.sheet = null; render(); return; }
+    var mod = document.getElementById("modal");
+    if (mod && mod.innerHTML) return;                      /* 확인 창이 떠 있으면 그 창이 먼저 닫힙니다 */
+    if (S.sheet) {
+      ev.preventDefault(); S.sheet = null;
+      try { if (typeof window.closeSheet === "function") window.closeSheet(); } catch (e) {}
+      render(); return;
+    }
     if (ST.sel) { ev.preventDefault(); ST.sel = null; render(); }
   });
 
@@ -444,7 +462,7 @@
       wl.__st = 1; K.ui.tasksList = wl;
     }
     if (typeof f0 === "function" && !f0.__st) {
-      var wf = function () { if (S.page === "tasks") { renderModal(); return; } return f0.apply(this, arguments); };
+      var wf = function () { if (S.page === "tasks") { renderModal(true); return; } return f0.apply(this, arguments); };
       wf.__st = 1; K.ui.sheet = wf;
     }
     if (typeof p0 === "function" && !p0.__st) {
@@ -467,7 +485,10 @@
     if (S.page !== "tasks") return;
     clearTimeout(rz);
     rz = setTimeout(function () {
-      if (Math.abs(window.innerWidth - lw) < 2) { render(); return; }
+      if (Math.abs(window.innerWidth - lw) < 2) {       /* 키보드처럼 높이만 바뀌면 화면은 그대로 두고 높이만 다시 잽니다 */
+        var main = document.getElementById("main"); if (main) measure(main);
+        return;
+      }
       lw = window.innerWidth; render();
     }, 160);
   });

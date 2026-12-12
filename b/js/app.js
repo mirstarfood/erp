@@ -1324,7 +1324,9 @@ function renderPage(){
   document.querySelectorAll('#main .dt').forEach(dtHint);
 }
 function route(){
-  const h=location.hash.replace(/^#/,'').split('/')[0];let r=ROUTES.includes(h)?h:'home';const al=ALIAS[h];
+  let hs=location.hash.replace(/^#/,'');let pp=hs.split('/');
+  if(pp[0]==='tasks'){pp[0]='cal';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 옛 #tasks 링크·알림은 캘린더로 (일정은 그대로 열립니다) */
+  const h=hs.split('/')[0];let r=ROUTES.includes(h)?h:'home';const al=ALIAS[h];
   if(al){r=al[0];
     if(r==='entry'){const e=st.ui.entry,m=al[1];if(!(m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze'))&&e.mode!==m){e.mode=m;e.err='';const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>0.004))))e.lot=''}}
     else if(st.ui.master.tab!==al[1]){st.ui.master.tab=al[1];st.ui.master.q=''}}

@@ -485,7 +485,7 @@
       var param = (location.hash.split("/")[1] || "").trim();
       if (param) { try { history.replaceState(null, "", "#" + page); } catch (e) {} }
       draw();
-      if (page === "cal") { if (S.view === "day") await loadTasks(); await loadRange(); markRead(["remind", "test"]); }
+      if (page === "cal") { if (S.view === "day") await loadTasks(); await loadRange(); markRead(null); }
       else { await loadTasks(); markRead(null); }
       if (S.page === page) draw();
       if (/^[0-9a-f-]{36}$/.test(param)) openEvent(param);

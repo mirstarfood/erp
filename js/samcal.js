@@ -217,7 +217,7 @@
   function sheets(y, mo) {
     return '<div class="sam-back" id="samBack" data-sam="close"></div>' +
       '<div class="sam-sheet" id="samPick"><div class="sam-sh"><button type="button" data-sam="py" data-v="-1">‹</button><b id="samPickYear">' + y + '년</b><button type="button" data-sam="py" data-v="1">›</button></div><div class="sam-pgrid" id="samPickGrid"></div></div>' +
-      '<div class="sam-sheet" id="samMenu"><div class="sam-sh"><b>일정관리 설정</b><button type="button" class="sam-x" data-sam="close">' + IC.x + '</button></div>' +
+      '<div class="sam-sheet" id="samMenu"><div class="sam-sh"><b>캘린더 설정</b><button type="button" class="sam-x" data-sam="close">' + IC.x + '</button></div>' +
       '<div class="sam-mrow"><span>보기 범위</span><select data-cvf="filt" aria-label="보기 범위">' + K.FILTS.map(function (f) { return '<option value="' + f[0] + '"' + (S.filt === f[0] ? " selected" : "") + '>' + f[1] + '</option>'; }).join("") + '</select></div>' +
       '<div class="sam-mrow"><span>음력 표시</span><label class="sam-sw"><input type="checkbox" data-sam="lunar"' + (ST.lunar ? " checked" : "") + '><i></i></label></div>' +
       '<div class="sam-mrow"><span>소비기한·월마감 표시</span><label class="sam-sw"><input type="checkbox" data-cvf="erp"' + (S.erp ? " checked" : "") + '><i></i></label></div>' +

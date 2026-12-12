@@ -88,7 +88,7 @@
     return '<header class="sp-header">' +
       '<div class="sp-hleft">' +
       '<button type="button" class="sp-ib" data-pcp="side" aria-label="사이드바 접기·펼치기" title="사이드바">' + IC.menu + '</button>' +
-      '<span class="sp-brand">일정관리</span>' +
+      '<span class="sp-brand">캘린더</span>' +
       '<div class="sp-navpill">' +
       '<button type="button" class="sp-ib sm" data-pcp="prev" aria-label="이전">' + IC.prev + '</button>' +
       '<button type="button" class="sp-today" data-cv="today">오늘</button>' +

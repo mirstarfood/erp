@@ -211,7 +211,7 @@
     var list = !S.loaded ? '<div class="cv-ref-empty"><b>불러오는 중입니다.</b></div>' : evs.length ? '<div class="cv-ref-list">' + evs.map(function(e){return dayRow(e,d);}).join("") + '</div>' :
       '<div class="cv-ref-empty">' + I.day + '<b>등록된 업무가 없습니다.</b><span>업무를 등록하면 이곳에서 확인할 수 있습니다.</span></div>';
     var filter = '<select data-cvf="filt" class="' + (B2() ? "bsel" : "") + '" aria-label="보기 범위">' + K.FILTS.map(function(f){return '<option value="'+f[0]+'"'+(S.filt===f[0]?' selected':'')+'>'+f[1]+'</option>';}).join("") + '</select>';
-    main.innerHTML = '<div class="cv cv-cal cv-ref cv-v-month"><header class="cv-ref-header"><div class="cv-ref-heading"><div><h1>일정관리</h1><button type="button" class="' + bt("p") + ' needs-write cv-ref-register" data-cv="new" data-v="' + d + '">' + I.plus + '업무 등록</button></div><p>개인 일정 및 팀 업무를 한곳에서 관리합니다.</p></div><div class="cv-ref-metrics">' + metrics + '</div></header>' +
+    main.innerHTML = '<div class="cv cv-cal cv-ref cv-v-month"><header class="cv-ref-header"><div class="cv-ref-heading"><div><h1>캘린더</h1><button type="button" class="' + bt("p") + ' needs-write cv-ref-register" data-cv="new" data-v="' + d + '">' + I.plus + '업무 등록</button></div><p>개인 일정 및 팀 업무를 한곳에서 관리합니다.</p></div><div class="cv-ref-metrics">' + metrics + '</div></header>' +
       '<div class="cv-ref-tabs">' + seg("view",[["day","일간"],["week","주간"],["month","월간"]],S.view,"cv-ref-seg") + '</div>' + pushBar() +
       '<section class="cv-ref-calendar">' + nav + grid + '</section><section class="cv-ref-panel"><div class="cv-ref-panelhead"><h2>' + E(d) + '</h2><span>' + (S.loaded ? "업무 " + evs.length + "건" : "조회 중") + '</span></div>' + list + '</section>' +
       '<div class="cv-ref-extra"><div class="cv-ref-tools"><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button>' + testBtn() + filter + '</div>' + legend() + '</div>' +
@@ -252,7 +252,7 @@
       fsel + "</div>";
     var sub = S.view === "month" ? "날짜를 누르면 그날 일정 화면으로, 일정을 누르면 상세 화면으로 이동합니다." : S.view === "week" ? "한 주 일정·업무를 날짜별로 봅니다. 날짜를 누르면 그날 일정 화면으로 이동합니다." : "종일 일정과 시간 지정 일정을 나눠 봅니다. 줄을 누르면 상세 화면으로 이동합니다.";
     var body = S.view === "month" ? '<div id="cvGrid" class="cv-grid"></div>' + legend() : S.view === "week" ? weekHtml() + legend() : dayHtml();
-    main.innerHTML = '<div class="cv cv-cal cv-v-' + S.view + '">' + head("일정관리", sub, S.view === "day" ? (B2() ? "" : testBtn()) : acts) + pushBar() + bar + body + "</div>";
+    main.innerHTML = '<div class="cv cv-cal cv-v-' + S.view + '">' + head("캘린더", sub, S.view === "day" ? (B2() ? "" : testBtn()) : acts) + pushBar() + bar + body + "</div>";
     if (S.view === "month") {
       var g = $("#cvGrid"), lg = $("#cvLeg"), weeks = Math.round((m.range()[1] - m.range()[0]) / 604800000);
       var avail = availH(g, (lg ? lg.offsetHeight + 10 : 0) + (phone() ? 26 : 32) + 2);
@@ -272,7 +272,7 @@
   function remText(e) { return e.remind_min == null ? "알림 없음" : ((e.all_day ? K.REMIND_D : K.REMIND_T).filter(function (x) { return x[0] === String(e.remind_min); })[0] || ["", e.remind_min + "분 전"])[1]; }
   function evPage() {
     var main = $("#main"), e = K.findEv(S.evId) || (S.focus && S.focus.id === S.evId ? S.focus : null);
-    if (!e) { main.innerHTML = '<div class="cv cv-cal cv-pg">' + head("일정관리", "일정 상세", "") + backBar("일정 상세") + empty("일정을 찾지 못했습니다. 삭제되었을 수 있습니다.") + "</div>"; return; }
+    if (!e) { main.innerHTML = '<div class="cv cv-cal cv-pg">' + head("캘린더", "일정 상세", "") + backBar("일정 상세") + empty("일정을 찾지 못했습니다. 삭제되었을 수 있습니다.") + "</div>"; return; }
     S.focus = e;
     var r = m.role(e), my = m.myRow(e), isT = e.kind === "task", mine = e.owner === S.me, a = m.evS(e), b = m.evE(e);
     var tm = e.all_day ? "종일" : u.hm(new Date(e.start_at)) + " ~ " + u.hm(new Date(e.end_at));
@@ -285,7 +285,7 @@
     var memo = '<h3 class="cv-sh">' + (isT ? "자세한 내용" : "메모") + "</h3>" + (e.memo ? '<p class="cv-mtext">' + E(e.memo) + "</p>" : '<p class="cv-mtext is-empty">내용 없음</p>');
     var acts = '<div class="cv-pacts">' + (my ? (my.status === "done" ? '<button type="button" class="' + bt("b") + '" data-cv="status" data-v="seen">완료 취소</button>' : '<button type="button" class="' + bt("p") + '" data-cv="status" data-v="done">' + I.check + "완료했어요</button>") : "") +
       (mine ? '<button type="button" class="' + bt(my ? "b" : "p") + ' needs-write" data-cv="edit">수정</button><button type="button" class="' + bt("b") + ' needs-write" data-cv="copy">복사해서 새로</button><button type="button" class="' + bt("d") + ' needs-write" data-cv="del">' + (isT ? "업무 취소" : "삭제") + "</button>" : "") + "</div>";
-    main.innerHTML = '<div class="cv cv-cal cv-pg">' + head("일정관리", "", "") + backBar(E(u.longD(a, true)) + " 일정") +
+    main.innerHTML = '<div class="cv cv-cal cv-pg">' + head("캘린더", "", "") + backBar(E(u.longD(a, true)) + " 일정") +
       '<section class="cv-card c-' + E(e.color) + '"><div class="cv-eh"><i class="cv-pc"></i><div class="cv-et"><span class="cv-kind">' + E(kind) + "</span><h2>" + E(e.title) + "</h2><p>" + E(m.whenText(e)) + "</p></div></div>" +
       '<div class="cv-fcs">' + facts + "</div>" + tosH + memo + acts + "</section></div>";
   }
@@ -309,7 +309,7 @@
       '<label class="f s12">' + (isT2 ? "자세한 내용" : "메모") + ' <span class="h">(선택)</span><textarea name="memo" rows="5" maxlength="4000">' + E(M.memo) + "</textarea></label>" +
       '<div class="err s12" id="cvErr" role="alert"></div>' +
       '<div class="cv-fbtn s12"><button type="submit" class="' + bt("p") + '" id="cvSave">' + (M.id ? "저장" : isT2 ? I.send + "보내기" : "등록") + '</button><button type="button" class="' + bt("b") + '" data-cv="cancel">취소</button></div></form>';
-    main.innerHTML = '<div class="cv cv-cal cv-pg">' + head("일정관리", "", "") + backBar(E(u.longD(M.sd, true))) +
+    main.innerHTML = '<div class="cv cv-cal cv-pg">' + head("캘린더", "", "") + backBar(E(u.longD(M.sd, true))) +
       '<section class="cv-card cv-fcard"><div class="cv-fhd"><h2>' + ttl + "</h2>" + (isT2 ? "<p>받는 사람 달력에 들어가고 알림이 갑니다.</p>" : "") + "</div>" + f + "</section></div>";
     main.querySelectorAll(".dt").forEach(function (x) { if (typeof dtHint === "function") dtHint(x); });
   }
@@ -503,7 +503,7 @@
     if (S.page === "cal") { refPaintStats(D); return; }
     var main = $("#main"); if (!main || (typeof st !== "undefined" && st.ui.route !== "home")) return;
     var list = (D.evs.length ? '<div class="cv-list">' + D.evs.slice(0, 8).map(function (e) { return item(e, D.today, false); }).join("") + "</div>" + (D.evs.length > 8 ? '<a class="dlink" href="#cal">' + (D.evs.length - 8) + "건 더 보기</a>" : "") : empty("오늘 일정이 없습니다.")) +
-      '<a class="cv-hq" href="#tasks"><span><b>처리할 받은 업무</b><small>' + (D.fresh ? "새로 받은 업무 " + D.fresh + "건" : "받은 업무 중 완료하지 않은 것") + "</small></span><em>" + D.open + "건</em></a>";
+      '<a class="cv-hq" href="#cal"><span><b>처리할 받은 업무</b><small>' + (D.fresh ? "새로 받은 업무 " + D.fresh + "건" : "받은 업무 중 완료하지 않은 것") + "</small></span><em>" + D.open + "건</em></a>";
     var html = sec("오늘 일정", '<a class="' + (B2() ? "bsh cvb-link" : "dlink") + '" href="#cal">캘린더 열기</a>', list, "cv cv-home");
     var el = $("#cvHome");
     if (el) el.outerHTML = html.replace("<section ", '<section id="cvHome" '); else main.insertAdjacentHTML("beforeend", html.replace("<section ", '<section id="cvHome" '));

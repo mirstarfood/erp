@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   if (n.pushed_at) return json({ ok: true, skipped: true });
 
   const { data: subs } = await db.from("push_subs").select("endpoint,p256dh,auth,base").eq("user_id", n.user_id);
-  const route = n.kind === "remind" ? "cal" : "tasks";
+  const route = "cal";   // 업무공유 메뉴를 없애 일정(업무 전달) 알림도 캘린더의 일정 상세로 엽니다
   let sent = 0, gone = 0;
   await Promise.all((subs || []).map(async (s: { endpoint: string; p256dh: string; auth: string; base: string }) => {
     const payload = JSON.stringify({

@@ -29,7 +29,7 @@ body.sampc-on #main{padding:0!important;margin:0!important;max-width:none!import
 .sampc{height:100%;display:flex;flex-direction:column;background:var(--sp-bg);color:var(--sp-text);overflow:hidden;
   font-family:inherit;-webkit-font-smoothing:antialiased}
 .sampc *,.sp-back *,.sp-wrap *{box-sizing:border-box}
-.sampc button,.sp-wrap button{font-family:inherit;color:inherit;cursor:pointer}
+.sampc :where(button),.sp-wrap :where(button){font-family:inherit;color:inherit;cursor:pointer}
 .sp-bar{display:block;width:3px;border-radius:2px;background:var(--c,#2F6AE8);flex:none}
 
 /* ---------- 위 막대 ---------- */
@@ -65,7 +65,7 @@ body.sampc-on #main{padding:0!important;margin:0!important;max-width:none!import
 .sampc.side-off .sp-side{width:0;padding:0;border-right:0;overflow:hidden;opacity:0;visibility:hidden}
 body.skin-b .sp-brand{display:none}
 .sp-addmain{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:42px;border:0;border-radius:999px;
-  background:var(--sp-acc);color:#fff;font-size:14px;font-weight:600;flex:none;box-shadow:0 4px 14px rgba(47,106,232,.26)}
+  background:var(--sp-acc);color:#FFFFFF;font-size:14px;font-weight:600;flex:none;box-shadow:0 4px 14px rgba(47,106,232,.26)}
 .sp-addmain svg{width:17px;height:17px}
 .sp-addmain:hover{filter:brightness(1.04)}
 .sp-addtask{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:36px;border:1px solid var(--sp-border);
@@ -78,11 +78,11 @@ body.skin-b .sp-brand{display:none}
 .sp-minihead{display:flex;align-items:center;justify-content:space-between;padding:0 2px}
 .sp-minihead b{font-size:13.5px;font-weight:700}
 .sp-mininav{display:flex;gap:1px}
-.sp-minigrid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}
+.sp-minigrid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center;place-items:center}
 .sp-miniwd{font-size:11px;font-weight:600;color:var(--sp-text3);padding:3px 0}
 .sp-miniwd.sun{color:var(--sp-sun)}
 .sp-miniwd.sat{color:var(--sp-sat)}
-.sp-minid{height:27px;border:0;background:transparent;border-radius:50%;font-size:12px;font-weight:500;padding:0}
+.sp-minid{width:min(27px,100%);height:auto;aspect-ratio:1 / 1;border:0;background:transparent;border-radius:50%;font-size:12px;font-weight:500;padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:1;font-variant-numeric:tabular-nums}
 .sp-minid:hover{background:var(--sp-surface2)}
 .sp-minid.out{color:var(--sp-text3)}
 .sp-minid.sun:not(.out){color:var(--sp-sun)}

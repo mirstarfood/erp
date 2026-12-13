@@ -1342,13 +1342,18 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 }
 
 /* ==========================================================================
-   PREVIEW 전용 — 모바일 입출고내역을 재고현황과 같은 규격으로 (2026-12-13)
+   모바일 입출고내역을 재고현황과 같은 규격으로 (2026-12-13) — 운영 루트·preview 공통
    기준: 390px. 재고현황(모바일)의 검색칸·필터 버튼·목록 폭·여백 실측값에 맞춘다.
    · 바깥 카드(.led-side) 테두리·모서리 제거 → 검색·필터는 배경 위에 바로
    · 목록은 재고현황처럼 좌우 끝까지(0 -16px) 펼친다
    · 날짜 소제목은 은은한 띠 + 구분선, 행 밀도·글자 크기는 재고현황 목록과 동일
+   · 컨트롤 1줄: [▽ 필터] + [📅 | 기간선택 ▾] (재고현황 [↑↓ | 소비기한 ▾]와 같은 박스)
    PC(≥951px) 2단 패널 규격에는 관여하지 않는다(≤759px 전용).
    ========================================================================== */
+
+/* 기간선택 박스는 모바일 전용. PC는 [◀] [기간] [▶] 화살표를 쓴다. */
+#main .eg3 .led-side .per-box{display:none}
+
 @media (max-width:759px){
 
   /* 1) 바깥 상자 없애기 */
@@ -1368,7 +1373,7 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
     align-items:center;
     gap:8px;
     padding:0;
-    margin:0 0 16px;
+    margin:0 0 14px; /* 재고현황 .tb1과 같은 14px — 목록 시작선을 맞춘다 */
     border-bottom:0;
     background:transparent;
   }
@@ -1408,11 +1413,17 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
     min-width:0;
     margin:0;
   }
-  #main .eg3 .led-side .pnav{display:flex;align-items:center;gap:6px;flex:1 1 100%;width:100%;min-width:0}
-  #main .eg3 .led-side .pnav>.b1{height:38px;min-height:38px;max-height:38px;box-sizing:border-box;font-size:14px}
-  #main .eg3 .led-side .pnav>.b1.ic{width:38px;flex:none;padding:0}
-  #main .eg3 .led-side .pnav>.b1.sel{flex:1 1 auto;min-width:0;padding:0 10px 0 12px}
-  #main .eg3 .led-side .pnav>.b1.sel span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+  /* 재고현황과 같은 1줄: [▽ 필터] [📅 | 기간선택 ▾]. 이전·다음 화살표는 모바일에서 감춘다. */
+  #main .eg3 .led-side .side-row{flex-wrap:nowrap;gap:8px;align-items:center}
+  #main .eg3 .led-side .pnav{display:none}
+  #main .eg3 .led-side .per-box{
+    display:inline-flex;
+    height:38px;
+    min-height:38px;
+    max-height:38px;
+    flex:none;
+  }
+  #main .eg3 .led-side .per-box .pcal .i2{width:18px;height:18px;color:#3A4250}
   #main .eg3 .led-side .fbtn{
     height:38px;
     min-height:38px;
@@ -1427,8 +1438,6 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
     color:#3A4250;
     flex:none;
   }
-  #main .eg3 .led-side .chk2{min-height:38px;flex:none;font-size:13px;color:#3A4250}
-
   /* 3) 목록: 좌우 끝까지 + 재고현황 목록과 같은 여백·구분선 */
   #main .eg3 .led-side>.led-body{
     margin:0 -16px;

@@ -1129,3 +1129,91 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   .eg3 .e-side, .eg3 .e-main, .eg3.ein .e-side, .eg3.ein .e-main { min-height: 0; }
   .eg3 .e-today, .eg3.ein .e-today { grid-column: 1 / -1; min-height: 0; }
 }
+
+/* ==========================================================================
+   PREVIEW 전용 — 2026-12-13 피드백(빨간 박스) 반영
+   1) 재고현황: 검색·필터·정렬·보관 위치를 왼쪽 '품목 목록' 패널 안으로
+   2) 입출고 등록: 창고 전환·이동 방향을 왼쪽 선택 패널 안 한 줄 세그먼트로
+   ========================================================================== */
+@media (min-width: 951px) {
+
+  /* ---------- 재고현황 ---------- */
+  #main:has(.pcstock) > #stockSum { flex: none; }
+  #main:has(.pcstock) > #stockSum:empty { display: none; }
+  #main:has(.pcstock) > #stockBody { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+
+  /* 목록 패널 머리글 안의 상품별|로트별 토글 */
+  .pcstock .pc-panelhead .vseg {
+    display: inline-flex; gap: 2px; padding: 3px; flex: none;
+    border: 0; border-radius: 7px; background: #EEF0F3; height: 32px; box-sizing: border-box;
+  }
+  .pcstock .pc-panelhead .vseg button {
+    height: 26px; min-height: 26px; padding: 0 11px; border: 0; border-radius: 5px;
+    background: transparent; color: #69717E; font: inherit; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+  }
+  .pcstock .pc-panelhead .vseg button[aria-pressed="true"] {
+    background: #FFFFFF; color: #191C22; font-weight: 600; box-shadow: 0 1px 2px rgba(17,22,30,.08);
+  }
+
+  /* 목록 패널 안의 검색·필터 줄 */
+  .pcstock .pc-tools {
+    display: flex; flex-wrap: wrap; gap: 8px; flex: none;
+    padding: 10px 12px; border-bottom: 1px solid #DFE4EB; background: #FFFFFF;
+  }
+  .pcstock .pc-tools > .srch {
+    position: relative; flex: 1 1 100%; width: 100%; min-width: 0; max-width: none;
+    height: 34px; min-height: 34px;
+  }
+  .pcstock .pc-tools > .srch input {
+    width: 100%; height: 34px; min-height: 34px; box-sizing: border-box;
+    padding: 0 10px 0 33px; font-size: 13px;
+    border: 1px solid #D5DAE1; border-radius: 6px; background: #FFFFFF;
+  }
+  .pcstock .pc-tools > .srch .i2 { width: 17px; height: 17px; left: 10px; top: 9px; }
+  .pcstock .pc-tools-row {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; min-width: 0;
+  }
+  .pcstock .pc-tools-row .erp-room-buttons { height: 32px; min-height: 32px; }
+  .pcstock .pc-tools-row .erp-room-buttons button {
+    height: 32px; min-height: 32px; padding: 0 10px; font-size: 12.5px;
+  }
+  .pcstock .pc-tools-row .erp-sort { height: 32px; min-height: 32px; }
+  .pcstock .pc-tools-row .erp-sort button { height: 32px; min-height: 32px; padding: 0 6px; min-width: 34px; }
+  .pcstock .pc-tools-row .erp-sort select {
+    height: 32px; min-height: 32px; width: 98px; min-width: 98px; max-width: 98px;
+    flex: 0 0 98px; font-size: 12.5px; padding: 0 20px 0 7px;
+  }
+  .pcstock .pc-tools-row .btn.fbtn {
+    height: 32px; min-height: 32px; padding: 0 10px; font-size: 12.5px;
+    border: 1px solid #D5DAE1; border-radius: 6px; color: #3A4250; background: #FFFFFF;
+  }
+  .pcstock .pc-tools-row .chk2 { min-height: 32px; font-size: 12.5px; margin-left: auto; }
+  .pcstock .pc-tools-row .chk2 input { width: 15px; height: 15px; }
+
+  /* 필터 칩은 툴바 바로 아래 */
+  .pcstock .pc-chips:not(:empty) { flex: none; padding: 8px 12px 0; margin: 0; }
+  .pcstock .pc-chips:empty { display: none; }
+  .pcstock .pc-listhead { flex: none; }
+}
+
+/* ---------- 입출고 등록: 왼쪽 패널 안 조건 ---------- */
+.eg3 .e-side > .mv-dir {
+  display: flex; gap: 2px; padding: 3px; margin: 10px 12px 0; width: auto; max-width: none;
+  grid-template-columns: none; border: 0; border-radius: 7px; background: #EEF0F3;
+}
+.eg3 .e-side > .mv-dir button {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: row; align-items: center; justify-content: center;
+  gap: 4px; height: 32px; min-height: 32px; padding: 0 6px; border: 0; border-radius: 5px;
+  background: transparent; color: #69717E; font: inherit; box-shadow: none; text-align: center;
+  white-space: nowrap; overflow: hidden; cursor: pointer;
+}
+.eg3 .e-side > .mv-dir button b { font-size: 12.5px; font-weight: 600; }
+.eg3 .e-side > .mv-dir button span { font-size: 11px; font-weight: 400; color: #69717E; }
+.eg3 .e-side > .mv-dir button[aria-pressed="true"] {
+  background: #FFFFFF; color: #191C22; border: 0; box-shadow: 0 1px 2px rgba(17,22,30,.08);
+}
+.eg3 .e-side > .mv-dir button[aria-pressed="true"] span { color: #495567; }
+@media (max-width: 1250px) {
+  .eg3 .e-side > .mv-dir button span { display: none; }
+}

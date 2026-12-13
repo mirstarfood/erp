@@ -548,20 +548,20 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=pv1213c">
-<link rel="stylesheet" href="css/cal.css?v=pv1213c">
-<link rel="stylesheet" href="css/samcal.css?v=pv1213c">
-<link rel="stylesheet" href="css/samcalpc.css?v=pv1213c">
-<link rel="stylesheet" href="css/samtask.css?v=pv1213c">
-<link rel="stylesheet" href="css/erp-nav.css?v=pv1213c">
-<script src="js/erp-nav.js?v=pv1213c"></script>
+<link rel="stylesheet" href="css/erp.css?v=pv1213d">
+<link rel="stylesheet" href="css/cal.css?v=pv1213d">
+<link rel="stylesheet" href="css/samcal.css?v=pv1213d">
+<link rel="stylesheet" href="css/samcalpc.css?v=pv1213d">
+<link rel="stylesheet" href="css/samtask.css?v=pv1213d">
+<link rel="stylesheet" href="css/erp-nav.css?v=pv1213d">
+<script src="js/erp-nav.js?v=pv1213d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=pv1213c"></script>
-<script src="js/cal.js?v=pv1213c"></script>
-<script src="js/calui.js?v=pv1213c"></script>
-<script src="js/samcal.js?v=pv1213c"></script>
-<script src="js/samcalpc.js?v=pv1213c"></script>
-<script src="js/samtask.js?v=pv1213c"></script>
+<script src="js/backend.js?v=pv1213d"></script>
+<script src="js/cal.js?v=pv1213d"></script>
+<script src="js/calui.js?v=pv1213d"></script>
+<script src="js/samcal.js?v=pv1213d"></script>
+<script src="js/samcalpc.js?v=pv1213d"></script>
+<script src="js/samtask.js?v=pv1213d"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -2228,17 +2228,48 @@ function pcStockDetail(p,val,ws){
  '<div class="pc-sechead"><h3>로트별 재고 <small>'+lots.length+'개</small></h3><span>소비기한 빠른 순</span></div><div class="pc-table"><table class="pc-balance-table"><colgroup><col style="width:21%"><col style="width:15%"><col style="width:19%"><col style="width:13%"><col style="width:13%"><col style="width:15%"><col style="width:4%"></colgroup><thead><tr><th>업체명</th><th>입고일</th><th>소비기한</th><th class="num cold">'+(raw?'냉동':'재고')+' ('+unit+')</th><th class="num chill">'+(raw?'냉장 ('+unit+')':'단위')+'</th><th class="num" title="조회된 품목 재고 대비 각 로트의 비중">잔량</th><th></th></tr></thead><tbody>'+rows+(lots.length<4?'<tr class="pc-spacer" aria-hidden="true"><td colspan="7"></td></tr>':'')+'</tbody><tfoot><tr><td colspan="3">합계</td>'+(raw?'<td class="num cold">'+kg(p.w.F)+'</td><td class="num chill">'+kg(p.w.R)+'</td>':'<td class="num">'+kg(p.q)+'</td><td class="num">'+unit+'</td>')+'<td class="num pc-balance-total">'+kg(p.q)+' <small>'+unit+'</small></td><td></td></tr></tfoot></table></div>'+
  '<p class="pc-note">로트를 선택하면 아래에서 상세정보를 확인할 수 있습니다.'+(raw&&p.w.A>0.004?' 기타 보관 '+kg(p.w.A)+' '+unit:'')+'</p><div class="pc-lower"><section class="pc-lot" aria-label="개별 로트 상세">'+pcStockLot(p,L)+'</section><section class="pc-history" aria-label="최근 이력"><div class="pc-histhead"><button type="button" data-act="pcHistory" aria-expanded="'+open+'"><b>최근 이력 <small>'+hist.length+'건</small></b><span>'+(open?'접기 ▴':'펼치기 ▾')+'</span></button><button type="button" class="dlink" data-act="pledger" data-v="'+esc(p.L.n)+'">전체</button></div>'+(open?(hist.length?hist.slice(0,30).map(pcStockTx).join(''):'<p class="pc-note">이력이 없습니다.</p>'):'')+'</section></div>';
 }
+function stockTools(){
+ const u=st.ui.stock;
+ return '<div class="pc-tools" role="group" aria-label="목록 조건">'+
+   '<label class="srch">'+IC2.search+'<input type="search" data-f="stock.q" placeholder="품목명, 업체, 원산지, 브랜드 검색" value="'+esc(u.q)+'" aria-label="검색"></label>'+
+   '<div class="pc-tools-row">'+erpRoomButtons()+filterBtn('stock')+erpSortControl()+
+     '<label class="chk2"><input type="checkbox" data-f="stock.zero"'+(u.zero?' checked':'')+'>재고 0 포함</label></div></div>';
+}
 function pcStockRender(box,arr,val,ws,sum){
- const u=st.ui.stock,prods=groupProds(arr,val,ws),byKey=new Map(prods.map(p=>[p.k,p])),old=box.querySelector('.pcstock'),same=old&&old.dataset.cat===st.ui.cat&&old.dataset.query===u.q;
- const saved={};if(same)for(const k of ['list','detail','table','lot','history'])saved[k]=old.querySelector('.pc-'+k)?.scrollTop||0;
+ const u=st.ui.stock,prods=groupProds(arr,val,ws),byKey=new Map(prods.map(p=>[p.k,p]));
+ const sm=$('#stockSum');if(sm)sm.innerHTML=sum;
+ /* 패널 틀·검색창은 한 번만 만들고, 바뀌는 것은 목록과 상세만 다시 그립니다(입력 중 포커스 유지). */
+ if(!box.querySelector('.pcstock')){
+  box.innerHTML='<div class="pcstock"><section class="pc-left">'+
+   '<div class="pc-panelhead"><h2>품목 목록</h2>'+viewSeg()+'</div>'+stockTools()+
+   '<div class="chips pc-chips" id="stockChips"></div>'+
+   '<div class="pc-listhead" id="pcListHead"></div><div class="pc-list" id="pcList"></div></section>'+
+   '<section class="pc-right" aria-label="상품 상세"><div class="pc-panelhead"><h2>품목 상세정보</h2></div><div class="pc-detail" id="pcDetail"></div></section></div>';
+ }
+ const ch=$('#stockChips');if(ch)ch.innerHTML=chipsHtml('stock');
  if(u.pcCat!==st.ui.cat){u.pcLot=null;u.pcHistory=true;u.pcCat=st.ui.cat}
  if(!byKey.has(u.sel))u.sel=prods[0]?.k||'';
- const p=byKey.get(u.sel),sameProduct=same&&old.dataset.product===u.sel;
+ const p=byKey.get(u.sel);
  if(u.pcLot&&!p?.lots.some(x=>x.id===u.pcLot))u.pcLot=null;
- const total=u.view==='prod'?prods.length:arr.length,shown=u.view==='prod'?prods.slice(0,u.limit).map(p=>pcStockRow(p,null,val,ws)):arr.slice(0,u.limit).map(L=>pcStockRow(byKey.get(prodKey(L)),L,val,ws));
- box.innerHTML=sum+'<div class="pcstock" data-cat="'+esc(st.ui.cat)+'" data-query="'+esc(u.q)+'" data-product="'+esc(u.sel)+'"><section class="pc-left"><div class="pc-panelhead"><h2>품목 목록</h2></div><div class="pc-listhead"><span>'+(u.view==='prod'?'품목명 / 원산지':'로트명 / 원산지')+'</span><span>로트</span><span>총재고</span></div><div class="pc-list">'+(shown.length?shown.join(''):'<p class="pc-note">조건에 맞는 재고가 없습니다.</p>')+(total>shown.length?'<button type="button" class="more1" data-act="more" data-k="stock">'+(total-shown.length)+'개 더 보기</button>':'')+'</div></section><section class="pc-right" aria-label="상품 상세"><div class="pc-panelhead"><h2>품목 상세정보</h2></div><div class="pc-detail">'+pcStockDetail(p,val,ws)+'</div></section></div>';
- const root=box.querySelector('.pcstock');if(same)root.querySelector('.pc-list').scrollTop=saved.list||0;
- if(sameProduct)for(const k of ['detail','table','lot','history']){const el=root.querySelector('.pc-'+k);if(el)el.scrollTop=saved[k]||0}
+ const head=$('#pcListHead');
+ if(head)head.innerHTML='<span>'+(u.view==='prod'?'품목명 / 원산지':'로트명 / 원산지')+'</span><span>로트</span><span>총재고</span>';
+ const total=u.view==='prod'?prods.length:arr.length;
+ const shown=u.view==='prod'?prods.slice(0,u.limit).map(x=>pcStockRow(x,null,val,ws)):arr.slice(0,u.limit).map(L=>pcStockRow(byKey.get(prodKey(L)),L,val,ws));
+ const list=$('#pcList');
+ if(list){
+  const sig=st.ui.cat+'|'+u.q+'|'+u.view;
+  const keep=list.dataset.sig===sig?list.scrollTop:0;
+  list.dataset.sig=sig;
+  list.innerHTML=(shown.length?shown.join(''):'<p class="pc-note">조건에 맞는 재고가 없습니다.</p>')+(total>shown.length?'<button type="button" class="more1" data-act="more" data-k="stock">'+(total-shown.length)+'개 더 보기</button>':'');
+  list.scrollTop=keep;
+ }
+ const det=$('#pcDetail');
+ if(det){
+  const keep=det.dataset.sel===u.sel?det.scrollTop:0;
+  det.dataset.sel=u.sel;
+  det.innerHTML=pcStockDetail(p,val,ws);
+  det.scrollTop=keep;
+ }
 }
 
 function prodRow(p){
@@ -2283,17 +2314,20 @@ function renderStock(){
   const u=st.ui.stock;
   if(!['exp','name','qty','in','val','thaw'].includes(u.sort))u.sort='exp';
   if(st.ui.cat!=='M'&&u.sort==='thaw'){u.sort='exp';u.reverseSort=false}
-  const opts=[['exp','소비기한 빠른 순'],['name','품목명 순'],['qty','재고 많은 순'],['in','최근 입고 순'],['val','재고금액 순'],['thaw','해동 오래된 순']];
-  $('#main').innerHTML=ph(erpStockTitle(),stockWide()?'상품을 고르면 오른쪽에 로트와 이력이 보입니다':'상품을 누르면 로트와 이력이 보입니다','<button type="button" class="b1 needs-dl" data-act="xStock">'+IC2.dl+'엑셀 다운로드</button>')+
-    erpStockTabs()+'<div class="tb1">'+
+  const head=ph(erpStockTitle(),stockWide()?'상품을 고르면 오른쪽에 로트와 이력이 보입니다':'상품을 누르면 로트와 이력이 보입니다','<button type="button" class="b1 needs-dl" data-act="xStock">'+IC2.dl+'엑셀 다운로드</button>')+erpStockTabs();
+  /* PC(951px 이상): 검색·필터·정렬·보관 위치를 왼쪽 품목 목록 패널 안으로 넣습니다. */
+  if(stockWide()){
+    $('#main').innerHTML=head+'<div id="stockSum"></div><div id="stockBody"></div>';
+  }else{
+    $('#main').innerHTML=head+'<div class="tb1">'+
       erpRoomButtons()+
       '<label class="srch">'+IC2.search+'<input type="search" data-f="stock.q" placeholder="품목명, 업체, 원산지, 브랜드 검색" value="'+esc(u.q)+'" aria-label="검색"></label>'+
       filterBtn('stock')+
       erpSortControl()+
       '<label class="chk2"><input type="checkbox" data-f="stock.zero"'+(u.zero?' checked':'')+'>재고 0 포함</label>'+
       '<span class="grow"></span>'+viewSeg()+'</div>'+
-    '<div class="chips" id="stockChips"></div><div id="stockBody"></div>';
-
+      '<div class="chips" id="stockChips"></div><div id="stockBody"></div>';
+  }
   updateStock();
 }
 function updateStock(){
@@ -2350,21 +2384,17 @@ function renderEntry(){
   syncHash();
   const moving=e.mode==='thaw'||e.mode==='refreeze';
   const TT={in:['입고','들어온 원료·제품을 로트 단위로 등록합니다'],out:['출고','소비기한이 빠른 로트부터 보여 줍니다'],thaw:['이동 · 해동/재냉동','원료육을 냉동고와 냉장고 사이에서 옮깁니다'],refreeze:['이동 · 해동/재냉동','원료육을 냉동고와 냉장고 사이에서 옮깁니다'],adj:['재고 조정','실제로 잰 수량으로 장부 재고를 맞춥니다']}[e.mode];
-  const sw=e.mode==='in'?'<a class="b1" href="#out">'+IC2.out+'출고로 전환</a>':e.mode==='out'?'<a class="b1" href="#in">'+IC2.in+'입고로 전환</a>':'';
-  let h=ph(TT[0],TT[1],sw);
+  let h=ph(TT[0],TT[1],'');
   const nd=noData();if(nd){m.innerHTML=h+nd;return}
   if(st.canWrite===false){m.innerHTML=h+'<section class="dc"><p class="dempty">보기 전용 권한이라 등록할 수 없습니다.</p></section>';return}
-  h+='<div class="e-modes" role="group" aria-label="등록 종류">'+[['in','입고'],['out','출고'],['thaw','이동'],['adj','조정']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0]||(o[0]==='thaw'&&moving))+'">'+o[1]+'</button>').join('')+'</div>';
-  h+='<div class="e-conditions">';
-  if(moving)h+='<div class="mv-dir" role="group" aria-label="이동 방향"><button type="button" data-act="mode" data-v="thaw" aria-pressed="'+(e.mode==='thaw')+'"><b>해동</b><span>냉동고 → 냉장고</span></button><button type="button" data-act="mode" data-v="refreeze" aria-pressed="'+(e.mode==='refreeze')+'"><b>재냉동</b><span>냉장고 → 냉동고</span></button></div>';
-  else if(e.mode!=='in')h+='<nav class="ctabs" aria-label="구분">'+CATS.map(x=>'<button type="button" data-act="ecat" data-v="'+x.k+'" aria-pressed="'+(e.cat===x.k)+'">'+x.label+'</button>').join('')+'</nav>';
-  if(e.mode==='in')h+='<span class="e-conditions-note">등록할 품목을 선택하세요.</span>';
-  h+='</div>';
+  /* 등록 종류(입고·출고·이동·조정)는 왼쪽 사이드바가 이미 맡습니다. 상단 중복 탭은 두지 않습니다. */
+  if(!moving&&e.mode!=='in')h+='<div class="e-conditions"><nav class="ctabs" aria-label="구분">'+CATS.map(x=>'<button type="button" data-act="ecat" data-v="'+x.k+'" aria-pressed="'+(e.cat===x.k)+'">'+x.label+'</button>').join('')+'</nav></div>';
   let left;
   if(e.mode==='in'){
     left='<aside class="e-side" aria-label="품목 선택"><div class="es-h"><h2>품목 선택</h2><small>품목 검색</small></div><div id="ipBox" class="f e-pickerbody"><label class="srch ipq">'+IC2.search+'<input type="search" data-f="entry.ipq" value="'+esc(e.ipq||'')+'" placeholder="품목명, 원산지, 업체, 브랜드 (초성도 됩니다)" aria-label="품목 검색" enterkeyhint="search"></label><div class="iplist" id="itemPick"></div></div></aside>';
   }else{
     left='<aside class="e-side" aria-label="로트 선택"><div class="es-h"><h2>'+(moving?ROOM[entryWh()]+' 원료육 로트':'로트 선택')+'</h2><small>'+(moving?'원료육만 옮길 수 있습니다':'소비기한 빠른 순')+'</small></div>'+
+      (moving?'<div class="mv-dir" role="group" aria-label="이동 방향">'+[['thaw','해동','(냉동→냉장)'],['refreeze','재냉동','(냉장→냉동)']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0])+'"><b>'+o[1]+'</b><span>'+o[2]+'</span></button>').join('')+'</div>':'')+
       (!moving&&e.cat==='M'?'<div class="seg2" role="group" aria-label="창고">'+[['F','냉동고'],['R','냉장고']].map(o=>'<button type="button" data-act="set" data-k="entry.wh" data-v="'+o[0]+'" aria-pressed="'+(e.wh===o[0])+'">'+o[1]+'</button>').join('')+'</div>':'')+
       '<label class="srch">'+IC2.search+'<input type="search" data-f="entry.search" value="'+esc(e.search)+'" placeholder="품목명, 업체, 브랜드 검색" aria-label="로트 검색"></label>'+
       (e.mode==='adj'?'<small class="es-note">검색하면 재고가 0인 로트도 보입니다</small>':'')+

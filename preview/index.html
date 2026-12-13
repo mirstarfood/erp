@@ -2050,6 +2050,7 @@ function renderPage(){
 function route(){
   let hs=location.hash.replace(/^#/,'');let pp=hs.split('/');
   if(pp[0]==='tasks'){pp[0]='cal';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 옛 #tasks 링크·알림은 캘린더로 (일정은 그대로 열립니다) */
+  if(pp[0]==='home'){pp[0]='stock';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 홈이 없어졌으므로 옛 #home 링크는 재고현황으로 */
   const h=hs.split('/')[0];let r=ROUTES.includes(h)?h:'stock';const al=ALIAS[h];
   if(al){r=al[0];
     if(r==='entry'){let e=st.ui.entry,m=al[1];if(!(m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze'))&&e.mode!==m){e=switchDraft(m);e.err='';const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>0.004))))e.lot=''}}

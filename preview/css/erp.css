@@ -1354,6 +1354,24 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 /* 기간선택 박스는 모바일 전용. PC는 [◀] [기간] [▶] 화살표를 쓴다. */
 #main .eg3 .led-side .per-box{display:none}
 
+/* 모바일: 재고현황의 정렬 박스와 기간선택 박스를 테두리 포함 38px로 맞춘다
+   (필터 버튼 38px와 높이·위치가 1px도 틀리지 않게). */
+@media (max-width:759px){
+  #main .tb1 .erp-sort{
+    height:38px;
+    min-height:38px;
+    max-height:38px;
+    box-sizing:border-box;
+  }
+  #main .tb1 .erp-sort>button,
+  #main .tb1 .erp-sort>select{
+    height:36px;
+    min-height:0;
+    max-height:36px;
+    box-sizing:border-box;
+  }
+}
+
 @media (max-width:759px){
 
   /* 1) 바깥 상자 없애기 */
@@ -1421,7 +1439,15 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
     height:38px;
     min-height:38px;
     max-height:38px;
+    box-sizing:border-box;
     flex:none;
+  }
+  #main .eg3 .led-side .per-box>.pcal,
+  #main .eg3 .led-side .per-box>.psel{
+    height:36px;
+    min-height:0;
+    max-height:36px;
+    box-sizing:border-box;
   }
   #main .eg3 .led-side .per-box .pcal .i2{width:18px;height:18px;color:#3A4250}
   #main .eg3 .led-side .fbtn{

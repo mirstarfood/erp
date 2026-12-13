@@ -13,4 +13,15 @@
   <figure><figcaption id="cap-a">stock</figcaption><iframe id="fa" src="preview/?v=pv1213o#stock" title="stock"></iframe></figure>
   <figure><figcaption id="cap-b">ledger</figcaption><iframe id="fb" src="preview/?v=pv1213o#ledger" title="ledger"></iframe></figure>
 </div>
+<script>
+/* QA page only: mobile browsers use overlay scrollbars, so hide the desktop scrollbar gutter
+   and let each iframe lay out at exactly 390 CSS px. */
+const hide='*{scrollbar-width:none!important}*::-webkit-scrollbar{width:0!important;height:0!important}';
+for(const id of ['fa','fb']){
+  const f=document.getElementById(id);
+  const apply=()=>{try{const d=f.contentDocument;if(!d||!d.head)return;const s=d.createElement('style');s.textContent=hide;d.head.appendChild(s);}catch(e){}};
+  f.addEventListener('load',apply);
+  apply();
+}
+</script>
 </body></html>

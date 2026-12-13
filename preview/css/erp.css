@@ -1282,6 +1282,11 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main .eg3 .es-list{flex:0 1 auto;max-height:min(320px,46vh)}
   #main .eg3 .e-main>.e-form{flex:0 1 auto}
   #main .eg3 .e-formbody{flex:0 1 auto;overflow:visible}
+  /* 입출고내역: 모바일에서는 '기록 목록 · N건' 머리글 바를 감춘다.
+     PC 2단에서는 왼쪽 목록/오른쪽 상세 머리글 높이를 맞추는 용도라 그대로 둔다.
+     CSS로만 감추므로 JS의 #ledCount 갱신은 그대로 안전하게 동작한다. */
+  #main .eg3 .led-side>.es-h{display:none}
+  #main .eg3 .led-side>.side-tools{padding-top:12px}
 }
 
 @media (min-width:951px){

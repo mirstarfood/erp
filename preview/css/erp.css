@@ -1287,7 +1287,7 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 /* 모바일(≤959px): 패널 높이가 auto이므로 "남는 높이를 나눠 갖는" flex 규칙을 풀어
    목록과 입력폼이 제 높이를 갖고 페이지가 스크롤되게 한다(운영 화면과 같은 동작).
    PC(≥951px)의 2단 고정 레이아웃에는 관여하지 않는다. */
-@media (max-width:959px){
+@media (max-width:950px){
   #main .eg3 .e-side>#itemPick,
   #main .eg3 .es-list{flex:0 1 auto;max-height:min(320px,46vh)}
   #main .eg3 .e-main>.e-form{flex:0 1 auto}

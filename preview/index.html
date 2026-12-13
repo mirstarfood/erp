@@ -2537,7 +2537,7 @@ function updateLedger(){
   if(wide&&u.sel===undefined)u.sel=shown[0].id;
   const cnt={};for(const t of rows)cnt[t.d]=(cnt[t.d]||0)+1;
   const groups=[];let cur=null;for(const t of shown){if(!cur||cur.d!==t.d){cur={d:t.d,list:[]};groups.push(cur)}cur.list.push(t)}
-  const head='<thead><tr><th style="width:9%">시각</th><th style="width:11%">종류</th><th>품목</th><th style="width:11%">보관</th><th class="r" style="width:14%">수량</th><th class="r" style="width:13%">금액(원)</th><th style="width:11%">작성자</th></tr></thead>';
+  const head='<thead><tr><th style="width:8%">시각</th><th style="width:10%">종류</th><th>품목</th><th style="width:11%">보관</th><th class="r" style="width:13%">수량</th><th class="r" style="width:13%">금액(원)</th><th style="width:9%">작성자</th></tr></thead>';
   const list=groups.map(g=>'<section class="lg"><h2>'+esc(dayTitle(g.d))+' · '+cnt[g.d]+'건</h2>'+(wide?'<table class="ltab">'+head+'<tbody>'+g.list.map(ltr).join('')+'</tbody></table>':g.list.map(t=>txLine(t,false)).join(''))+'</section>').join('');
   const more=rows.length>shown.length?'<button type="button" class="more1" data-act="more" data-k="ledger">'+(rows.length-shown.length)+'건 더 보기</button>':'';
   box.innerHTML='<div class="plist lgl">'+list+more+'</div>';

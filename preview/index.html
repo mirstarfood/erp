@@ -548,27 +548,26 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=pv1213g">
-<link rel="stylesheet" href="css/cal.css?v=pv1213g">
-<link rel="stylesheet" href="css/samcal.css?v=pv1213g">
-<link rel="stylesheet" href="css/samcalpc.css?v=pv1213g">
-<link rel="stylesheet" href="css/samtask.css?v=pv1213g">
-<link rel="stylesheet" href="css/erp-nav.css?v=pv1213g">
-<script src="js/erp-nav.js?v=pv1213g"></script>
+<link rel="stylesheet" href="css/erp.css?v=pv1213h">
+<link rel="stylesheet" href="css/cal.css?v=pv1213h">
+<link rel="stylesheet" href="css/samcal.css?v=pv1213h">
+<link rel="stylesheet" href="css/samcalpc.css?v=pv1213h">
+<link rel="stylesheet" href="css/samtask.css?v=pv1213h">
+<link rel="stylesheet" href="css/erp-nav.css?v=pv1213h">
+<script src="js/erp-nav.js?v=pv1213h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=pv1213g"></script>
-<script src="js/cal.js?v=pv1213g"></script>
-<script src="js/calui.js?v=pv1213g"></script>
-<script src="js/samcal.js?v=pv1213g"></script>
-<script src="js/samcalpc.js?v=pv1213g"></script>
-<script src="js/samtask.js?v=pv1213g"></script>
+<script src="js/backend.js?v=pv1213h"></script>
+<script src="js/cal.js?v=pv1213h"></script>
+<script src="js/calui.js?v=pv1213h"></script>
+<script src="js/samcal.js?v=pv1213h"></script>
+<script src="js/samcalpc.js?v=pv1213h"></script>
+<script src="js/samtask.js?v=pv1213h"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
 <div class="layout">
   <nav class="nav erp-nav" aria-label="주 메뉴">
-    <a class="brand" href="#home" aria-label="MirstarFood ERP 대시보드"><img src="assets/logo.png" alt=""><span class="bt"><b>MirstarFood ERP</b><small>원료·제품 재고관리</small></span></a>
-    <a class="erp-major" href="#home" data-r="home"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>대시보드</span></a>
+    <a class="brand" href="#stock" aria-label="MirstarFood ERP 재고현황"><img src="assets/logo.png" alt=""><span class="bt"><b>MirstarFood ERP</b><small>원료·제품 재고관리</small></span></a>
     <a class="erp-major" href="#cal" data-r="cal"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17v15h-17zM3.5 10h17M8 3v4M16 3v4"/></svg><span>캘린더</span><span class="cl-badge" data-cl-badge hidden></span></a>
     <div class="erp-major erp-major-group"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></svg><span>재고관리</span></div>
     <div class="erp-stock-row"><a class="erp-mid" href="#stock" data-r="stock"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></svg><span>재고현황</span></a><button type="button" class="erp-stock-toggle" aria-label="재고현황 하위 메뉴 접기" aria-expanded="true" aria-controls="erpStockChildren"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
@@ -585,11 +584,11 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
     <button type="button" class="acct" data-acct aria-label="내 계정"><span class="acct-av" aria-hidden="true"></span><span class="bt"><b class="acct-name">내 계정</b><small class="acct-role"></small></span><span class="acct-badge" hidden></span><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </nav>
   <nav class="tabbar" aria-label="하단 메뉴">
-    <a href="#home" data-r="home"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>홈</span></a>
+    <a href="#cal" data-r="cal"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17v15h-17zM3.5 10h17M8 3v4M16 3v4"/></svg><span>캘린더</span><span class="cl-badge tb-badge" data-cl-badge hidden></span></a>
     <a href="#stock" data-r="stock"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></svg><span>재고</span></a>
     <a href="#in" data-r="entry" class="tb-plus"><span class="tp"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>등록</span></a>
     <a href="#ledger" data-r="ledger"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>내역</span></a>
-    <button type="button" data-r="more" data-act="moremenu"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>더보기</span><span class="cl-badge tb-badge" data-cl-badge hidden></span></button>
+    <button type="button" data-r="more" data-act="moremenu"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>더보기</span></button>
   </nav>
   <main id="main" tabindex="-1"></main>
 </div>
@@ -616,7 +615,7 @@ const NAME_LABEL={M:'제품명',P:'제품명',S:'품명',K:'품명'};
 const NAME_PH={M:'예: 목전지',P:'예: 바베큐폭립 500g',S:'예: 불고기 양념',K:'예: 진공 필름 300'};
 const MODES=[['in','입고'],['out','출고'],['thaw','해동'],['refreeze','재냉동'],['adj','재고 조정']];
 const PKINDS=['매입처','출고처','내부'];
-const ROUTES=['home','stock','entry','ledger','report','master','cal','tasks'];
+const ROUTES=['stock','entry','ledger','report','master','cal','tasks'];
 const SIZE_LIMIT=180000;
 const WD=['일','월','화','수','목','금','토'];
 const enc=new TextEncoder();
@@ -746,7 +745,7 @@ const st={
   lots:new Map(),txs:[],stock:new Map(),lotW:new Map(),chill:new Map(),names:new Map(),lists:{},items:new Map(),parts:new Map(),
   sheet:null,fp:null,pk:null,imp:null,impKind:'items',
   ui:{
-    route:'home',cat:loadCat(),
+    route:'stock',cat:loadCat(),
     stock:{q:'',zero:false,sort:'exp',flag:'',limit:150,f:{},room:loadRoom(),view:loadView(),open:new Set(),shut:new Set(),opt:false},
     ledger:{from:ymOf(T0)+'-01',to:lastDay(ymOf(T0)),q:'',showVoid:false,limit:150,f:{}},
     report:{ym:ymOf(T0),wh:'all'},
@@ -2051,7 +2050,7 @@ function renderPage(){
 function route(){
   let hs=location.hash.replace(/^#/,'');let pp=hs.split('/');
   if(pp[0]==='tasks'){pp[0]='cal';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 옛 #tasks 링크·알림은 캘린더로 (일정은 그대로 열립니다) */
-  const h=hs.split('/')[0];let r=ROUTES.includes(h)?h:'home';const al=ALIAS[h];
+  const h=hs.split('/')[0];let r=ROUTES.includes(h)?h:'stock';const al=ALIAS[h];
   if(al){r=al[0];
     if(r==='entry'){let e=st.ui.entry,m=al[1];if(!(m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze'))&&e.mode!==m){e=switchDraft(m);e.err='';const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>0.004))))e.lot=''}}
     else if(st.ui.master.tab!==al[1]){st.ui.master.tab=al[1];st.ui.master.q=''}}
@@ -2089,7 +2088,7 @@ function hiNav(){
   const k=navKey(),r=st.ui.route;
   document.querySelectorAll('.nav a[data-r]').forEach(a=>{if(a.dataset.r===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   erpNavSync();
-  document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'||r==='cal'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 function syncHash(){const k=navKey();if(location.hash.replace(/^#/,'')!==k){try{history.replaceState(null,'','#'+k)}catch(e){}}hiNav()}
 function todayLabel(){const d=new Date();return todayStr().replace(/-/g,'.')+' ('+WD[d.getDay()]+')'}
@@ -2106,8 +2105,8 @@ function moreMenu(open){
   const L=(h,ic,t)=>'<a href="#'+h+'">'+ic+'<span>'+t+'</span>'+IC2.chev+'</a>';
   el.innerHTML='<div class="mm-bd" data-act="moreclose"></div><div class="mm-panel" role="dialog" aria-modal="true" aria-label="더보기">'+
     '<div class="mm-h"><b>더보기</b><button type="button" class="mm-x" data-act="moreclose" aria-label="닫기">'+IC2.x+'</button></div>'+
-    L('cal',i2('M3.5 5h17v15h-17zM3.5 10h17M8 3v4M16 3v4'),'캘린더'+(window.ERPCal?ERPCal.badge():''))+
     '<div class="mm-sec">재고관리</div>'+L('in',IC2.in,'입고등록')+L('out',IC2.out,'출고등록')+L('move',IC2.move,'해동·재냉동')+L('adj',IC2.adj,'재고조정')+
+    '<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+
     '<div class="mm-sec">기초정보</div>'+L('items',IC2.items,'품목관리')+L('parts',IC2.parts,'거래처관리')+
     '<div class="mm-sec">계정</div><button type="button" data-acct>'+IC2.person+'<span>내 계정</span>'+IC2.chev+'</button></div>';
 }

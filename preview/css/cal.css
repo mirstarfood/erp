@@ -191,7 +191,7 @@
 .cv-home{margin-top:16px}
 .cl-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:auto;border-radius:9px;background:#E5484D;color:#FFFFFF;font-size:11px;font-weight:700;line-height:1}
 .cl-badge[hidden]{display:none}
-.tabbar [data-r="more"]{position:relative}
+.tabbar [data-r="more"],.tabbar [data-r="cal"]{position:relative}
 .tabbar .tb-badge{position:absolute;top:5px;left:calc(50% + 4px);margin:0}
 .nav a .cl-badge{margin-left:auto}
 .facts.cv-facts div b .cv-cat{display:inline-flex;font-size:14.5px;color:#191C22}

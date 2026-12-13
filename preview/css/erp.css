@@ -1334,4 +1334,6 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main .eg3.lgr .led-body .ltab td.r small{display:inline;font-size:11.5px;color:#667181;margin-left:2px}
   #main .eg3.lgr .led-body .ltab td.r b{font-size:15px;font-variant-numeric:tabular-nums}
   #main .eg3.lgr .led-body .ltab th{padding-top:9px;padding-bottom:9px}
+  #main .eg3.lgr .led-body .ltab th:last-child,#main .eg3.lgr .led-body .ltab td:last-child{padding-left:14px}
+  #main .eg3.lgr .led-body .ltab th:last-child{text-align:left}
 }

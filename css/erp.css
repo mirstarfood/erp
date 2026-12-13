@@ -733,10 +733,8 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .eg3 .e-today #todayList .rrow{min-height:54px;font-size:13px}
 .eg3 .e-today #todayList .rt{min-width:0}
 .eg3 .e-today #todayList .rq{font-size:14px;font-variant-numeric:tabular-nums}
-#main:has(.eg3)>.e-modes{display:flex;gap:2px;align-self:stretch;min-height:38px;margin:0 0 12px;padding:0;border:1px solid #D5DAE1;border-radius:6px;background:#fff;flex:none;overflow:hidden}
-#main:has(.eg3)>.e-modes button{flex:1 1 0;min-width:0;height:38px;border:0;border-radius:0;background:#fff;color:#495567;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
-#main:has(.eg3)>.e-modes button+button{border-left:1px solid #E0E5EC}
-#main:has(.eg3)>.e-modes button[aria-pressed=true]{background:#E7EEFD;color:#1F54C8;box-shadow:inset 0 -3px #2F6AE8}
+/* 등록 종류 4칸 탭(.e-modes)은 모바일 전용입니다. PC에서는 어떤 상태로도 나타나지 않습니다. */
+@media(min-width:760px){.e-modes,#main:has(.eg3)>.e-modes{display:none!important}}
 #main:has(.eg3)>.e-conditions{display:flex;align-items:center;min-height:48px;margin:0 0 12px;flex:none;min-width:0}
 .e-conditions .ctabs{margin:0;width:100%;min-width:0;gap:18px}
 .e-conditions .mv-dir{max-width:none;width:100%;margin:0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -795,3 +793,555 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 @container(max-width:450px){.eg3 .e-form .f:has(input.dt),.eg3 .e-form .f:has(#erpQty),.eg3 .e-form .f:has([data-f="entry.actual"]){grid-column:1/-1}}
 @media(max-width:759px){.eg3 .e-form .f input.dt,.eg3 .e-form #erpQty,.eg3 .e-form #erpBoxes,.eg3 .e-form [data-f="entry.actual"]{min-height:46px;font-size:16px;padding:10px 12px}.eg3 .e-form .row.nowrap .btn{min-height:46px;height:46px}}
 @media(max-width:520px){.eg3 .e-form .fgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* ==========================================================================
+   공통 설계 규격 (2026-12-13)
+   재고현황 / 입출고 등록 / 입출고내역 세 화면의 공통 레이아웃 규격.
+   운영 루트(루트 index.html, css/erp.css)에 적용되어 있습니다.
+   ========================================================================== */
+@media (min-width: 951px) {
+
+  /* 1) 페이지 셸: 100vh 고정, 안쪽 스크롤만 허용 */
+  #main:has(.pcstock),
+  #main:has(.eg3),
+  #main:has(#ledBody) {
+    max-width: none;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 18px 22px 14px;
+    background: #FFFFFF;
+    box-sizing: border-box;
+  }
+
+  /* 2) 상단 머리글: 56px 고정 / 제목 22px */
+  #main:has(.pcstock) > .ph,
+  #main:has(.eg3) > .ph,
+  #main:has(#ledBody) > .ph {
+    height: 56px;
+    min-height: 56px;
+    max-height: 56px;
+    margin: 0 0 10px;
+    padding: 0;
+    flex: none;
+    overflow: hidden;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+  }
+  #main:has(.pcstock) > .ph > .ph-row,
+  #main:has(.eg3) > .ph > .ph-row,
+  #main:has(#ledBody) > .ph > .ph-row {
+    width: 100%;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px 16px;
+  }
+  #main:has(.pcstock) > .ph h1,
+  #main:has(.eg3) > .ph h1,
+  #main:has(#ledBody) > .ph h1 {
+    font-size: 22px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  #main:has(.pcstock) > .ph p,
+  #main:has(.eg3) > .ph p,
+  #main:has(#ledBody) > .ph p {
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 3) 입출고내역 (#ledBody) */
+  #main:has(#ledBody) > .tb1 {
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+    flex: none;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0 0 10px;
+    box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #main:has(#ledBody) > .tb1 .srch {
+    height: 36px;
+    min-height: 36px;
+    flex: 0 1 auto;
+    width: clamp(240px, 30vw, 420px);
+    min-width: 160px;
+  }
+  #main:has(#ledBody) > .tb1 .srch input {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    margin: 0;
+    box-sizing: border-box;
+    font-size: 14px;
+    border: 1px solid #D5DAE1;
+    background: #FFFFFF;
+    padding: 0 12px 0 36px;
+  }
+  #main:has(#ledBody) > .tb1 .srch .i2 { width: 18px; height: 18px; top: 9px; left: 11px; }
+  #main:has(#ledBody) > .tb1 .b1,
+  #main:has(#ledBody) > .tb1 .chk2 {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    flex: none;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) > .ctabs {
+    height: 38px;
+    min-height: 38px;
+    max-height: 38px;
+    flex: none;
+    margin: 0 0 10px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #E7EBF0;
+    overflow-x: auto;
+  }
+  #main:has(#ledBody) > .ctabs button {
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) > .chips {
+    flex: none;
+    margin: 0 0 10px;
+    min-height: 0;
+  }
+  #main:has(#ledBody) > #ledBody {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #main:has(#ledBody) .sum1 {
+    height: 38px;
+    min-height: 38px;
+    max-height: 38px;
+    flex: none;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px 18px;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: #F6F8FB;
+    border: 1px solid #E7EBF0;
+    padding: 6px 11px;
+    margin: 0 0 12px;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) .sum1 > * { flex: none; }
+
+  /* 입출고내역 본문: 목록 1fr + 상세 390px 2단 그리드 */
+  #main:has(#ledBody) .stk-body {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 12px;
+    align-items: stretch;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+  #main:has(#ledBody) .stk-body:not(:has(> .pdet)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #main:has(#ledBody) .stk-body:has(> .dempty) {
+    display: block;
+    border: 1px solid #DFE4EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    overflow: auto;
+  }
+  #main:has(#ledBody) .stk-body > .plist.lgl {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    flex: none;
+    padding: 0 14px;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: 1px solid #DFE4EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) .plist.lgl .ltab thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #FFFFFF;
+  }
+  #main:has(#ledBody) .stk-body > .pdet {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    flex: none;
+    position: static;
+    top: auto;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: 1px solid #DFE4EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    box-sizing: border-box;
+  }
+  #main:has(#ledBody) .pdet > .pd-h {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+    flex: none;
+    margin: 0;
+    padding: 0 14px;
+    background: #F5F7FA;
+    border-bottom: 1px solid #DFE4EB;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #main:has(#ledBody) .pdet > .pd-h .pd-t { min-width: 0; flex: 1; overflow: hidden; }
+  #main:has(#ledBody) .pdet > .pd-h h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #main:has(#ledBody) .pdet > .pd-h .b1 { margin-left: auto; flex: none; height: 32px; min-height: 32px; padding: 0 11px; font-size: 13px; }
+  #main:has(#ledBody) .pdet > .bigq { margin: 14px 16px 0; }
+  #main:has(#ledBody) .pdet > .facts { margin: 12px 16px 0; }
+  #main:has(#ledBody) .pdet > .row { margin: 14px 16px 0; }
+  #main:has(#ledBody) .pdet > p.small { margin: 8px 16px 0; }
+  #main:has(#ledBody) .pdet > *:last-child { margin-bottom: 16px; }
+
+  /* 4) 공통 패널: 1px #DFE4EB / 6px 라운드 / 흰 배경 */
+  #main:has(.pcstock) > #stockBody {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pcstock { flex: 1 1 0; min-height: 0; }
+  .pcstock .pc-left,
+  .pcstock .pc-right,
+  .eg3 .e-side,
+  .eg3 .e-main,
+  .eg3 .e-today {
+    border: 1px solid #DFE4EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  /* 5) 공통 패널 머리글: 46px / #F5F7FA / 하단 1px 테두리 */
+  .pcstock .pc-panelhead,
+  .eg3 .es-h,
+  .eg3 .e-h,
+  #main:has(#ledBody) .pdet > .pd-h {
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+    flex: none;
+    margin: 0;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #F5F7FA;
+    border-bottom: 1px solid #DFE4EB;
+    box-sizing: border-box;
+    line-height: 1.35;
+  }
+  .pcstock .pc-panelhead h2,
+  .eg3 .es-h h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    min-width: 0;
+  }
+  .eg3 .es-h small { font-size: 12px; color: #667181; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .eg3 .e-h { font-size: 16px; font-weight: 700; color: #20252C; }
+
+  /* 6) 스크롤 영역: 스크롤바 자리 고정 */
+  .pcstock .pc-list,
+  .pcstock .pc-detail,
+  .eg3 .es-list,
+  .eg3 .e-formbody,
+  .eg3 #todayList,
+  #main:has(#ledBody) .plist.lgl {
+    scrollbar-gutter: stable;
+  }
+
+  /* 7) 입출고 등록: 남는 높이를 패널이 나눠 갖도록 */
+  #main:has(.eg3) > .eg3,
+  #main:has(.eg3) > .eg3.ein {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .eg3 .es-list,
+  .eg3 #itemPick,
+  .eg3 #todayList { max-height: none; }
+}
+
+/* 951~1279px: 2단 + 오늘 기록 행이 화면 높이를 넘지 않도록 */
+@media (min-width: 951px) and (max-width: 1279px) {
+  .eg3, .eg3.ein {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 0.9fr);
+    align-items: stretch;
+  }
+  .eg3 .e-side, .eg3 .e-main, .eg3.ein .e-side, .eg3.ein .e-main { min-height: 0; }
+  .eg3 .e-today, .eg3.ein .e-today { grid-column: 1 / -1; min-height: 0; }
+}
+
+/* ==========================================================================
+   2026-12-13 피드백(빨간 박스) 반영 — 운영 루트 적용
+   1) 재고현황: 검색·필터·정렬·보관 위치를 왼쪽 '품목 목록' 패널 안으로
+   2) 입출고 등록: 창고 전환·이동 방향을 왼쪽 선택 패널 안 한 줄 세그먼트로
+   ========================================================================== */
+@media (min-width: 951px) {
+
+  /* ---------- 재고현황 ---------- */
+  #main:has(.pcstock) > #stockSum { flex: none; }
+  #main:has(.pcstock) > #stockSum:empty { display: none; }
+  #main:has(.pcstock) > #stockBody { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+
+  /* 목록 패널 머리글 안의 상품별|로트별 토글 */
+  .pcstock .pc-panelhead .vseg {
+    display: inline-flex; gap: 2px; padding: 3px; flex: none;
+    border: 0; border-radius: 7px; background: #EEF0F3; height: 32px; box-sizing: border-box;
+  }
+  .pcstock .pc-panelhead .vseg button {
+    height: 26px; min-height: 26px; padding: 0 11px; border: 0; border-radius: 5px;
+    background: transparent; color: #69717E; font: inherit; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+  }
+  .pcstock .pc-panelhead .vseg button[aria-pressed="true"] {
+    background: #FFFFFF; color: #191C22; font-weight: 600; box-shadow: 0 1px 2px rgba(17,22,30,.08);
+  }
+
+  /* 목록 패널 안의 검색·필터 줄 */
+  .pcstock .pc-tools {
+    display: flex; flex-wrap: wrap; gap: 8px; flex: none;
+    padding: 10px 12px; border-bottom: 1px solid #DFE4EB; background: #FFFFFF;
+  }
+  .pcstock .pc-tools > .srch {
+    position: relative; flex: 1 1 100%; width: 100%; min-width: 0; max-width: none;
+    height: 34px; min-height: 34px;
+  }
+  .pcstock .pc-tools > .srch input {
+    width: 100%; height: 34px; min-height: 34px; box-sizing: border-box;
+    padding: 0 10px 0 33px; font-size: 13px;
+    border: 1px solid #D5DAE1; border-radius: 6px; background: #FFFFFF;
+  }
+  .pcstock .pc-tools > .srch .i2 { width: 17px; height: 17px; left: 10px; top: 9px; }
+  .pcstock .pc-tools-row {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; min-width: 0;
+  }
+  .pcstock .pc-tools-row .erp-room-buttons { height: 32px; min-height: 32px; }
+  .pcstock .pc-tools-row .erp-room-buttons button {
+    height: 32px; min-height: 32px; padding: 0 10px; font-size: 12.5px;
+  }
+  .pcstock .pc-tools-row .erp-sort { height: 32px; min-height: 32px; }
+  .pcstock .pc-tools-row .erp-sort button { height: 32px; min-height: 32px; padding: 0 6px; min-width: 34px; }
+  .pcstock .pc-tools-row .erp-sort select {
+    height: 32px; min-height: 32px; width: 98px; min-width: 98px; max-width: 98px;
+    flex: 0 0 98px; font-size: 12.5px; padding: 0 20px 0 7px;
+  }
+  .pcstock .pc-tools-row .btn.fbtn {
+    height: 32px; min-height: 32px; padding: 0 10px; font-size: 12.5px;
+    border: 1px solid #D5DAE1; border-radius: 6px; color: #3A4250; background: #FFFFFF;
+  }
+  .pcstock .pc-tools-row .chk2 { min-height: 32px; font-size: 12.5px; margin-left: auto; }
+  .pcstock .pc-tools-row .chk2 input { width: 15px; height: 15px; }
+
+  /* 필터 칩은 툴바 바로 아래 */
+  .pcstock .pc-chips:not(:empty) { flex: none; padding: 8px 12px 0; margin: 0; }
+  .pcstock .pc-chips:empty { display: none; }
+  .pcstock .pc-listhead { flex: none; }
+}
+
+/* ---------- 입출고 등록: 왼쪽 패널 안 조건 ---------- */
+.eg3 .e-side > .mv-dir {
+  display: flex; gap: 2px; padding: 3px; margin: 10px 12px 0; width: auto; max-width: none;
+  grid-template-columns: none; border: 0; border-radius: 7px; background: #EEF0F3;
+}
+.eg3 .e-side > .mv-dir button {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: row; align-items: center; justify-content: center;
+  gap: 4px; height: 32px; min-height: 32px; padding: 0 6px; border: 0; border-radius: 5px;
+  background: transparent; color: #69717E; font: inherit; box-shadow: none; text-align: center;
+  white-space: nowrap; overflow: hidden; cursor: pointer;
+}
+.eg3 .e-side > .mv-dir button b { font-size: 12.5px; font-weight: 600; }
+.eg3 .e-side > .mv-dir button span { font-size: 11px; font-weight: 400; color: #69717E; }
+.eg3 .e-side > .mv-dir button[aria-pressed="true"] {
+  background: #FFFFFF; color: #191C22; border: 0; box-shadow: 0 1px 2px rgba(17,22,30,.08);
+}
+.eg3 .e-side > .mv-dir button[aria-pressed="true"] span { color: #495567; }
+@media (max-width: 1250px) {
+  .eg3 .e-side > .mv-dir button span { display: none; }
+}
+
+/* ==========================================================================
+   2026-12-13 최종안 — 운영 루트 적용
+   1) 6개 화면 모두 2단 (오늘 기록 패널 제거 → 머리글 버튼 + 시트)
+   2) 검색칸을 왼쪽 목록 패널 머리글(46px) 바로 아래 같은 위치·높이·스타일로 통일
+   ========================================================================== */
+
+/* ---------- 공통 패널 · 머리글 · 목록 툴바 ---------- */
+#main .eg3,
+#main .eg3.ein{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+#main .eg3 .e-side,
+#main .eg3 .e-main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:0;gap:0;border:1px solid #DFE4EB;border-radius:6px;background:#fff;overflow:hidden;box-sizing:border-box}
+
+#main .eg3 .es-h,
+#main .eg3 .e-h{display:flex;align-items:center;justify-content:space-between;gap:8px;height:46px;min-height:46px;max-height:46px;flex:none;margin:0;padding:0 14px;background:#F5F7FA;border-bottom:1px solid #DFE4EB;box-sizing:border-box;font-size:16px;font-weight:700;line-height:1.35;color:#20252C}
+#main .eg3 .es-h h2,
+#main .eg3 .e-h h2{margin:0;font-size:16px;font-weight:700;line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main .eg3 .es-h small{font-size:12px;font-weight:400;color:#667181;text-align:right;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main .eg3 .e-h .todaybtn{display:inline-flex;align-items:center;gap:6px;height:30px;min-height:30px;padding:0 10px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#3A4250;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;flex:none;cursor:pointer}
+#main .eg3 .e-h .todaybtn:hover{background:#F7F9FC;border-color:#C6CED9}
+#main .eg3 .e-h .todaybtn b{font-size:12.5px;font-weight:700;color:#1F54C8;font-variant-numeric:tabular-nums}
+
+#main .eg3 .side-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none;padding:10px 12px;border-bottom:1px solid #DFE4EB;background:#FFFFFF;box-sizing:border-box}
+#main .eg3 .side-tools>.srch{position:relative;flex:1 1 100%;width:100%;min-width:0;height:38px;min-height:38px;max-height:38px;margin:0}
+#main .eg3 .side-tools>.srch input{width:100%;height:38px;min-height:38px;max-height:38px;box-sizing:border-box;margin:0;padding:0 12px 0 36px;font-size:14px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;line-height:normal}
+#main .eg3 .side-tools>.srch .i2{width:18px;height:18px;left:11px;top:10px}
+#main .eg3 .side-tools>.es-note{flex:1 1 100%;font-size:12px;color:#667181;margin:0;line-height:1.4}
+#main .eg3 .side-tools>.ferr{flex:1 1 100%;font-size:12px;color:#CF2E2E}
+#main .eg3 .side-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:1 1 100%;min-width:0}
+
+/* 창고 · 이동 방향 한 줄 세그먼트 */
+#main .eg3 .side-row>.seg2{display:flex;gap:2px;width:100%;height:32px;min-height:32px;padding:3px;border:0;border-radius:7px;background:#EEF0F3;box-sizing:border-box}
+#main .eg3 .side-row>.seg2 button{flex:1 1 0;min-width:0;height:26px;min-height:26px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:#69717E;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer}
+#main .eg3 .side-row>.seg2 button[aria-pressed="true"]{background:#FFFFFF;color:#191C22;font-weight:600;box-shadow:0 1px 2px rgba(17,22,30,.08)}
+#main .eg3 .side-row>.mv-dir{display:flex;flex-wrap:nowrap;gap:2px;width:100%;height:32px;min-height:32px;margin:0;padding:3px;max-width:none;border:0;border-radius:7px;background:#EEF0F3;box-sizing:border-box;grid-template-columns:none}
+#main .eg3 .side-row>.mv-dir button{flex:1 1 0;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;height:26px;min-height:26px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:#69717E;font:inherit;box-shadow:none;text-align:center;white-space:nowrap;overflow:hidden;cursor:pointer}
+#main .eg3 .side-row>.mv-dir button b{font-size:12.5px;font-weight:600}
+#main .eg3 .side-row>.mv-dir button span{font-size:11px;font-weight:400;color:#69717E}
+#main .eg3 .side-row>.mv-dir button[aria-pressed="true"]{background:#FFFFFF;color:#191C22;box-shadow:0 1px 2px rgba(17,22,30,.08)}
+#main .eg3 .side-row>.mv-dir button[aria-pressed="true"] span{color:#495567}
+
+/* 구분(원료육·완제품·부재료·부자재) 알약 탭 */
+#main .eg3 .side-row>.e-cats,
+#main .eg3 .side-tools .ctabs{display:flex;flex-wrap:nowrap;gap:4px;width:100%;height:30px;min-height:30px;margin:0;border:0;overflow-x:auto;scrollbar-width:none}
+#main .eg3 .side-row>.e-cats button,
+#main .eg3 .side-tools .ctabs button{display:inline-flex;align-items:center;gap:5px;height:30px;min-height:30px;margin:0;padding:0 10px;border:1px solid #DCE2E9;border-radius:999px;background:#FFFFFF;color:#4C5869;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;flex:none;cursor:pointer}
+#main .eg3 .side-row>.e-cats button span,
+#main .eg3 .side-tools .ctabs button span{font-size:11.5px;font-weight:600;color:#8793A3}
+#main .eg3 .side-row>.e-cats button[aria-pressed="true"],
+#main .eg3 .side-tools .ctabs button[aria-pressed="true"]{border-color:#B9CDF5;background:#EFF4FD;color:#1F54C8;font-weight:600;box-shadow:none}
+#main .eg3 .side-row>.e-cats button[aria-pressed="true"] span,
+#main .eg3 .side-tools .ctabs button[aria-pressed="true"] span{color:#1F54C8}
+
+/* 목록 본문 */
+#main .eg3 .es-list{flex:1 1 0;min-height:0;max-height:none;margin:0;padding:8px 0 10px;overflow:auto;scrollbar-gutter:stable}
+#main .eg3 .e-side>#itemPick{display:flex;flex-direction:column;flex:1 1 0;min-height:0;max-height:none;margin:0;padding:8px 0 10px;border:0;border-radius:0;overflow:auto;scrollbar-gutter:stable;background:#FFFFFF}
+#main .eg3 .side-tools+.es-list,
+#main .eg3 .side-tools+#itemPick{border-top:0}
+#main .eg3 .iplist .ip,#main .eg3 #lotList .pick{min-height:54px;padding:9px 12px}
+
+/* 오른쪽 입력 패널 */
+#main .eg3 .e-main>.e-form{display:flex;flex-direction:column;flex:1 1 0;min-height:0;margin:0}
+#main .eg3 .e-formbody{flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:14px}
+#main .eg3 .e-btns{flex:none;padding:12px 14px;border-top:1px solid #DFE4EB;background:#FFFFFF;display:flex;align-items:center;gap:8px}
+
+/* 오늘 등록내역 시트 */
+.today-list{display:flex;flex-direction:column;border:1px solid #E5E8ED;border-radius:6px;overflow:hidden}
+.today-list .rrow{border-radius:0}
+
+/* 모바일(≤959px): 패널 높이가 auto이므로 "남는 높이를 나눠 갖는" flex 규칙을 풀어
+   목록과 입력폼이 제 높이를 갖고 페이지가 스크롤되게 한다(운영 화면과 같은 동작).
+   PC(≥951px)의 2단 고정 레이아웃에는 관여하지 않는다. */
+@media (max-width:950px){
+  #main .eg3 .e-side>#itemPick,
+  #main .eg3 .es-list{flex:0 1 auto;max-height:min(320px,46vh)}
+  #main .eg3 .e-main>.e-form{flex:0 1 auto}
+  #main .eg3 .e-formbody{flex:0 1 auto;overflow:visible}
+}
+
+@media (min-width:951px){
+  /* 화면 셸: 머리글 56px + 남는 높이를 패널이 나눠 갖는다 */
+  #main:has(.eg3){max-width:none;width:100%;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:18px 22px 14px;box-sizing:border-box;background:#FFFFFF}
+  #main:has(.eg3)>.ph{height:56px;min-height:56px;max-height:56px;flex:none;margin:0 0 10px;padding:0;display:flex;align-items:center;overflow:hidden}
+
+  /* 2단 그리드 */
+  #main .eg3,
+  #main .eg3.ein{flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(380px,42fr) minmax(0,58fr)}
+  #main .eg3.lgr{grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr)}
+  #main .eg3.lgr.one{grid-template-columns:minmax(0,1fr)}
+
+  /* 요약 바 1줄 */
+  #main:has(.eg3)>#ledSum,
+  #main:has(.pcstock)>#stockSum{flex:none}
+  #main:has(.eg3)>#ledSum:empty,
+  #main:has(.pcstock)>#stockSum:empty{display:none}
+  #main .sum1{height:38px;min-height:38px;max-height:38px;flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:6px 18px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;background:#F6F8FB;border:1px solid #E7EBF0;border-radius:4px;padding:6px 11px;margin:0 0 10px;font-size:13px;box-sizing:border-box}
+  #main .sum1>*{flex:none}
+  #main .sum1 b{font-size:13.5px;color:#20252C;font-variant-numeric:tabular-nums}
+
+  /* 재고현황: 같은 2단 비율·같은 검색 위치 */
+  #main .pcstock{display:grid;grid-template-columns:minmax(380px,42fr) minmax(0,58fr);gap:12px;flex:1 1 0;min-height:0;overflow:hidden;border:0;border-radius:0;background:transparent}
+  #main .pcstock .pc-left,
+  #main .pcstock .pc-right{border:1px solid #DFE4EB;border-radius:6px;background:#FFFFFF;min-width:0;min-height:0;overflow:hidden}
+  #main .pcstock .pc-left{border-right:1px solid #DFE4EB}
+  #main .pcstock .pc-panelhead{height:46px;min-height:46px;max-height:46px;padding:0 14px;background:#F5F7FA;border-bottom:1px solid #DFE4EB;display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box}
+  #main .pcstock .pc-panelhead h2{margin:0;font-size:16px;font-weight:700;line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #main .pcstock .pc-tools{padding:10px 12px}
+  #main .pcstock .pc-tools>.srch{height:38px;min-height:38px;max-height:38px}
+  #main .pcstock .pc-tools>.srch input{height:38px;min-height:38px;max-height:38px;padding:0 12px 0 36px;font-size:14px;line-height:normal}
+  #main .pcstock .pc-tools>.srch .i2{width:18px;height:18px;left:11px;top:10px}
+
+  /* 입출고내역 */
+  #main .eg3.lgr .led-body{flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable}
+  #main .eg3.lgr .led-body>.plist.lgl{flex:none;width:100%;max-height:none;overflow:visible;padding:4px 14px 14px;border:0;border-radius:0;background:transparent}
+  #main .eg3.lgr .led-body .lg:first-child h2{margin-top:6px}
+  #main .eg3.lgr .led-body .plist>.more1{margin:6px 0 12px;border-radius:6px}
+  #main .eg3.lgr .e-side>.chips:empty{display:none}
+  #main .eg3.lgr .e-side>.chips{flex:none;padding:8px 12px 0;margin:0}
+  #main .eg3 .led-detail{flex:1 1 0;min-height:0;max-height:none;overflow:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:14px;padding:16px 18px;border:0;border-left:0;position:static;top:auto;background:#FFFFFF}
+  #main .eg3 .led-detail>.led-dhead{display:flex;align-items:center;gap:8px;min-width:0}
+  #main .eg3 .led-detail>.led-dhead h3{margin:0;font-size:15px;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #main .eg3 .led-detail>.pc-empty{flex:1 1 0;min-height:240px;border:1px dashed #DFE4EB;border-radius:6px;background:#FAFBFD}
+  #main .eg3 .led-detail>.bigq,#main .eg3 .led-detail>.facts,#main .eg3 .led-detail>.row,#main .eg3 .led-detail>p.small{margin:0}
+  #main .eg3 .led-detail .facts .dd2{display:inline-flex;width:auto;height:20px;margin-left:4px;vertical-align:1px}
+  #main .eg3.lgr .led-body .ltab td.r small{display:inline;font-size:11.5px;color:#667181;margin-left:2px}
+  #main .eg3.lgr .led-body .ltab td.r b{font-size:15px;font-variant-numeric:tabular-nums}
+  #main .eg3.lgr .led-body .ltab th{padding-top:9px;padding-bottom:9px}
+  #main .eg3.lgr .led-body .ltab th:last-child,#main .eg3.lgr .led-body .ltab td:last-child{padding-left:14px}
+  #main .eg3.lgr .led-body .ltab th:last-child{text-align:left}
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>QA 390 모바일 확인</title>
+<style>
+  html,body{margin:0;background:#8a8f98;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif}
+  .wrap{display:flex;gap:20px;align-items:flex-start;padding:0}
+  iframe{width:390px;height:844px;border:0;display:block;background:#fff;flex:none}
+  pre{margin:12px;padding:12px;background:#111;color:#9f9;white-space:pre-wrap;max-width:640px;font-size:12px}
+</style></head>
+<body>
+<div class="wrap">
+  <iframe id="f" src="./qa-hook-1213.html#ledger"></iframe>
+  <pre id="out">loading…</pre>
+</div>
+<script>
+var f = document.getElementById('f'), out = document.getElementById('out');
+setInterval(function () {
+  try {
+    var w = f.contentWindow;
+    out.textContent = 'iframe innerWidth: ' + w.innerWidth + ' x ' + w.innerHeight + '\n' +
+      'mq(<=950px): ' + w.matchMedia('(max-width:950px)').matches + '\n' +
+      'errors(' + (w.__errs || []).length + '):\n' + (w.__errs || []).join('\n') + '\n' +
+      'requests: ' + (w.__reqs || []).length + '\n' +
+      'writes(' + (w.__writes || []).length + '):\n' + (w.__writes || []).join('\n');
+  } catch (e) { out.textContent = 'ERR ' + e.message; }
+}, 1000);
+</script>
+</body></html>

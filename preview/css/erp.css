@@ -1217,3 +1217,117 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 @media (max-width: 1250px) {
   .eg3 .e-side > .mv-dir button span { display: none; }
 }
+
+/* ==========================================================================
+   PREVIEW 전용 — 2026-12-13 최종안
+   1) 6개 화면 모두 2단 (오늘 기록 패널 제거 → 머리글 버튼 + 시트)
+   2) 검색칸을 왼쪽 목록 패널 머리글(46px) 바로 아래 같은 위치·높이·스타일로 통일
+   ========================================================================== */
+
+/* ---------- 공통 패널 · 머리글 · 목록 툴바 ---------- */
+#main .eg3,
+#main .eg3.ein{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+#main .eg3 .e-side,
+#main .eg3 .e-main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:0;gap:0;border:1px solid #DFE4EB;border-radius:6px;background:#fff;overflow:hidden;box-sizing:border-box}
+
+#main .eg3 .es-h,
+#main .eg3 .e-h{display:flex;align-items:center;justify-content:space-between;gap:8px;height:46px;min-height:46px;max-height:46px;flex:none;margin:0;padding:0 14px;background:#F5F7FA;border-bottom:1px solid #DFE4EB;box-sizing:border-box;font-size:16px;font-weight:700;line-height:1.35;color:#20252C}
+#main .eg3 .es-h h2,
+#main .eg3 .e-h h2{margin:0;font-size:16px;font-weight:700;line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main .eg3 .es-h small{font-size:12px;font-weight:400;color:#667181;text-align:right;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main .eg3 .e-h .todaybtn{display:inline-flex;align-items:center;gap:6px;height:30px;min-height:30px;padding:0 10px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#3A4250;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;flex:none;cursor:pointer}
+#main .eg3 .e-h .todaybtn:hover{background:#F7F9FC;border-color:#C6CED9}
+#main .eg3 .e-h .todaybtn b{font-size:12.5px;font-weight:700;color:#1F54C8;font-variant-numeric:tabular-nums}
+
+#main .eg3 .side-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none;padding:10px 12px;border-bottom:1px solid #DFE4EB;background:#FFFFFF;box-sizing:border-box}
+#main .eg3 .side-tools>.srch{position:relative;flex:1 1 100%;width:100%;min-width:0;height:38px;min-height:38px;max-height:38px;margin:0}
+#main .eg3 .side-tools>.srch input{width:100%;height:38px;min-height:38px;max-height:38px;box-sizing:border-box;margin:0;padding:0 12px 0 36px;font-size:14px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;line-height:normal}
+#main .eg3 .side-tools>.srch .i2{width:18px;height:18px;left:11px;top:10px}
+#main .eg3 .side-tools>.es-note{flex:1 1 100%;font-size:12px;color:#667181;margin:0;line-height:1.4}
+#main .eg3 .side-tools>.ferr{flex:1 1 100%;font-size:12px;color:#CF2E2E}
+#main .eg3 .side-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:1 1 100%;min-width:0}
+
+/* 창고 · 이동 방향 한 줄 세그먼트 */
+#main .eg3 .side-row>.seg2{display:flex;gap:2px;width:100%;height:32px;min-height:32px;padding:3px;border:0;border-radius:7px;background:#EEF0F3;box-sizing:border-box}
+#main .eg3 .side-row>.seg2 button{flex:1 1 0;min-width:0;height:26px;min-height:26px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:#69717E;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer}
+#main .eg3 .side-row>.seg2 button[aria-pressed="true"]{background:#FFFFFF;color:#191C22;font-weight:600;box-shadow:0 1px 2px rgba(17,22,30,.08)}
+#main .eg3 .side-row>.mv-dir{display:flex;flex-wrap:nowrap;gap:2px;width:100%;height:32px;min-height:32px;margin:0;padding:3px;max-width:none;border:0;border-radius:7px;background:#EEF0F3;box-sizing:border-box;grid-template-columns:none}
+#main .eg3 .side-row>.mv-dir button{flex:1 1 0;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;height:26px;min-height:26px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:#69717E;font:inherit;box-shadow:none;text-align:center;white-space:nowrap;overflow:hidden;cursor:pointer}
+#main .eg3 .side-row>.mv-dir button b{font-size:12.5px;font-weight:600}
+#main .eg3 .side-row>.mv-dir button span{font-size:11px;font-weight:400;color:#69717E}
+#main .eg3 .side-row>.mv-dir button[aria-pressed="true"]{background:#FFFFFF;color:#191C22;box-shadow:0 1px 2px rgba(17,22,30,.08)}
+#main .eg3 .side-row>.mv-dir button[aria-pressed="true"] span{color:#495567}
+
+/* 구분(원료육·완제품·부재료·부자재) 알약 탭 */
+#main .eg3 .side-row>.e-cats,
+#main .eg3 .side-tools .ctabs{display:flex;flex-wrap:nowrap;gap:4px;width:100%;height:30px;min-height:30px;margin:0;border:0;overflow-x:auto;scrollbar-width:none}
+#main .eg3 .side-row>.e-cats button,
+#main .eg3 .side-tools .ctabs button{display:inline-flex;align-items:center;gap:5px;height:30px;min-height:30px;margin:0;padding:0 10px;border:1px solid #DCE2E9;border-radius:999px;background:#FFFFFF;color:#4C5869;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;flex:none;cursor:pointer}
+#main .eg3 .side-row>.e-cats button span,
+#main .eg3 .side-tools .ctabs button span{font-size:11.5px;font-weight:600;color:#8793A3}
+#main .eg3 .side-row>.e-cats button[aria-pressed="true"],
+#main .eg3 .side-tools .ctabs button[aria-pressed="true"]{border-color:#B9CDF5;background:#EFF4FD;color:#1F54C8;font-weight:600;box-shadow:none}
+#main .eg3 .side-row>.e-cats button[aria-pressed="true"] span,
+#main .eg3 .side-tools .ctabs button[aria-pressed="true"] span{color:#1F54C8}
+
+/* 목록 본문 */
+#main .eg3 .es-list{flex:1 1 0;min-height:0;max-height:none;margin:0;padding:8px 0 10px;overflow:auto;scrollbar-gutter:stable}
+#main .eg3 .e-side>#itemPick{display:flex;flex-direction:column;flex:1 1 0;min-height:0;max-height:none;margin:0;padding:8px 0 10px;border:0;border-radius:0;overflow:auto;scrollbar-gutter:stable;background:#FFFFFF}
+#main .eg3 .side-tools+.es-list,
+#main .eg3 .side-tools+#itemPick{border-top:0}
+#main .eg3 .iplist .ip,#main .eg3 #lotList .pick{min-height:54px;padding:9px 12px}
+
+/* 오른쪽 입력 패널 */
+#main .eg3 .e-main>.e-form{display:flex;flex-direction:column;flex:1 1 0;min-height:0;margin:0}
+#main .eg3 .e-formbody{flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:14px}
+#main .eg3 .e-btns{flex:none;padding:12px 14px;border-top:1px solid #DFE4EB;background:#FFFFFF;display:flex;align-items:center;gap:8px}
+
+/* 오늘 등록내역 시트 */
+.today-list{display:flex;flex-direction:column;border:1px solid #E5E8ED;border-radius:6px;overflow:hidden}
+.today-list .rrow{border-radius:0}
+
+@media (min-width:951px){
+  /* 화면 셸: 머리글 56px + 남는 높이를 패널이 나눠 갖는다 */
+  #main:has(.eg3){max-width:none;width:100%;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:18px 22px 14px;box-sizing:border-box;background:#FFFFFF}
+  #main:has(.eg3)>.ph{height:56px;min-height:56px;max-height:56px;flex:none;margin:0 0 10px;padding:0;display:flex;align-items:center;overflow:hidden}
+
+  /* 2단 그리드 */
+  #main .eg3,
+  #main .eg3.ein{flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(380px,42fr) minmax(0,58fr)}
+  #main .eg3.lgr{grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr)}
+  #main .eg3.lgr.one{grid-template-columns:minmax(0,1fr)}
+
+  /* 요약 바 1줄 */
+  #main:has(.eg3)>#ledSum,
+  #main:has(.pcstock)>#stockSum{flex:none}
+  #main:has(.eg3)>#ledSum:empty,
+  #main:has(.pcstock)>#stockSum:empty{display:none}
+  #main .sum1{height:38px;min-height:38px;max-height:38px;flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:6px 18px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;background:#F6F8FB;border:1px solid #E7EBF0;border-radius:4px;padding:6px 11px;margin:0 0 10px;font-size:13px;box-sizing:border-box}
+  #main .sum1>*{flex:none}
+  #main .sum1 b{font-size:13.5px;color:#20252C;font-variant-numeric:tabular-nums}
+
+  /* 재고현황: 같은 2단 비율·같은 검색 위치 */
+  #main .pcstock{display:grid;grid-template-columns:minmax(380px,42fr) minmax(0,58fr);gap:12px;flex:1 1 0;min-height:0;overflow:hidden;border:0;border-radius:0;background:transparent}
+  #main .pcstock .pc-left,
+  #main .pcstock .pc-right{border:1px solid #DFE4EB;border-radius:6px;background:#FFFFFF;min-width:0;min-height:0;overflow:hidden}
+  #main .pcstock .pc-left{border-right:1px solid #DFE4EB}
+  #main .pcstock .pc-panelhead{height:46px;min-height:46px;max-height:46px;padding:0 14px;background:#F5F7FA;border-bottom:1px solid #DFE4EB;display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box}
+  #main .pcstock .pc-panelhead h2{margin:0;font-size:16px;font-weight:700;line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #main .pcstock .pc-tools{padding:10px 12px}
+  #main .pcstock .pc-tools>.srch{height:38px;min-height:38px;max-height:38px}
+  #main .pcstock .pc-tools>.srch input{height:38px;min-height:38px;max-height:38px;padding:0 12px 0 36px;font-size:14px;line-height:normal}
+  #main .pcstock .pc-tools>.srch .i2{width:18px;height:18px;left:11px;top:10px}
+
+  /* 입출고내역 */
+  #main .eg3.lgr .led-body{flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable}
+  #main .eg3.lgr .led-body>.plist.lgl{flex:none;width:100%;max-height:none;overflow:visible;padding:4px 14px 14px;border:0;border-radius:0;background:transparent}
+  #main .eg3.lgr .led-body .lg:first-child h2{margin-top:6px}
+  #main .eg3.lgr .led-body .plist>.more1{margin:6px 0 12px;border-radius:6px}
+  #main .eg3.lgr .e-side>.chips:empty{display:none}
+  #main .eg3.lgr .e-side>.chips{flex:none;padding:8px 12px 0;margin:0}
+  #main .eg3 .led-detail{flex:1 1 0;min-height:0;max-height:none;overflow:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:14px;padding:16px 18px;border:0;border-left:0;position:static;top:auto;background:#FFFFFF}
+  #main .eg3 .led-detail>.led-dhead{display:flex;align-items:center;gap:8px;min-width:0}
+  #main .eg3 .led-detail>.led-dhead h3{margin:0;font-size:15px;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #main .eg3 .led-detail>.pc-empty{flex:1 1 0;min-height:240px;border:1px dashed #DFE4EB;border-radius:6px;background:#FAFBFD}
+  #main .eg3 .led-detail>.bigq,#main .eg3 .led-detail>.facts,#main .eg3 .led-detail>.row,#main .eg3 .led-detail>p.small{margin:0}
+}

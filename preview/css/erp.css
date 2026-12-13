@@ -1512,3 +1512,16 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main .eg3 .led-body .more1{border:0;border-top:1px solid #E5E8ED;border-radius:0}
   #main .eg3 .led-side>.chips{margin:0 0 12px;padding:0}
 }
+
+/* PC(≥951px) 입출고내역 컨트롤 1줄: [▽ 필터] [◀] [📅 기간] [▶] 높이를 38px로 맞춘다.
+   (모바일 .fbtn 38px 규칙과 같은 높이 — PC에서만 기본 min-height 46px가 남지 않게) */
+@media (min-width:951px){
+  #main .eg3 .led-side>.side-tools>.side-row>.fbtn{
+    height:38px;
+    min-height:38px;
+    max-height:38px;
+    box-sizing:border-box;
+    padding:0 14px;
+    font-size:14px;
+  }
+}

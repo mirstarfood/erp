@@ -548,20 +548,20 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=pv1213h">
-<link rel="stylesheet" href="css/cal.css?v=pv1213h">
-<link rel="stylesheet" href="css/samcal.css?v=pv1213h">
-<link rel="stylesheet" href="css/samcalpc.css?v=pv1213h">
-<link rel="stylesheet" href="css/samtask.css?v=pv1213h">
-<link rel="stylesheet" href="css/erp-nav.css?v=pv1213h">
-<script src="js/erp-nav.js?v=pv1213h"></script>
+<link rel="stylesheet" href="css/erp.css?v=pv1213i">
+<link rel="stylesheet" href="css/cal.css?v=pv1213i">
+<link rel="stylesheet" href="css/samcal.css?v=pv1213i">
+<link rel="stylesheet" href="css/samcalpc.css?v=pv1213i">
+<link rel="stylesheet" href="css/samtask.css?v=pv1213i">
+<link rel="stylesheet" href="css/erp-nav.css?v=pv1213i">
+<script src="js/erp-nav.js?v=pv1213i"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=pv1213h"></script>
-<script src="js/cal.js?v=pv1213h"></script>
-<script src="js/calui.js?v=pv1213h"></script>
-<script src="js/samcal.js?v=pv1213h"></script>
-<script src="js/samcalpc.js?v=pv1213h"></script>
-<script src="js/samtask.js?v=pv1213h"></script>
+<script src="js/backend.js?v=pv1213i"></script>
+<script src="js/cal.js?v=pv1213i"></script>
+<script src="js/calui.js?v=pv1213i"></script>
+<script src="js/samcal.js?v=pv1213i"></script>
+<script src="js/samcalpc.js?v=pv1213i"></script>
+<script src="js/samtask.js?v=pv1213i"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -2388,7 +2388,8 @@ function renderEntry(){
   let h=ph(TT[0],TT[1],'');
   const nd=noData();if(nd){m.innerHTML=h+nd;return}
   if(st.canWrite===false){m.innerHTML=h+'<section class="dc"><p class="dempty">보기 전용 권한이라 등록할 수 없습니다.</p></section>';return}
-  /* 등록 종류(입고·출고·이동·조정)는 왼쪽 사이드바가 맡습니다. 상단 중복 탭·안내문은 두지 않습니다. */
+  /* 등록 종류 전환: PC는 왼쪽 사이드바가, 모바일은 상단 4칸 탭(.e-modes)이 맡습니다. */
+  h+='<div class="e-modes" role="group" aria-label="등록 종류">'+[['in','입고'],['out','출고'],['thaw','이동'],['adj','조정']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0]||(o[0]==='thaw'&&moving))+'">'+o[1]+'</button>').join('')+'</div>';
   let left;
   if(e.mode==='in'){
     left='<aside class="e-side" aria-label="품목 선택"><div class="es-h"><h2>품목 선택</h2></div>'+

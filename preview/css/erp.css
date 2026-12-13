@@ -733,10 +733,8 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .eg3 .e-today #todayList .rrow{min-height:54px;font-size:13px}
 .eg3 .e-today #todayList .rt{min-width:0}
 .eg3 .e-today #todayList .rq{font-size:14px;font-variant-numeric:tabular-nums}
-#main:has(.eg3)>.e-modes{display:flex;gap:2px;align-self:stretch;min-height:38px;margin:0 0 12px;padding:0;border:1px solid #D5DAE1;border-radius:6px;background:#fff;flex:none;overflow:hidden}
-#main:has(.eg3)>.e-modes button{flex:1 1 0;min-width:0;height:38px;border:0;border-radius:0;background:#fff;color:#495567;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
-#main:has(.eg3)>.e-modes button+button{border-left:1px solid #E0E5EC}
-#main:has(.eg3)>.e-modes button[aria-pressed=true]{background:#E7EEFD;color:#1F54C8;box-shadow:inset 0 -3px #2F6AE8}
+/* 등록 종류 4칸 탭(.e-modes)은 모바일 전용입니다. PC에서는 어떤 상태로도 나타나지 않습니다. */
+@media(min-width:760px){.e-modes,#main:has(.eg3)>.e-modes{display:none!important}}
 #main:has(.eg3)>.e-conditions{display:flex;align-items:center;min-height:48px;margin:0 0 12px;flex:none;min-width:0}
 .e-conditions .ctabs{margin:0;width:100%;min-width:0;gap:18px}
 .e-conditions .mv-dir{max-width:none;width:100%;margin:0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}

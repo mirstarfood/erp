@@ -177,6 +177,9 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
 .chips:not(:empty){margin-bottom:12px}
 .sum1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13.5px;color:#69717E;margin:-4px 0 12px}
 .sum1 b{color:#191C22;font-weight:600;margin:0 2px}
+/* 숫자·금액 요약 줄을 없앤 자리: 검색 안내·음수 재고 경고만 남기는 줄 */
+.stk-notice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:0;font-size:13px;color:#69717E;margin:-4px 0 12px}
+.stk-notice:empty{display:none;margin:0}
 .stk-body{display:flex;align-items:flex-start;border:1px solid #E5E8ED;border-radius:8px;overflow:hidden;background:#FFFFFF}
 .plist{flex:1.45 1 520px;min-width:0}
 .prow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;border:0;border-bottom:1px solid #EEF0F3;background:#FFFFFF;font:inherit;color:#191C22;text-align:left;cursor:pointer}
@@ -915,6 +918,14 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
     max-height: 36px;
     box-sizing: border-box;
   }
+  #main:has(#ledBody) > .ledger-cat-tabs {
+    flex: none;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    margin: 0 0 10px;
+    box-sizing: border-box;
+  }
   #main:has(#ledBody) > .chips {
     flex: none;
     margin: 0 0 10px;
@@ -927,27 +938,6 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
     flex-direction: column;
     overflow: hidden;
   }
-  #main:has(#ledBody) .sum1 {
-    height: 38px;
-    min-height: 38px;
-    max-height: 38px;
-    flex: none;
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 6px 18px;
-    white-space: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    background: #F6F8FB;
-    border: 1px solid #E7EBF0;
-    padding: 6px 11px;
-    margin: 0 0 12px;
-    font-size: 13px;
-    box-sizing: border-box;
-  }
-  #main:has(#ledBody) .sum1 > * { flex: none; }
-
   /* 입출고내역 본문: 목록 1fr + 상세 390px 2단 그리드 */
   #main:has(#ledBody) .stk-body {
     flex: 1 1 0;

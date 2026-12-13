@@ -548,20 +548,20 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1213a">
-<link rel="stylesheet" href="css/cal.css?v=prod1213a">
-<link rel="stylesheet" href="css/samcal.css?v=prod1213a">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1213a">
-<link rel="stylesheet" href="css/samtask.css?v=prod1213a">
-<link rel="stylesheet" href="css/erp-nav.css?v=prod1213a">
-<script src="js/erp-nav.js?v=prod1213a"></script>
+<link rel="stylesheet" href="css/erp.css?v=prod1213b">
+<link rel="stylesheet" href="css/cal.css?v=prod1213b">
+<link rel="stylesheet" href="css/samcal.css?v=prod1213b">
+<link rel="stylesheet" href="css/samcalpc.css?v=prod1213b">
+<link rel="stylesheet" href="css/samtask.css?v=prod1213b">
+<link rel="stylesheet" href="css/erp-nav.css?v=prod1213b">
+<script src="js/erp-nav.js?v=prod1213b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=prod1213a"></script>
-<script src="js/cal.js?v=prod1213a"></script>
-<script src="js/calui.js?v=prod1213a"></script>
-<script src="js/samcal.js?v=prod1213a"></script>
-<script src="js/samcalpc.js?v=prod1213a"></script>
-<script src="js/samtask.js?v=prod1213a"></script>
+<script src="js/backend.js?v=prod1213b"></script>
+<script src="js/cal.js?v=prod1213b"></script>
+<script src="js/calui.js?v=prod1213b"></script>
+<script src="js/samcal.js?v=prod1213b"></script>
+<script src="js/samcalpc.js?v=prod1213b"></script>
+<script src="js/samtask.js?v=prod1213b"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -2236,14 +2236,15 @@ function stockTools(){
    '<div class="pc-tools-row">'+erpRoomButtons()+filterBtn('stock')+erpSortControl()+
      '<label class="chk2"><input type="checkbox" data-f="stock.zero"'+(u.zero?' checked':'')+'>재고 0 포함</label></div></div>';
 }
-function pcStockRender(box,arr,val,ws,sum){
+function pcStockRender(box,arr,val,ws,notes){
  const u=st.ui.stock,prods=groupProds(arr,val,ws),byKey=new Map(prods.map(p=>[p.k,p]));
- const sm=$('#stockSum');if(sm)sm.innerHTML=sum;
+ const nt=$('#pcNotice');if(nt)nt.innerHTML=notes||'';
  /* 패널 틀·검색창은 한 번만 만들고, 바뀌는 것은 목록과 상세만 다시 그립니다(입력 중 포커스 유지). */
  if(!box.querySelector('.pcstock')){
   box.innerHTML='<div class="pcstock"><section class="pc-left">'+
    '<div class="pc-panelhead"><h2>품목 목록</h2>'+viewSeg()+'</div>'+stockTools()+
    '<div class="chips pc-chips" id="stockChips"></div>'+
+   '<div class="stk-notice" id="pcNotice"></div>'+
    '<div class="pc-listhead" id="pcListHead"></div><div class="pc-list" id="pcList"></div></section>'+
    '<section class="pc-right" aria-label="상품 상세"><div class="pc-panelhead"><h2>상세정보</h2></div><div class="pc-detail" id="pcDetail"></div></section></div>';
  }
@@ -2318,7 +2319,7 @@ function renderStock(){
   const head=ph(erpStockTitle(),stockWide()?'상품을 고르면 오른쪽에 로트와 이력이 보입니다':'상품을 누르면 로트와 이력이 보입니다','<button type="button" class="b1 needs-dl" data-act="xStock">'+IC2.dl+'엑셀 다운로드</button>')+erpStockTabs();
   /* PC(951px 이상): 검색·필터·정렬·보관 위치를 왼쪽 품목 목록 패널 안으로 넣습니다. */
   if(stockWide()){
-    $('#main').innerHTML=head+'<div id="stockSum"></div><div id="stockBody"></div>';
+    $('#main').innerHTML=head+'<div id="stockBody"></div>';
   }else{
     $('#main').innerHTML=head+'<div class="tb1">'+
       erpRoomButtons()+
@@ -2336,12 +2337,12 @@ function updateStock(){
   const ch=$('#stockChips');if(ch)ch.innerHTML=chipsHtml('stock');
   const nd=noData();if(nd){box.innerHTML=nd;return}
   const u=st.ui.stock;const {arr,val,ws}=stockRows();const prods=u.view==='prod'?groupProds(arr,val,ws):null;
-  const kgw={F:0,R:0,A:0};let money=0;
-  for(const L of arr){const s=lotStock(L);if(catOf(L)==='M'&&unitOf(L)==='kg')for(const w of ws)kgw[w]+=s[w];money+=val(L)*priceOf(L)}
-  let sum='<div class="sum1">'+(prods?'<span>상품 <b>'+prods.length+'</b>종</span>':'')+'<span>로트 <b>'+arr.length+'</b>개</span>'+ws.filter(w=>round2(kgw[w])).map(w=>'<span>원료육 '+WHN[w]+' <b>'+kg(kgw[w])+'</b>kg</span>').join('')+(money?'<span>재고금액 <b>'+won.format(Math.round(money))+'</b>원</span>':'')+stockNotes(arr,val)+'</div>';
+  /* 상단 숫자·금액 요약 줄은 없앴습니다. 검색할 때 숨은 재고 0 로트 안내와 음수 재고 경고만 남깁니다. */
   const hid=u.q.trim()&&!u.zero?stockRows(null,true).arr.length-arr.length:0;
-  if(hid)sum=sum.replace(/<\/div>$/,'<button type="button" class="dlink" data-act="showZero">재고가 0인 로트 '+hid+'개도 검색됩니다. 같이 보기</button></div>');
-  const negative=arr.filter(L=>ws.some(w=>lotStock(L)[w]<-0.004)).length;if(negative)sum=sum.replace(/<\/div>$/,'<span class="neg" role="status">음수 재고 '+negative+'개 · 확인 필요</span></div>');
+  const negative=arr.filter(L=>ws.some(w=>lotStock(L)[w]<-0.004)).length;
+  const notes=(hid?'<button type="button" class="dlink" data-act="showZero">재고가 0인 로트 '+hid+'개도 검색됩니다. 같이 보기</button>':'')+
+    (negative?'<span class="neg" role="status">음수 재고 '+negative+'개 · 확인 필요</span>':'');
+  const sum=notes?'<div class="stk-notice">'+notes+'</div>':'';
   if(stockWide()){pcStockRender(box,arr,val,ws,sum);return}
   if(!arr.length){box.innerHTML=sum+'<div class="stk-body"><p class="dempty pad">'+(hid?'지금 재고가 있는 로트 중에는 없습니다.':(stockRoom()&&!u.q.trim()&&!u.flag&&!fCount('stock')?ROOM[stockRoom()]+'에 재고가 없습니다.':'조건에 맞는 재고가 없습니다.'))+'</p></div>';return}
   if(prods){
@@ -2503,13 +2504,12 @@ function renderLedger(){
     '<div class="side-tools">'+
       '<label class="srch">'+IC2.search+'<input type="search" data-f="ledger.q" placeholder="품목명, 업체, 출고처, 용도, 비고 검색" value="'+esc(u.q)+'" aria-label="검색"></label>'+
       '<div class="side-row">'+pnav+filterBtn('ledger')+'<label class="chk2"><input type="checkbox" data-f="ledger.showVoid"'+(u.showVoid?' checked':'')+'>취소 기록 포함</label></div>'+
-      '<div class="side-row">'+catBar(ledCatCounts())+'</div>'+
     '</div>'+
     '<div class="chips" id="ledChips"></div>'+
     '<div class="led-body" id="ledBody"></div></section>';
   const det='<section class="e-main led-det" aria-label="기록 상세정보"><div class="e-h"><h2>기록 상세정보</h2></div><div class="led-detail pdet" id="ledDetail"></div></section>';
-  $('#main').innerHTML=ph('입출고내역',two?'기간과 조건으로 기록을 찾고, 고르면 오른쪽에 상세가 보입니다':'기간과 조건으로 기록을 찾습니다','<button type="button" class="b1 needs-dl" data-act="xLedger">'+IC2.dl+'엑셀 다운로드</button>')+
-    '<div id="ledSum"></div><div class="eg3 lgr'+(two?'':' one')+'">'+side+(two?det:'')+'</div>';
+  $('#main').innerHTML=ph('입출고내역',two?'기간과 조건으로 기록을 찾고, 고르면 오른쪽에 상세가 보입니다':'기간과 조건으로 기록을 찾습니다','<button type="button" class="b1 needs-dl" data-act="xLedger">'+IC2.dl+'엑셀 다운로드</button>')+erpLedgerTabs()+
+    '<div class="eg3 lgr'+(two?'':' one')+'">'+side+(two?det:'')+'</div>';
   updateLedger();
 }
 function ledDetailEmpty(){return '<div class="pc-empty"><b>기록 상세정보</b><span>왼쪽 기록 목록에서 한 건을 고르면 여기에 상세가 보입니다.</span></div>'}
@@ -2520,14 +2520,9 @@ function ledDetailCard(t){
 function updateLedger(){
   const box=$('#ledBody');if(!box)return;
   const ch=$('#ledChips');if(ch)ch.innerHTML=chipsHtml('ledger');
-  const lc=ledCatCounts();document.querySelectorAll('#main .ctabs button[data-v]').forEach(b=>{const sp=b.querySelector('span');if(sp)sp.textContent=lc[b.dataset.v]||0});
-  const sm=$('#ledSum'),det=$('#ledDetail');
-  const nd=noData();if(nd){if(sm)sm.innerHTML='';box.innerHTML=nd;if(det)det.innerHTML='';return}
+  const det=$('#ledDetail');
+  const nd=noData();if(nd){box.innerHTML=nd;if(det)det.innerHTML='';return}
   const u=st.ui.ledger,rows=ledgerRows();
-  let nin=0,nout=0,kin=0,kout=0,nmv=0,nadj=0,amt=0;
-  for(const t of rows){if(t.vd)continue;const isKg=unitOf(st.lots.get(t.l))==='kg';if(t.k==='입고'){nin++;if(isKg)kin+=t.q}else if(t.k==='출고'){nout++;if(isKg)kout-=t.q;amt+=amtOf(t)}else if(t.k==='이동입고')nmv++;else if(t.k==='조정')nadj++}
-  const sum='<div class="sum1"><span><b>'+rows.length+'</b>건</span><span>입고 <b>'+nin+'</b>건'+(kin?' ('+kg(kin)+' kg)':'')+'</span><span>출고 <b>'+nout+'</b>건'+(kout?' ('+kg(kout)+' kg)':'')+'</span>'+(nmv?'<span>해동·재냉동 <b>'+nmv+'</b>건</span>':'')+(nadj?'<span>조정 <b>'+nadj+'</b>건</span>':'')+(amt?'<span>출고금액 <b>'+won.format(Math.round(amt))+'</b>원</span>':'')+'</div>';
-  if(sm)sm.innerHTML=sum;
   const hc=$('#ledCount');if(hc)hc.textContent=rows.length+'건';
   if(!rows.length){
     box.innerHTML='<p class="dempty pad">이 조건의 기록이 없습니다.</p>';

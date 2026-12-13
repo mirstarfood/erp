@@ -3,6 +3,10 @@ function erpStockTitle(){return '재고현황 · '+(st.ui.cat==='all'?'전체재
 function erpStockTabs(){
   return '<nav class="stock-category-tabs" aria-label="재고 품목 분류">'+[['all','전체'],...CATS.map(c=>[c.k,c.label])].map(([k,l])=>'<button type="button" data-act="catStock" data-v="'+k+'" aria-pressed="'+(st.ui.cat===k)+'">'+l+'</button>').join('')+'</nav>';
 }
+/* 입출고내역은 재고현황 모바일 탭과 같은 밑줄 탭을 제목 바로 아래에 씁니다(건수 숫자 없음). */
+function erpLedgerTabs(){
+  return '<nav class="stock-category-tabs ledger-cat-tabs" aria-label="입출고내역 품목 구분">'+[['all','전체'],...CATS.map(c=>[c.k,c.label])].map(([k,l])=>'<button type="button" data-act="cat" data-v="'+k+'" aria-pressed="'+(st.ui.cat===k)+'">'+l+'</button>').join('')+'</nav>';
+}
 function erpNavSync(){
   const nav=document.querySelector('.erp-nav');if(!nav)return;
   const children=nav.querySelector('.erp-stock-children'),toggle=nav.querySelector('.erp-stock-toggle');

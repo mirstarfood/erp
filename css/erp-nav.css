@@ -40,10 +40,15 @@
 .erp-room-buttons button{border:0;border-radius:0;background:transparent;color:#495567;font:inherit;font-size:14px;font-weight:500;min-height:38px;padding:0 12px;cursor:pointer;white-space:nowrap}
 .erp-room-buttons button+button{border-left:1px solid #E0E5EC}
 .erp-room-buttons button[aria-pressed="true"]{background:#E7EEFD;color:#1F54C8;box-shadow:inset 0 -3px #2F6AE8}
-.erp-sort{display:inline-flex;align-items:stretch;min-height:38px;border:1px solid #D5DAE1;border-radius:6px;overflow:hidden;background:#fff;min-width:0;flex:none}
+.erp-sort{position:relative;display:inline-flex;align-items:stretch;min-height:38px;border:1px solid #D5DAE1;border-radius:6px;overflow:hidden;background:#fff;min-width:0;flex:none}
 .erp-sort button{display:flex;align-items:center;gap:4px;padding:0 8px;min-width:44px;border:0;border-right:1px solid #D5DAE1;border-radius:0;background:#fff;color:#374151;font:inherit;font-size:16px;cursor:pointer}
 .erp-sort button{justify-content:center}.erp-sort button svg{flex:none}
-.erp-sort select{margin:0;width:124px;min-width:124px;max-width:124px;box-sizing:border-box;flex:0 0 124px;border:0!important;border-radius:0!important;background-color:#fff;color:#191C22;font:inherit;font-size:14px;min-height:38px;padding:0 24px 0 8px;cursor:pointer}
+.erp-sort select{margin:0;width:124px;min-width:124px;max-width:124px;box-sizing:border-box;flex:0 0 124px;border:0!important;border-radius:0!important;background-color:#fff;color:#191C22;font:inherit;font-size:14px;min-height:38px;padding:0 24px 0 8px;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:none}
+/* 오른쪽 꺾쇠: 정렬 박스와 기간선택 박스가 똑같이 보이도록 직접 그립니다. */
+.erp-sort::after{content:"";position:absolute;right:11px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:1.6px solid #667181;border-bottom:1.6px solid #667181;transform:rotate(45deg);pointer-events:none}
+.erp-sort .pcal{display:flex;align-items:center;justify-content:center;min-width:44px;padding:0 8px;border-right:1px solid #D5DAE1;background:#fff;color:#374151}
+.erp-sort .psel{display:block;width:124px;min-width:124px;max-width:124px;flex:0 0 124px;box-sizing:border-box;margin:0;border:0;border-radius:0;background:#fff;color:#191C22;font:inherit;font-size:14px;font-weight:400;line-height:1.2;text-align:left;padding:0 24px 0 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.erp-sort .psel:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
 .erp-sort button:focus-visible,.erp-sort select:focus-visible,.erp-room-buttons button:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
 .sheet .panel>.sh-h,#acct .ac-panel>.ac-h,#moreMenu .mm-panel>.mm-h,.pk .panel>.pkhead{position:sticky;top:0;z-index:5;background:var(--surface,#fff);padding-top:4px;padding-bottom:8px}
 .pk .panel>.pkhead{background:#F5F5F5}

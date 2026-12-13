@@ -10,15 +10,23 @@
 </style></head>
 <body>
 <div class="wrap">
-  <figure><figcaption id="cap-a">stock</figcaption><iframe id="fa" src="preview/?v=pv1213q#stock" title="stock"></iframe></figure>
-  <figure><figcaption id="cap-b">ledger</figcaption><iframe id="fb" src="preview/?v=pv1213q#ledger" title="ledger"></iframe></figure>
+  <figure><figcaption id="cap-a">stock</figcaption><iframe id="fa" title="stock"></iframe></figure>
+  <figure><figcaption id="cap-b">ledger</figcaption><iframe id="fb" title="ledger"></iframe></figure>
 </div>
 <script>
-/* QA page only: mobile browsers use overlay scrollbars, so hide the desktop scrollbar gutter
-   and let each iframe lay out at exactly 390 CSS px. */
+/* QA page only. ?base=preview → /preview/ 경로, 기본은 운영 루트. */
+const q=new URLSearchParams(location.search);
+const base=q.get('base')==='preview'?'preview/':'';
+const v=base?'pv1213q':'prod1213d';
+const fa=document.getElementById('fa'),fb=document.getElementById('fb');
+fa.src=base+'?v='+v+'#stock';
+fb.src=base+'?v='+v+'#ledger';
+document.getElementById('cap-a').textContent=(base||'root')+' · stock';
+document.getElementById('cap-b').textContent=(base||'root')+' · ledger';
+/* 모바일 브라우저는 오버레이 스크롤바라 스크롤바 폭이 레이아웃을 차지하지 않는다.
+   QA iframe도 390 CSS px 정확히 배치되도록 데스크톱 스크롤바 폭을 없앤다. */
 const hide='*{scrollbar-width:none!important}*::-webkit-scrollbar{width:0!important;height:0!important}';
-for(const id of ['fa','fb']){
-  const f=document.getElementById(id);
+for(const f of [fa,fb]){
   const apply=()=>{try{const d=f.contentDocument;if(!d||!d.head)return;const s=d.createElement('style');s.textContent=hide;d.head.appendChild(s);}catch(e){}};
   f.addEventListener('load',apply);
   apply();

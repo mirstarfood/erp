@@ -548,20 +548,20 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1213c">
-<link rel="stylesheet" href="css/cal.css?v=prod1213c">
-<link rel="stylesheet" href="css/samcal.css?v=prod1213c">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1213c">
-<link rel="stylesheet" href="css/samtask.css?v=prod1213c">
-<link rel="stylesheet" href="css/erp-nav.css?v=prod1213c">
-<script src="js/erp-nav.js?v=prod1213c"></script>
+<link rel="stylesheet" href="css/erp.css?v=prod1213d">
+<link rel="stylesheet" href="css/cal.css?v=prod1213d">
+<link rel="stylesheet" href="css/samcal.css?v=prod1213d">
+<link rel="stylesheet" href="css/samcalpc.css?v=prod1213d">
+<link rel="stylesheet" href="css/samtask.css?v=prod1213d">
+<link rel="stylesheet" href="css/erp-nav.css?v=prod1213d">
+<script src="js/erp-nav.js?v=prod1213d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=prod1213c"></script>
-<script src="js/cal.js?v=prod1213c"></script>
-<script src="js/calui.js?v=prod1213c"></script>
-<script src="js/samcal.js?v=prod1213c"></script>
-<script src="js/samcalpc.js?v=prod1213c"></script>
-<script src="js/samtask.js?v=prod1213c"></script>
+<script src="js/backend.js?v=prod1213d"></script>
+<script src="js/cal.js?v=prod1213d"></script>
+<script src="js/calui.js?v=prod1213d"></script>
+<script src="js/samcal.js?v=prod1213d"></script>
+<script src="js/samcalpc.js?v=prod1213d"></script>
+<script src="js/samtask.js?v=prod1213d"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -1049,7 +1049,9 @@ function prodList(prods,val,ws){
       (open?'<div class="plots">'+lh+p.lots.map(L=>lotRow(L,val(L),ws,true)).join('')+'</div>':'');
   }).join('')+(prods.length>shown.length?'<button class="more" data-act="more" data-k="stock">'+(prods.length-shown.length)+'종 더 보기</button>':'')+'</div>';
 }
-function viewSeg(){const v=st.ui.stock.view;return '<div class="seg vseg" role="group" aria-label="보기 방식">'+[['prod','상품별'],['lot','로트별']].map(o=>'<button type="button" data-act="sview" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+'</button>').join('')+'</div>'}
+/* 2026-12-13: '상품별 | 로트별' 전환을 없애고 항상 상품별 보기로 고정합니다.
+   (예전 화면·북마크가 이 함수를 부르더라도 오류 없이 빈 문자열을 돌려줍니다.) */
+function viewSeg(){return ''}
 
 /* ---------- ledger rows ---------- */
 function txHead(){return '<div class="txh" aria-hidden="true"><span>날짜</span><span>보관</span><span>종류</span><span>품목</span><span>업체</span><span>소비기한</span><span class="r">수량</span><span class="r">금액(원)</span><span>출고처, 용도, 비고</span><span>작성자</span></div>'}
@@ -2314,6 +2316,7 @@ function prodSheet(){
 function renderStock(){
   erpNavSync();
   const u=st.ui.stock;
+  u.view='prod'; /* 상품별 고정 */
   if(!['exp','name','qty','in','val','thaw'].includes(u.sort))u.sort='exp';
   if(st.ui.cat!=='M'&&u.sort==='thaw'){u.sort='exp';u.reverseSort=false}
   const head=ph(erpStockTitle(),stockWide()?'상품을 고르면 오른쪽에 로트와 이력이 보입니다':'상품을 누르면 로트와 이력이 보입니다','<button type="button" class="b1 needs-dl" data-act="xStock">'+IC2.dl+'엑셀 다운로드</button>')+erpStockTabs();
@@ -2326,8 +2329,7 @@ function renderStock(){
       '<label class="srch">'+IC2.search+'<input type="search" data-f="stock.q" placeholder="품목명, 업체, 원산지, 브랜드 검색" value="'+esc(u.q)+'" aria-label="검색"></label>'+
       filterBtn('stock')+
       erpSortControl()+
-      '<label class="chk2"><input type="checkbox" data-f="stock.zero"'+(u.zero?' checked':'')+'>재고 0 포함</label>'+
-      '<span class="grow"></span>'+viewSeg()+'</div>'+
+      '<label class="chk2"><input type="checkbox" data-f="stock.zero"'+(u.zero?' checked':'')+'>재고 0 포함</label></div>'+
       '<div class="chips" id="stockChips"></div><div id="stockBody"></div>';
   }
   updateStock();
@@ -2498,12 +2500,15 @@ function txBody(t){
 function txSheet(){const t=st.txs.find(x=>x.id===st.sheet.tx);if(!t)return '';const L=st.lots.get(t.l)||{n:'?'};return sheetWrap(esc(kindOf(t))+' 기록',esc(L.n),chipOf(L),txBody(t))}
 function renderLedger(){
   const u=st.ui.ledger,two=ledgerWide();
+  /* PC: [▽ 필터] [◀] [📅 2026.12.01 – 12.31] [▶] 한 줄 */
   const pnav='<div class="pnav"><button type="button" class="b1 ic" data-act="pshift" data-v="-1" aria-label="이전 기간">'+IC2.prev+'</button><button type="button" class="b1 sel" data-act="openPeriod">'+IC2.cal+'<span>'+esc(periodLabel(u.from,u.to))+'</span></button><button type="button" class="b1 ic" data-act="pshift" data-v="1" aria-label="다음 기간">'+IC2.next+'</button></div>';
+  /* 모바일: 재고현황 [↑↓ | 소비기한 ▾] 박스와 같은 폭·높이·모서리·구분선·꺾쇠의 [📅 | 기간선택 ▾] */
+  const pbox='<div class="erp-sort per-box" role="group" aria-label="기간 선택"><span class="pcal" aria-hidden="true">'+IC2.cal+'</span><button type="button" class="psel" data-act="openPeriod" aria-label="기간 선택">기간선택</button></div>';
   const side='<section class="e-side led-side" aria-label="기록 목록">'+
     '<div class="es-h"><h2>기록 목록</h2><small id="ledCount"></small></div>'+
     '<div class="side-tools">'+
       '<label class="srch">'+IC2.search+'<input type="search" data-f="ledger.q" placeholder="품목명, 업체, 출고처, 용도, 비고 검색" value="'+esc(u.q)+'" aria-label="검색"></label>'+
-      '<div class="side-row">'+pnav+filterBtn('ledger')+'<label class="chk2"><input type="checkbox" data-f="ledger.showVoid"'+(u.showVoid?' checked':'')+'>취소 기록 포함</label></div>'+
+      '<div class="side-row">'+filterBtn('ledger')+pnav+pbox+'</div>'+
     '</div>'+
     '<div class="chips" id="ledChips"></div>'+
     '<div class="led-body" id="ledBody"></div></section>';

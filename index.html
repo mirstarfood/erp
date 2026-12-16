@@ -548,20 +548,20 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1216b">
-<link rel="stylesheet" href="css/cal.css?v=prod1216b">
-<link rel="stylesheet" href="css/samcal.css?v=prod1216b">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1216b">
-<link rel="stylesheet" href="css/samtask.css?v=prod1216b">
-<link rel="stylesheet" href="css/erp-nav.css?v=prod1216b">
-<script src="js/erp-nav.js?v=prod1216b"></script>
+<link rel="stylesheet" href="css/erp.css?v=prod1216c">
+<link rel="stylesheet" href="css/cal.css?v=prod1216c">
+<link rel="stylesheet" href="css/samcal.css?v=prod1216c">
+<link rel="stylesheet" href="css/samcalpc.css?v=prod1216c">
+<link rel="stylesheet" href="css/samtask.css?v=prod1216c">
+<link rel="stylesheet" href="css/erp-nav.css?v=prod1216c">
+<script src="js/erp-nav.js?v=prod1216c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=prod1216b"></script>
-<script src="js/cal.js?v=prod1216b"></script>
-<script src="js/calui.js?v=prod1216b"></script>
-<script src="js/samcal.js?v=prod1216b"></script>
-<script src="js/samcalpc.js?v=prod1216b"></script>
-<script src="js/samtask.js?v=prod1216b"></script>
+<script src="js/backend.js?v=prod1216c"></script>
+<script src="js/cal.js?v=prod1216c"></script>
+<script src="js/calui.js?v=prod1216c"></script>
+<script src="js/samcal.js?v=prod1216c"></script>
+<script src="js/samcalpc.js?v=prod1216c"></script>
+<script src="js/samtask.js?v=prod1216c"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -1134,6 +1134,7 @@ function renderPeriod(){
     '<div class="pkhead"><div class="pky">기준연도<span class="pkst"><button type="button" data-act="pkY" data-v="-1" aria-label="이전 연도">‹</button><b id="pkYv">'+P.y+'</b><button type="button" data-act="pkY" data-v="1" aria-label="다음 연도">›</button></span></div>'+
     '<div class="pkr"><input type="text" class="dt" id="pkS" inputmode="decimal" autocomplete="off" aria-label="시작일 (예: 11/20, 1120, 281120)" value="'+dLong(P.s,true)+'"><span>~</span><input type="text" class="dt" id="pkE" inputmode="decimal" autocomplete="off" aria-label="종료일 (예: 11/20, 1120, 281120)" value="'+dLong(P.e,true)+'"></div></div>'+
     '<div id="pkQ"></div>'+
+    '<div class="pktabs" role="tablist" aria-label="날짜 선택"><button type="button" role="tab" data-act="pkTab" data-v="s" aria-selected="'+(P.tab==='s')+'">시작일</button><button type="button" role="tab" data-act="pkTab" data-v="e" aria-selected="'+(P.tab==='e')+'">종료일</button></div>'+
     '<div class="pkcals"><div class="pkcal" id="pkC1"></div><span class="pktil">~</span><div class="pkcal" id="pkC2"></div></div>'+
     '<div class="err" id="pkErr"></div>'+
     '<div class="pkfoot"><button type="button" class="pkok" data-act="pkApply">적용</button><button type="button" class="pkno" data-act="popClose">취소</button></div></div></div>';
@@ -1144,6 +1145,8 @@ function pkRefresh(setInputs){
   const P=st.pk;if(!P)return;
   $('#pkYv').textContent=P.y;
   $('#pkQ').innerHTML=quickRanges(P.y).map((r,i)=>'<div class="pkq pkq'+i+'">'+r.map(b=>'<button type="button" data-act="pkQ" data-s="'+b[1]+'" data-e="'+b[2]+'" aria-pressed="'+(P.s===b[1]&&P.e===b[2])+'">'+b[0]+'</button>').join('')+'</div>').join('');
+  document.querySelectorAll('.pk .pktabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===P.tab)));
+  const calS=$('#pkC1'),calE=$('#pkC2');if(calS)calS.classList.toggle('on',P.tab!=='e');if(calE)calE.classList.toggle('on',P.tab==='e');
   $('#pkC1').innerHTML=calHtml('s');$('#pkC2').innerHTML=calHtml('e');
   if(setInputs){$('#pkS').value=dLong(P.s,true);$('#pkE').value=dLong(P.e,true)}
   $('#pkErr').textContent='';

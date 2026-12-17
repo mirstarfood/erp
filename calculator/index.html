@@ -88,5 +88,54 @@ function renderPending(){const root=$('pendingList');root.replaceChildren();$('p
 function resolvePending(i,accept){if(i<0||i>=state.pendingVoice.length)return;const n=state.pendingVoice[i];state.pendingVoice.splice(i,1);if(accept)state.weights.push(n);update()}
 let lastVoice=null;
 function acceptVoice(n,at=Date.now()){const v=cents(n);if(!Number.isSafeInteger(v)||v<=0)return false;const repeated=lastVoice&&lastVoice.value===v&&at-lastVoice.time<1200;lastVoice={value:v,time:at};if(repeated){state.pendingVoice.push(v);update();status('중복 의심: '+fmt(v)+' kg · 추가 또는 무시를 선택하세요.');return true}if(add('weights',n)){status('인식: '+fmt(v)+' kg');return true}return false}
-const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;let recognition=null,voiceMode='off';function status(s){$('voiceStatus').textContent=s}function voiceUI(){const on=voiceMode!=='off',paused=voiceMode==='paused';$('voiceControls').hidden=false;$('voiceControls').style.display='flex';$('voice').disabled=on;$('pause').disabled=!on;$('stop').disabled=!on;$('pause').textContent=paused?'▶ 다시 시작':'Ⅱ 일시정지';$('pause').dataset.paused=String(paused)}function endVoice(){voiceMode='off';if(recognition){try{recognition.abort()}catch(e){}recognition=null}voiceUI();status('')}function parseSpeech(text){let s=text.replace(/킬로그램|킬로|키로|kg/gi,'').trim();const dict={'영':0,'공':0,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9};if(/[십백천점]/.test(s)||/^[영공일이삼사오육칠팔구\s]+$/.test(s)){const parts=s.replace(/\s+/g,'').split('점');let val=0,tmp=0;for(const c of parts[0]){if(c in dict)tmp=dict[c];else if('십백천'.includes(c)){val+=(tmp||1)*({'십':10,'백':100,'천':1000}[c]);tmp=0}else return null}val+=tmp;if(parts.length===2){let dec='';for(const c of parts[1]){if(!(c in dict))return null;dec+=dict[c]}return Number(val+'.'+dec)}return val}if(/^\d+(?:[.,]\d+)?$/.test(s))return Number(s.replace(',','.'));return null}function launchVoice(){if(!Speech){status('이 브라우저는 음성 입력을 지원하지 않습니다. 직접 입력을 이용하세요.');return}const r=new Speech(),handled=new Set();recognition=r;r.lang='ko-KR';r.continuous=true;r.interimResults=false;r.onresult=e=>{if(recognition!==r||voiceMode!=='active')return;for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal||handled.has(i))continue;handled.add(i);const raw=e.results[i][0].transcript.trim();if(/^(?:최근\s*)?(?:취소|삭제)[.!]?$/.test(raw)){if(state.weights.length&&confirm('최근 입력을 취소하시겠습니까?'))removeDraft('weights',state.weights.length-1);continue}if(/일시정지/.test(raw)){$('pause').click();return}if(/^(?:집계\s*)?(?:완료|종료|저장)[.!]?$/.test(raw)){endVoice();status('음성 입력 종료 · 집계 완료 버튼으로 저장하세요.');return}const n=parseSpeech(raw);if(n===null||!acceptVoice(n))status('인식 확인 필요: '+raw+' (등록되지 않음)')}};r.onerror=e=>{if(recognition!==r)return;voiceMode='off';recognition=null;voiceUI();status('음성 입력 오류: '+e.error+' · 직접 입력도 가능합니다.')};r.onend=()=>{if(recognition===r&&voiceMode==='active'){recognition=null;launchVoice()}};try{r.start();status('중량을 한 번에 하나씩 말씀하세요.')}catch(e){endVoice();status('음성 입력을 시작할 수 없습니다.')}}$('voice').onclick=()=>{if(!Speech){status('이 브라우저는 음성 입력을 지원하지 않습니다.');return}if(voiceMode!=='off')return;lastVoice=null;voiceMode='active';voiceUI();launchVoice()};$('pause').onclick=()=>{if(voiceMode==='active'){voiceMode='paused';if(recognition){const r=recognition;recognition=null;r.abort()}status('일시정지 · 입력 내역은 유지됩니다.')}else if(voiceMode==='paused'){voiceMode='active';lastVoice=null;launchVoice()}voiceUI()};$('stop').onclick=endVoice;render();voiceUI();
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;let recognition=null,voiceMode='off';function status(s){$('voiceStatus').textContent=s}function voiceUI(){const on=voiceMode!=='off',paused=voiceMode==='paused';$('voiceControls').hidden=false;$('voiceControls').style.display='flex';$('voice').disabled=on;$('pause').disabled=!on;$('stop').disabled=!on;$('pause').textContent=paused?'▶ 다시 시작':'Ⅱ 일시정지';$('pause').dataset.paused=String(paused)}function endVoice(){voiceMode='off';clearTimeout(voiceRestartTimer);if(recognition){try{recognition.abort()}catch(e){}recognition=null}voiceUI();status('')}const KOR_DIGIT={'영':0,'공':0,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9},KOR_UNIT={'십':10,'백':100,'천':1000};
+function speechInt(s){if(!s)return null;if(/^[0-9]{1,9}$/.test(s))return Number(s);let any=false,val=0,tmp=null;for(const c of s){if(c in KOR_DIGIT){tmp=KOR_DIGIT[c];any=true}else if(c in KOR_UNIT){val+=(tmp===null?1:tmp)*KOR_UNIT[c];tmp=null;any=true}else if(/[0-9]/.test(c)){tmp=(tmp===null?0:tmp*10)+Number(c);any=true}else return null}if(!any)return null;const v=val+(tmp===null?0:tmp);return Number.isFinite(v)?v:null}
+function speechDec(s){if(!s)return null;let d='';for(const c of s){if(c in KOR_DIGIT)d+=String(KOR_DIGIT[c]);else if(/[0-9]/.test(c))d+=c;else return null}return d||null}
+function speechNum(s){if(typeof s!=='string'||s==='')return null;const parts=s.split('점');if(parts.length>2)return null;const ip=parts[0]===''?0:speechInt(parts[0]);if(ip===null)return null;if(parts.length===1)return ip;const dp=speechDec(parts[1]);if(dp===null)return null;return Number(String(ip)+'.'+dp)}
+function parseSpeech(text){if(typeof text!=='string')return null;let s=text;try{s=s.normalize('NFKC')}catch(e){}s=String(s).toLowerCase().replace(/^[\s.!?。]+|[\s.!?。]+$/g,'').replace(/\s+/g,'').replace(/쩜/g,'점').replace(/[·・٫,.]/g,'점');if(!s)return null;s=s.replace(/킬로그램|킬로그람|킬로그|킬로|키로|kilo|kg/g,'K').replace(/그램|gram|g/g,'G');const hasG=s.indexOf('G')>=0,ki=s.indexOf('K');let kgPart=s,gramPart=null;if(ki>=0){kgPart=s.slice(0,ki);gramPart=s.slice(ki+1).replace(/G/g,'')||null}else if(hasG){kgPart='0';gramPart=s.replace(/G/g,'')||null}const kg=kgPart===''?0:speechNum(kgPart);if(kg===null)return null;if(gramPart===null)return kg>0?kg:null;const g=speechNum(gramPart);if(g===null)return null;const add=hasG||g>=100?g/1000:g>=10?g/100:g/10;const total=Math.round((kg+add)*1000)/1000;return total>0?total:null}
+var voiceRestartTimer=null,voiceLastText='',voiceLastAt=0;
+function launchVoice(){
+  if(!Speech){status('이 브라우저는 음성 입력을 지원하지 않습니다. 직접 입력을 이용하세요.');return}
+  const r=new Speech(),handled=new Set();
+  recognition=r;r.lang='ko-KR';r.continuous=true;r.interimResults=false;r.maxAlternatives=3;
+  r.onresult=e=>{
+    if(recognition!==r||voiceMode!=='active')return;
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i];
+      if(!res||!res.isFinal||handled.has(i))continue;
+      handled.add(i);
+      const texts=[];
+      for(let a=0;a<res.length;a++){const t=String(res[a]&&res[a].transcript||'').trim();if(t)texts.push(t)}
+      if(!texts.length)continue;
+      const raw=texts[0];
+      if(/^(?:최근\s*)?(?:취소|삭제)[.!]?$/.test(raw)){if(state.weights.length&&confirm('최근 입력을 취소하시겠습니까?'))removeDraft('weights',state.weights.length-1);continue}
+      if(/일시정지/.test(raw)){$('pause').click();return}
+      if(/^(?:집계\s*)?(?:완료|종료|저장)[.!]?$/.test(raw)){endVoice();status('음성 입력 종료 · 집계 완료 버튼으로 저장하세요.');return}
+      const norm=raw.toLowerCase().replace(/[\s.,!?·・]/g,''),now=Date.now();
+      if(norm&&norm===voiceLastText&&now-voiceLastAt<700)continue;
+      if(norm){voiceLastText=norm;voiceLastAt=now}
+      let n=null;
+      for(const t of texts){const v=parseSpeech(t);if(v!==null&&Number.isFinite(v)&&v>0){n=v;break}}
+      if(n===null){status('인식 확인 필요: '+raw+' (등록되지 않음)');continue}
+      acceptVoice(n);
+    }
+  };
+  r.onerror=e=>{
+    if(recognition!==r)return;
+    const code=String(e&&e.error||'');
+    if(code==='no-speech'||code==='aborted')return;
+    if(code==='not-allowed'||code==='service-not-allowed'){voiceMode='off';recognition=null;voiceUI();status('마이크 사용이 차단되어 중단했습니다. 주소창의 마이크 권한을 허용한 뒤 다시 시작하세요.');return}
+    if(code==='audio-capture'){voiceMode='off';recognition=null;voiceUI();status('마이크를 찾을 수 없습니다. 연결을 확인한 뒤 다시 시작하세요.');return}
+    if(code==='network'){voiceMode='off';recognition=null;voiceUI();status('네트워크 오류로 음성 입력이 중단되었습니다. 연결을 확인한 뒤 다시 시작하세요.');return}
+  };
+  r.onend=()=>{
+    if(recognition!==r)return;
+    recognition=null;
+    if(voiceMode!=='active')return;
+    clearTimeout(voiceRestartTimer);
+    voiceRestartTimer=setTimeout(()=>{if(voiceMode==='active'&&!recognition)launchVoice()},250);
+  };
+  try{r.start();status('중량을 한 번에 하나씩 말씀하세요.')}catch(e){endVoice();status('음성 입력을 시작할 수 없습니다.')}
+}
+$('voice').onclick=()=>{if(!Speech){status('이 브라우저는 음성 입력을 지원하지 않습니다.');return}if(voiceMode!=='off')return;lastVoice=null;voiceLastText='';voiceLastAt=0;voiceMode='active';voiceUI();launchVoice()};$('pause').onclick=()=>{if(voiceMode==='active'){voiceMode='paused';if(recognition){const r=recognition;recognition=null;r.abort()}status('일시정지 · 입력 내역은 유지됩니다.')}else if(voiceMode==='paused'){voiceMode='active';lastVoice=null;voiceLastText='';voiceLastAt=0;launchVoice()}voiceUI()};$('stop').onclick=endVoice;render();voiceUI();
 </script></body></html>

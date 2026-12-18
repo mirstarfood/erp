@@ -137,10 +137,10 @@ function handleVoiceTexts(texts){
   if(/^(?:집계\s*)?(?:완료|종료|저장)[.!]?$/.test(raw)){endVoice();status('음성 입력 종료 · 집계 완료 버튼으로 저장하세요.');return}
   const lbs=[];
   for(const t of texts){const lb=parsePound(t);if(lb!==null&&!lbs.includes(lb))lbs.push(lb)}
-  if(lbs.length){openPound(lbs,raw);return}
   const norm=raw.toLowerCase().replace(/[\s.,!?·・]/g,''),now=Date.now();
   if(norm&&norm===voiceLastText&&now-voiceLastAt<700)return;
   if(norm){voiceLastText=norm;voiceLastAt=now}
+  if(lbs.length){openPound(lbs,raw);return}
   let n=null;
   for(const t of texts){const v=parseSpeech(t);if(v!==null&&Number.isFinite(v)&&v>0){n=v;break}}
   if(n===null){status('인식 확인 필요: '+raw+' (등록되지 않음)');return}

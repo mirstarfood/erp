@@ -356,7 +356,7 @@
       '<div class="v6-foot"><button type="button" class="b1" data-nav="reset">기본값 복원</button><span class="v6-grow"></span>' +
       '<button type="button" class="b1" data-nav="cancel">취소</button>' +
       '<button type="button" class="b1 p" data-nav="apply">적용</button></div>' +
-      '<p class="v6-note">그룹을 끄면 그 하위 항목도 함께 숨깁니다. [기본값 복원]은 누르는 즉시 왼쪽 메뉴에 적용됩니다.</p>' +
+      '<p class="v6-note">그룹을 끄면 그 하위 항목도 함께 숨깁니다. 품목구분 카테고리를 왼쪽 목록에 보이려면 [품목구분] 그룹의 표시를 켜야 합니다. [기본값 복원]은 누르는 즉시 왼쪽 메뉴에 적용됩니다.</p>' +
       "</div></div>";
     var pnl = m.querySelector(".panel");
     if (pnl) pnl.focus({ preventScroll: true });
@@ -405,6 +405,12 @@
       if (!String(cats[k].name || "").trim()) return setErr("품목구분 " + (k + 1) + "번째 카테고리의 이름을 입력하세요.");
       if (!cats[k].codes || !cats[k].codes.length) return setErr('"' + cats[k].name + '"의 연결 품목군을 하나 이상 고르세요.');
     }
+    /* v19: 왼쪽 목록에 보이려면 품목구분 그룹이 켜져 있어야 합니다(그룹 OFF + 카테고리 ON 이라는 보이지 않는 상태 방지). */
+    if (!cats.length) return setErr("품목구분 카테고리를 하나 이상 남겨 두세요.");
+    var catGrpOn = false, anyCatOn = false;
+    draft.forEach(function (n) { if (n.k === "catgroup" && n.on !== false) catGrpOn = true; });
+    cats.forEach(function (c) { if (c.on !== false) anyCatOn = true; });
+    if (anyCatOn && !catGrpOn) return setErr("왼쪽 목록에 표시할 카테고리가 켜져 있습니다. '품목구분' 그룹의 표시를 켜거나, 카테고리 표시를 끄세요.");
     var next = draft.map(function (n) {
       var o = { id: n.id, k: n.k, ic: n.ic, label: cleanLabel(n.label), on: n.on !== false };
       if (n.href) o.href = n.href;

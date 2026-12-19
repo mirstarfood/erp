@@ -63,8 +63,6 @@
 .v7t.item{min-width:950px}
 .v7t.all{min-width:950px}
 .v7t.led{min-width:960px}
-.v7t.litem{min-width:950px}
-.v7t.lall{min-width:950px}
 .v7foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .v7foot .v7cnt{font-size:12.5px;color:#69717E}
 .v7foot .more1{display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;padding:0 14px;height:34px;border-radius:6px}
@@ -138,7 +136,6 @@
   /* 엑셀 일괄등록 · 엑셀 다운로드 — 두 모드·두 화면 모두 같은 규격 */
   #main > .ph .ph-a .b1[data-act="impIo"],
   #main > .ph .ph-a .b1[data-act="xStock"],
-  #main > .ph .ph-a .b1[data-act="xLedger"],
   #main > .ph .ph-a .b1[data-act="xLedger"] {
     height:36px;min-height:36px;max-height:36px;box-sizing:border-box;
     padding:0 13px;gap:7px;
@@ -1185,3 +1182,40 @@
     }
   }
 }
+
+
+/* ===== v19: 1200~1439px 툴바 한 줄 유지 ===== */
+/* 입출고내역 툴바에 [입고] [출고]가 붙으면서 1280·1440px 폭에서 오른쪽 버튼 묶음이
+   다음 줄로 떨어져 표가 42px 아래로 밀리던 문제를, 간격·패딩·검색창 최소폭만 줄여
+   한 줄에 들어가게 합니다. 재고현황 툴바도 같은 규격을 씁니다. */
+@media (min-width:1200px) {
+  #main .v7tools { flex-wrap:nowrap; gap:8px 8px; }
+  #main .v7tools > .v7tl { flex:1 1 0; min-width:0; flex-wrap:nowrap; }
+  #main .v7tools .v7tl > .srch { flex:1 1 140px; min-width:110px; max-width:320px; }
+  /* 머리글 오른쪽 버튼([데스크탑|모바일] + 엑셀 버튼)은 줄바꿈하지 않고, 제목·설명만 줄어듭니다.
+     재고현황(버튼 3개)과 입출고내역(버튼 2개)의 머리글 높이가 달라 표 시작이 4px 어긋나던 문제도 함께 막습니다. */
+  #main.v7desk > .ph > .ph-row > .ph-a { flex:0 0 auto; flex-wrap:nowrap; }
+}
+@media (min-width:1200px) and (max-width:1439px) {
+  #main .v7tools > .v7tl { gap:6px; }
+  #main .v7tools .v7tl > .srch { min-width:90px; }
+  #main .v7tools .seg2.led-kseg { gap:1px; padding:2px 1px; }
+  #main .v7tools .seg2.led-kseg button { padding:0 8px; font-size:13px; }
+  #main .v7tools .btn.fbtn { padding:0 9px; font-size:13px; }
+  #main .v7tools .erp-sort.per-set > button { min-width:32px; padding:0 5px; }
+  #main .v7tools .erp-sort.per-set > select { width:96px; min-width:96px; max-width:96px; flex:0 0 96px; padding:0 20px 0 6px; font-size:13px; }
+  #main .v7tools > .v7tr { gap:5px; }
+  #main .v7tools > .v7tr .v7sep { display:none; }
+  #main .v7tools > .v7tr .b1.v7act { padding:0 8px; font-size:13px; gap:4px; }
+}
+
+
+/* ===== v19: 출고 창 '나갈 창고' 표시 ===== */
+.qe-whro{display:flex;align-items:center;gap:6px;min-height:38px;font-size:14px;color:#20252C}
+.qe-whro b{font-variant-numeric:tabular-nums}
+.qe-v12 .qe-form .f .seg2.qe-wh{display:inline-flex;height:38px;max-width:100%;margin-top:6px}
+.qe-v12 .qe-form .f .seg2.qe-wh button{height:36px;min-height:36px;padding:0 12px;font-size:13.5px;font-weight:600}
+.qe-v12 .qe-form .f .seg2.qe-wh button[aria-pressed="true"]{background:#2F6AE8;color:#fff}
+.sheet.qe .f .seg2.qe-wh{display:inline-flex;height:38px;max-width:100%}
+.sheet.qe .f .seg2.qe-wh button{height:36px;min-height:36px;padding:0 12px;font-size:13.5px;font-weight:600}
+.sheet.qe .f .seg2.qe-wh button[aria-pressed="true"]{background:#2F6AE8;color:#fff}

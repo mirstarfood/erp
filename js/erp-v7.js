@@ -164,9 +164,10 @@
     '<th class="r">적정재고</th><th class="c">제조일</th><th class="c">소비기한 (D-day)</th><th class="r">구매가</th>' +
     '<th class="r">판매가</th><th class="c">보관/상태</th><th>비고</th></tr></thead>'];
 
-  /* v11: 완제품 표의 제조일·소비기한 칸 — 값이 없으면 — 로 둡니다. */
+  /* v11: 완제품 표의 제조일·소비기한 칸 — 값이 없으면 — 로 둡니다. v19: 앱 본체 표준 필드 `m`을 읽습니다. */
   function mgfCell(L) {
-    return L && L.mg ? fd(L.mg) : '<span class="v7m">—</span>';
+    const m = L && (L.m || L.mg);
+    return m ? fd(m) : '<span class="v7m">—</span>';
   }
   function expXCell(L) {
     return L && L.e ? expCell(L) : '<span class="v7m">—</span>';
@@ -603,7 +604,7 @@
     }
   }, true);
 
-  /* 창 폭이 760px을 넘나들면 보기 방식을 다시 그립니다. */
+  /* 창 폭이 760px을 넘나들면 보기 방식을 다시 그립니다. v19: 입고·출고 입력 화면과 열린 창도 함께 맞춥니다. */
   var mq = window.matchMedia("(min-width:760px)"), wasWide = mq.matches, tW = 0;
   function onWide() {
     clearTimeout(tW);
@@ -611,7 +612,10 @@
       var now = mq.matches;
       if (now === wasWide) return;
       wasWide = now;
-      if (st.ui.route === "stock" || st.ui.route === "ledger") renderPage();
+      var r = st.ui.route;
+      if (r === "stock" || r === "ledger" || r === "entry") renderPage();
+      if (st.sheet && typeof renderSheet === "function") { try { renderSheet(); } catch (e) {} }
+      if ((st.qe || st.io) && window.ERPV2 && ERPV2.renderQuick) { try { ERPV2.renderQuick(); } catch (e) {} }
     }, 120);
   }
   if (mq.addEventListener) mq.addEventListener("change", onWide);
@@ -652,8 +656,8 @@
     return '<span class="v7pick' + (has ? "" : " none") + '" title="' +
         esc(has ? "고른 행: " + nm : "고른 행이 없습니다. [입고]를 누르면 품목을 검색해 고릅니다") + '">' +
         '<span class="v7pick-l">선택</span><b>' + esc(nm) + "</b></span>" +
-      '<button type="button" class="b1 v7act" data-v7act="in" title="' + esc(inWhy) + '">' + IC2.in + "입고</button>" +
-      '<button type="button" class="b1 v7act" data-v7act="out"' +
+      '<button type="button" class="b1 v7act needs-write" data-v7act="in" title="' + esc(inWhy) + '">' + IC2.in + "입고</button>" +
+      '<button type="button" class="b1 v7act needs-write" data-v7act="out"' +
         ' title="' + esc(outWhy) + '">' + IC2.out + "출고</button>";
   }
 
@@ -676,14 +680,14 @@
         esc(t ? "고른 기록: " + nm : "표에서 기록을 누르면 그 기록으로 작업합니다") + '">' +
         '<span class="v7pick-l">선택</span><b>' + esc(nm) + "</b></span>" +
       '<span class="v7sep" aria-hidden="true"></span>' +
-      '<button type="button" class="b1 v7act" data-v7act="in"' +
+      '<button type="button" class="b1 v7act needs-write" data-v7act="in"' +
         ' title="품목을 검색해 입고합니다(표에서 고른 기록은 쓰지 않습니다)">' + IC2.in + "입고</button>" +
-      '<button type="button" class="b1 v7act" data-v7act="out"' +
+      '<button type="button" class="b1 v7act needs-write" data-v7act="out"' +
         ' title="품목을 검색해 출고합니다(표에서 고른 기록은 쓰지 않습니다)">' + IC2.out + "출고</button>" +
       '<span class="v7sep" aria-hidden="true"></span>' +
       '<button type="button" class="b1 v7act" data-v7act="txlot"' + (t ? "" : " disabled") +
         ' title="' + esc(t ? "이 기록의 로트 정보를 엽니다" : "기록을 먼저 고르세요") + '">로트 보기</button>' +
-      '<button type="button" class="b1 v7act" data-v7act="txvoid"' + (canVoid ? "" : " disabled") +
+      '<button type="button" class="b1 v7act needs-write" data-v7act="txvoid"' + (canVoid ? "" : " disabled") +
         ' title="' + esc(why) + '">이 기록 취소</button>';
   }
 
@@ -811,7 +815,7 @@
     var s = fromLedger ? { lot: "", item: "", name: "", wh: "" } : selStock;
     var L = s.lot ? st.lots.get(s.lot) : null;
     if (!L || !(totOf(s.lot) > 0.004)) { tapBtn({ "data-act": "qout" }); return; }
-    tapBtn({ "data-act": "qout", "data-v": prodKey(L) });
+    tapBtn({ "data-act": "qout", "data-v": prodKey(L), "data-wh": s.wh || "" });
     /* 창 위쪽 설명도 고른 로트의 원산지·업체·브랜드로 맞춥니다(기본값은 그 품목의 첫 로트). */
     if (st.qe) st.qe.ctxKey = [S(L.o), S(L.v), S(L.b)].join("|");
     var sel = document.querySelector('#pop select[data-qf="lot"]');

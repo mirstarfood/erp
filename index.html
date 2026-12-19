@@ -548,22 +548,22 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1219">
-<link rel="stylesheet" href="css/cal.css?v=prod1219">
-<link rel="stylesheet" href="css/samcal.css?v=prod1219">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1219">
-<link rel="stylesheet" href="css/samtask.css?v=prod1219">
-<link rel="stylesheet" href="css/erp-nav.css?v=prod1219">
-<link rel="stylesheet" href="css/erp-cats.css?v=prod1219">
-<link rel="stylesheet" href="css/erp-v7.css?v=prod1219">
-<script src="js/erp-nav.js?v=prod1219"></script>
+<link rel="stylesheet" href="css/erp.css?v=prod1219b">
+<link rel="stylesheet" href="css/cal.css?v=prod1219b">
+<link rel="stylesheet" href="css/samcal.css?v=prod1219b">
+<link rel="stylesheet" href="css/samcalpc.css?v=prod1219b">
+<link rel="stylesheet" href="css/samtask.css?v=prod1219b">
+<link rel="stylesheet" href="css/erp-nav.css?v=prod1219b">
+<link rel="stylesheet" href="css/erp-cats.css?v=prod1219b">
+<link rel="stylesheet" href="css/erp-v7.css?v=prod1219b">
+<script src="js/erp-nav.js?v=prod1219b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=prod1219"></script>
-<script src="js/cal.js?v=prod1219"></script>
-<script src="js/calui.js?v=prod1219"></script>
-<script src="js/samcal.js?v=prod1219"></script>
-<script src="js/samcalpc.js?v=prod1219"></script>
-<script src="js/samtask.js?v=prod1219"></script>
+<script src="js/backend.js?v=prod1219b"></script>
+<script src="js/cal.js?v=prod1219b"></script>
+<script src="js/calui.js?v=prod1219b"></script>
+<script src="js/samcal.js?v=prod1219b"></script>
+<script src="js/samcalpc.js?v=prod1219b"></script>
+<script src="js/samtask.js?v=prod1219b"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -578,8 +578,6 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
     <a class="erp-mid" href="#out" data-r="out"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V3M7.5 7.5L12 3l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>출고입력</span></a>
     <a class="erp-mid" href="#move" data-r="move"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5M20 16H5M8.5 12.5L5 16l3.5 3.5"/></svg><span>이동입력</span></a>
     <a class="erp-mid" href="#adj" data-r="adj"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v6M5 14v6M12 4v3M12 11v9M19 4v9M19 17v3M3 10h4M10 7h4M17 13h4"/></svg><span>재고조정</span></a>
-    <div class="erp-major erp-major-group v6-group"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7l9 9-7 7-9-9zM7.5 8.5h.01"/></svg><span>품목구분</span><button type="button" class="erp-cat-edit" id="erpCatEdit" data-v6="open" aria-haspopup="dialog" title="사이드바 메뉴 편집">편집</button></div>
-    <div class="erp-cat-list" id="erpCatList"></div>
     <a class="erp-major" href="#report" data-r="report"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>분석·마감</span></a>
     <div class="erp-major erp-major-group"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3zM4 6v6c0 2 3.6 3 8 3s8-1 8-3V6M4 12v6c0 2 3.6 3 8 3s8-1 8-3v-6"/></svg><span>기초정보</span></div>
     <a class="erp-mid" href="#items" data-r="items"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5L12 11.5l8.5-4M12 11.5v9"/></svg><span>품목관리</span></a>
@@ -800,7 +798,7 @@ function recompute(){
   for(const [l,a] of cq){const x=a.find(y=>y.q>0.004);if(x)chill.set(l,{d:x.d,th:x.th})}
   st.chill=chill;
   for(const t of txs){if(!lots.has(t.l))lots.set(t.l,{id:t.l,n:'(삭제된 로트)',t:'',o:'',v:'',b:'',i:'',e:'',_missing:true})}
-  st.lots=lots;st.txs=txs;st.stock=stock;stockCounts();
+  st.lots=lots;st.txs=txs;st.stock=stock;
   recomputeMasters();
   const freq=arr=>{const m=new Map();for(const x of arr){const v=(x||'').trim();if(v)m.set(v,(m.get(v)||0)+1)}return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0])};
   const L=[...lots.values()].filter(x=>!x._missing);
@@ -931,7 +929,7 @@ function renderFpList(){
   let vals=fieldValues(P.scope,P.key);vals=vals.filter(v=>qMatch([v[0]],q));
   box.innerHTML=vals.length?vals.slice(0,500).map(([v,n])=>'<label class="fpo"><input type="checkbox" data-fpv="'+esc(v)+'"'+(sel.includes(v)?' checked':'')+'><span>'+esc(v)+'</span><small>'+n+'</small></label>').join(''):'<div class="empty small">값이 없습니다.</div>';
 }
-function popClose(){st.fp=null;st.pk=null;st.imp=null;$('#pop').innerHTML=''}
+function popClose(){st.fp=null;st.pk=null;st.imp=null;st.qe=null;st.io=null;$('#pop').innerHTML=''}
 
 /* ---------- HOME ---------- */
 function roomData(w){
@@ -1421,7 +1419,19 @@ async function submitEntry(){
     }else{
       const q=entryQuantity(e);if(!(q>0))return fieldErr('[data-f="entry.q"]',e.q||e.boxes?'수량·팩·박스 수를 확인하세요.':'수량을 입력하세요.');
       if(q>cur+0.001)return fieldErr('[data-f="entry.q"]',where+'('+fq(cur,un)+')보다 많이 뺄 수 없습니다.');
-      if(e.mode==='out'){recs.push(Object.assign({},base,{_id:uid('t'),l:L.id,w,q:-q,k:'출고',to:e.to.trim(),pr:e.pr.trim()}));okMsg=L.n+' '+fq(q,un)+' 출고했습니다'}
+      if(e.mode==='out'){
+        /* v19: 소비기한이 지난 로트는 경고와 명시적 확인 없이는 출고되지 않습니다. */
+        const _dd=dday(L.e);
+        if(_dd!=null&&_dd<0){
+          if(submitEntry.expBusy)return;
+          submitEntry.expBusy=true;st.entrySaving=true;
+          const _ok=await ask('소비기한이 지난 로트입니다','<b>'+esc(L.n)+'</b>'+(L.v?' ('+esc(L.v)+')':'')+'<br>소비기한 '+esc(L.e||'-')+' · <b class="neg">'+ddText(_dd)+'</b><br>폐기·정리 목적의 출고라면 확인 후 등록해 주세요.','','그래도 출고',true);
+          submitEntry.expBusy=false;st.entrySaving=false;
+          if(_ok==null)return;
+          const _L=st.lots.get(L.id);if(!_L||!pickable(_L))return fieldErr('#pickWrap','로트를 선택하세요.');
+          const _cur=availOf(_L);if(q>_cur+0.001)return fieldErr('[data-f="entry.q"]',where+'('+fq(_cur,un)+')보다 많이 뺄 수 없습니다.');
+        }
+        recs.push(Object.assign({},base,{_id:uid('t'),l:L.id,w,q:-q,k:'출고',to:e.to.trim(),pr:e.pr.trim()}));okMsg=L.n+' '+fq(q,un)+' 출고했습니다'}
       else{
         if(!isM)return fieldErr('#pickWrap','해동·재냉동은 원료육만 할 수 있습니다.');
         const to=e.mode==='thaw'?'R':'F',dir=e.mode==='thaw'?'FR':'RF',a=uid('t'),b=uid('t');
@@ -2025,7 +2035,7 @@ document.addEventListener('keydown',ev=>{
     if(st.sheet){closeSheet();return}
   }
   if((ev.key==='Enter'||ev.key===' ')&&ev.target&&ev.target.matches&&ev.target.matches('div[data-act="pOpen"],tr[data-act="tsel"],tr[data-act="pcLot"]')){ev.preventDefault();ev.target.click();return}
-  if((ev.key==='Enter'||ev.key===' ')&&ev.target&&ev.target.matches&&ev.target.matches('div[data-lot],tr[data-lot],div[data-tx],div[data-item],div[data-part],tr[data-item],tr[data-part]')){
+  if((ev.key==='Enter'||ev.key===' ')&&ev.target&&ev.target.matches&&ev.target.matches('div[data-lot],tr[data-lot],div[data-tx],tr[data-tx],div[data-item],div[data-part],tr[data-item],tr[data-part]')){
     ev.preventDefault();const d=ev.target.dataset;if(d.tx)openTx(d.tx);else if(d.lot)openLot(d.lot);else if(d.item)openItem(d.item);else openPart(d.part);
   }
 });
@@ -2617,13 +2627,13 @@ function updateMaster(){
       '<thead><tr><th>품목코드</th><th>구분</th><th>품목명</th><th>원산지</th><th>업체</th><th>브랜드</th><th>단위</th><th>보관방법</th><th class="r">기본 단가</th><th>사용</th></tr></thead><tbody>'+
       rows.map(r=>'<tr class="'+(r.off?'void':'')+'" data-item="'+esc(r.id)+'" tabindex="0"><td class="muted">'+esc(r.code||'-')+'</td><td>'+(r.c==='M'&&r.t?mchip(r.t):cchip(r.c))+'</td><td><b>'+esc(r.n)+'</b>'+(r.memo?'<small>'+esc(r.memo)+'</small>':'')+'</td><td>'+esc(r.o||'-')+'</td><td>'+esc(r.v||'-')+'</td><td>'+esc(r.b||'-')+'</td><td>'+esc(r.u||'')+'</td><td>'+(r.w?'<span class="whp '+r.w+'">'+(r.c==='M'?ROOM[r.w]:WHN[r.w])+'</span>':'<span class="muted">-</span>')+'</td><td class="r">'+(r.p?won.format(r.p)+'원':'<span class="muted">-</span>')+'</td><td>'+off('items',r)+'</td></tr>').join(''):
       '<thead><tr><th>구분</th><th>거래처명</th><th>담당자</th><th>연락처</th><th>사업자번호</th><th>메모</th><th>사용</th></tr></thead><tbody>'+
-      rows.map(r=>'<tr class="'+(r.off?'void':'')+'" data-part="'+esc(r.id)+'" tabindex="0"><td><span class="tag">'+esc(r.k)+'</span></td><td><b>'+esc(r.n)+'</b></td><td>'+esc(r.man||'-')+'</td><td>'+esc(r.tel||'-')+'</td><td>'+esc(r.biz||'-')+'</td><td class="muted">'+esc(r.memo||'')+'</td><td>'+off('partners',r)+'</td></tr>').join(''))+
+      rows.map(r=>'<tr class="'+(r.off?'void':'')+'" data-part="'+esc(r.id)+'" tabindex="0"><td><span class="tag">'+esc(r.k||'-')+'</span></td><td><b>'+esc(r.n)+'</b></td><td>'+esc(r.man||'-')+'</td><td>'+esc(r.tel||'-')+'</td><td>'+esc(r.biz||'-')+'</td><td class="muted">'+esc(r.memo||'')+'</td><td>'+off('partners',r)+'</td></tr>').join(''))+
       '</tbody></table></div>';
     return;
   }
   box.innerHTML=sum+'<div class="stk-body"><div class="plist">'+arr.slice(0,500).map(r=>isI?
     '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-item="'+esc(r.id)+'">'+tileOf(r.c,r.t)+'<span class="pm"><b>'+esc(r.n)+(r.o?' <span class="o">· '+esc(r.o)+'</span>':'')+'</b><small>'+esc([r.v,r.b,r.p?won.format(r.p)+'원':'',r.code].filter(Boolean).join(' · ')||'기본값 없음')+'</small></span><span class="pq"><b>'+esc(r.u||'')+'</b>'+(r.w?'<span class="rds"><span class="rd '+r.w+'"><i></i>'+WHN[r.w]+'</span></span>':'')+'</span>'+offBtn('items',r)+'</div>':
-    '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-part="'+esc(r.id)+'"><span class="tile ct-K" aria-hidden="true">'+esc(r.k.slice(0,2))+'</span><span class="pm"><b>'+esc(r.n)+'</b><small>'+esc([r.man,r.tel].filter(Boolean).join(' · ')||r.k)+'</small></span>'+offBtn('partners',r)+'</div>').join('')+'</div></div>';
+    '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-part="'+esc(r.id)+'"><span class="tile ct-K" aria-hidden="true">'+esc(String(r.k||'').slice(0,2))+'</span><span class="pm"><b>'+esc(r.n)+'</b><small>'+esc([r.man,r.tel].filter(Boolean).join(' · ')||r.k||'')+'</small></span>'+offBtn('partners',r)+'</div>').join('')+'</div></div>';
 }
 window.addEventListener('resize',()=>{const r=st.ui.route;if(r==='ledger'){const w=ledgerWide();if(w!==renderLedger.w){renderLedger.w=w;renderLedger()}}else if(r==='master'){const w=masterWide();if(w!==renderMaster.w){renderMaster.w=w;renderMaster()}}});
 
@@ -2693,9 +2703,9 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=prod1219"></script>
-<script src="js/erp-cats.js?v=prod1219"></script>
-<script src="js/erp-nav7.js?v=prod1219"></script>
-<script src="js/erp-v7.js?v=prod1219"></script>
+<script src="js/erp-v2.js?v=prod1219b"></script>
+<script src="js/erp-cats.js?v=prod1219b"></script>
+<script src="js/erp-nav7.js?v=prod1219b"></script>
+<script src="js/erp-v7.js?v=prod1219b"></script>
 </body>
 </html>

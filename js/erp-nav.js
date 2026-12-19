@@ -54,21 +54,6 @@ function stockNotes(arr,val){
   if(missing)notes.push('<span>단가 등록 '+(arr.length-missing)+'개 · 미등록 '+missing+'개 (금액 합계 제외)</span>');
   return notes.join('');
 }
-function stockCounts(){
-  const buttons=document.querySelectorAll('.nav.erp-nav .erp-stock-cat');
-  if(!buttons.length)return;
-  const counts={all:0};
-  for(const L of st.lots.values()){
-    if(L._missing||totOf(L.id)<=0.004)continue;
-    counts.all++;
-    const c=catOf(L);counts[c]=(counts[c]||0)+1;
-  }
-  for(const b of buttons){
-    let count=b.querySelector('.lot-count');
-    if(!count){count=document.createElement('small');count.className='lot-count';count.title='재고가 있는 전체 로트 수';b.append(count)}
-    count.textContent=counts[b.dataset.v]||0;
-  }
-}
 function closingError(el,date){
   const ym=ymOf(date);
   fieldErr(el,ymLabel(ym)+'은 마감된 달입니다. '+(st.canEdit?'마감 상태를 확인하세요.':'관리자에게 문의하세요.'));

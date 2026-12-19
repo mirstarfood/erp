@@ -1,0 +1,1187 @@
+/* ERP v7: 데스크탑(엑셀형 1단 표) / 모바일(2단 목록+상세) 화면 전환, 사이드바 전체 편집
+   - 760px 미만(실제 휴대폰)은 이 파일의 어떤 규칙도 화면을 바꾸지 않습니다. */
+
+/* ---------- 1) 화면 전환 [데스크탑 | 모바일] ----------
+   옆의 엑셀 버튼(.ph-a .b1: 높이 36px·테두리 #D5DAE1·모서리 6px·글자 14px/600)과
+   높이·테두리·모서리·글자 크기를 똑같이 맞춘다. */
+@media (max-width:759px){.v7seg{display:none!important}}
+.v7seg{display:inline-flex;flex:none;align-items:stretch;height:36px;box-sizing:border-box;border:1px solid #D5DAE1;border-radius:6px;overflow:hidden;background:#fff}
+.v7seg button{border:0;border-radius:0;background:#fff;color:#5A6678;font:inherit;font-size:14px;font-weight:600;line-height:1;padding:0 14px;height:34px;box-sizing:border-box;white-space:nowrap;cursor:pointer}
+.v7seg button+button{border-left:1px solid #E0E5EC}
+.v7seg button:hover{background:#F4F7FB}
+.v7seg button[aria-pressed="true"]{background:#E7EEFD;color:#1F54C8;font-weight:700}
+.v7seg button:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+
+/* ---------- 2) 데스크탑 표 공통 ---------- */
+.v7tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.v7tools>.srch{flex:0 1 360px;min-width:200px;height:38px}
+.v7tools .erp-sort{flex:none}
+.v7tools .pnav{display:flex;align-items:stretch;gap:0}
+.v7tools .pnav .b1{border-radius:0;margin:0}
+.v7tools .pnav .b1:first-child{border-radius:6px 0 0 6px;border-right:0}
+.v7tools .pnav .b1:last-child{border-radius:0 6px 6px 0;border-left:0}
+.v7tools .pnav .b1.ic{width:38px;padding:0;justify-content:center}
+.v7tools .pnav .b1.sel{gap:7px;border-radius:0}
+.v7chips{margin:0 0 8px}
+.v7chips:empty,.v7chips:blank{display:none}
+
+.v7wrap{position:relative;border:1px solid #D9DFE8;border-radius:8px;background:#fff;overflow:auto;max-height:calc(100vh - 288px)}
+.v7t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px;line-height:1.35;font-variant-numeric:tabular-nums;color:#28303C}
+.v7t th{position:sticky;top:0;z-index:2;background:#F1F4F8;color:#3C4657;font-weight:600;font-size:12px;letter-spacing:-.01em;text-align:left;padding:8px 6px;border-bottom:1px solid #D6DDE7;white-space:normal;word-break:keep-all;line-height:1.25;vertical-align:middle}
+.v7t th.r{text-align:right}
+.v7t th.c{text-align:center}
+.v7t td{padding:0 6px;height:32px;line-height:18px;border-bottom:1px solid #EEF1F5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.v7t td.r{text-align:right}
+.v7t td.c{text-align:center}
+.v7t tbody tr{cursor:pointer}
+.v7t tbody tr:hover{background:#F5F9FF}
+.v7t tbody tr:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+.v7t th+th,.v7t td+td{border-left:1px solid #EFF3F8}
+.v7t tbody tr.daysep>td{border-top:1px solid #DCE2EA}
+.v7t .kk,.v7t .wh,.v7t .mt,.v7t .dd{line-height:1.35}
+.v7t tbody tr.v7void>td{color:#9AA3B0;text-decoration:line-through}
+.v7t tbody tr.v7none{cursor:default}
+.v7t tbody tr.v7none:hover{background:none}
+.v7t tbody tr.v7none td{padding:26px 10px;text-align:center;color:#7A828F;font-size:13px}
+.v7t tfoot td{background:#FAFBFD;border-top:1px solid #D6DDE7;height:34px;padding:0 7px;font-size:12.5px;color:#3C4657}
+.v7t tfoot td.r{text-align:right}
+.v7t tfoot b{font-weight:700;color:#191C22}
+.v7t .v7m{color:#AEB6C2}
+.v7t .v7e{color:#495567;font-size:11.5px}
+.v7t td>small{font-size:11px;color:#7A828F;margin-left:2px;font-weight:500}
+.v7t .mt{height:19px;min-width:22px;padding:0 5px;font-size:11px;border-radius:4px}
+.v7t .dd{font-size:10.5px;padding:0 3px;margin-left:3px;font-weight:700}
+.v7t .dd.soon,.v7t .dd.mid{background:transparent;padding-left:0}
+.v7t .dd.over{background:var(--bad-soft)}
+.v7t .wh{font-size:11.5px;padding:1px 5px}
+.v7t .tag{font-size:11px;padding:1px 5px;margin-left:4px}
+.v7t .v7unit{font-size:11px;color:#7A828F;margin-left:2px}
+.v7t .v7name{font-weight:600;color:#191C22}
+.v7t .v7sub{color:#8A93A0;font-size:11.5px}
+.v7t .v7rooms{display:inline-flex;gap:5px;align-items:center}
+.v7t.raw{min-width:960px}
+.v7t.item{min-width:950px}
+.v7t.all{min-width:950px}
+.v7t.led{min-width:960px}
+.v7t.litem{min-width:950px}
+.v7t.lall{min-width:950px}
+.v7foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.v7foot .v7cnt{font-size:12.5px;color:#69717E}
+.v7foot .more1{display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;padding:0 14px;height:34px;border-radius:6px}
+.v7wrap.wl{max-height:calc(100vh - 336px)}
+.v7wrap.hstock{max-height:calc(100vh - 252px)}
+
+/* ---------- 3) 사이드바 메뉴 편집 버튼 ---------- */
+.erp-nav .erp-nav-edit{display:flex;align-items:center;gap:10px;flex:none;width:100%;height:36px;margin:10px 0 0;padding:0 10px;
+  border:1px solid #DFE4EB;border-radius:6px;background:#fff;color:#4A5568;font:inherit;font-size:13.5px;font-weight:600;
+  text-align:left;cursor:pointer;margin-top:auto}
+.erp-nav .erp-nav-edit .i2{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#7A828F}
+.erp-nav .erp-nav-edit:hover{background:#EEF2F7;color:#2F6AE8;border-color:#C9D6F0}
+.erp-nav .erp-nav-edit:hover .i2{color:#2F6AE8}
+.erp-nav .erp-nav-edit:focus-visible{outline:2px solid #2F6AE8;outline-offset:1px}
+.erp-nav .acct{margin-top:2px!important;padding-top:8px}
+@media (min-width:760px) and (max-width:1023px){
+  .erp-nav .erp-nav-edit{flex-direction:column;gap:3px;height:auto;padding:8px 2px;font-size:11px;text-align:center}
+  .erp-nav .erp-nav-edit .i2{width:19px;height:19px}
+}
+
+/* ---------- 4) 사이드바 전체 편집 창 ---------- */
+.sheet.modal.v7nav .panel{width:720px;max-width:720px}
+@media (max-width:759px){.sheet.modal.v7nav .panel{width:100%;max-width:none}}
+.v7nav .v7rows{display:grid;gap:5px;margin:2px 0 10px;max-height:min(64vh,620px);overflow:auto;padding:1px 2px 2px 1px}
+.v7nav .v7ic{flex:none;display:grid;place-items:center;width:22px;height:22px;color:#7A828F}
+.v7nav .v7ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.v7nav .v6-row{margin:0;padding:6px 8px 5px}
+.v7nav .v6-row.kid{border-left:3px solid #DCE4F1;margin-left:16px}
+.v7nav .v6-row.group{background:#F7F9FC;border-color:#D8E0EC}
+.v7nav .v6-row.group .v6-name{font-weight:700}
+.v7nav .v6-row.off{opacity:.55}
+.v7nav .v6-row.dead{background:#FDF6F6}
+.v7nav .v7pad{flex:none;width:32px;height:36px}
+.v7nav .v6-top{gap:7px}
+.v7nav .v6-name{font-size:13.5px;height:32px}
+.v7nav .v6-on{height:32px}
+.v7nav .v6-del{height:32px}
+.v7nav .v7grpn{flex:none;font-size:11px;font-weight:700;color:#8A94A6;letter-spacing:.02em;padding:0 2px}
+.v7nav .v6-foot{margin-top:12px}
+.v7nav .v6-add{margin-top:2px}
+
+/* ---------- 5) 데스크탑 모드 페이지 셸 ----------
+   데스크탑 모드는 기본 `main`(max-width 1280px, 좌우 32px)을 쓰고 있어,
+   모바일 모드(.pcstock·#ledBody: 좌우 22px·전체 폭)보다 20px 좁게 보였다.
+   두 모드의 머리글·탭·검색 줄·표 좌우 끝선이 1px도 틀리지 않도록 같은 셸을 쓴다.
+   (≤759px 실제 휴대폰은 데스크탑 모드 자체가 없으므로 영향 없음) */
+@media (min-width:951px){
+  #main.v7desk{max-width:none;width:100%;min-width:0;padding:18px 22px 14px;box-sizing:border-box;background:#fff}
+  #main.v7desk>.ph{height:56px;min-height:56px;max-height:56px;margin:0 0 10px;padding:0;flex:none;display:flex;align-items:center;overflow:hidden;box-sizing:border-box}
+  #main.v7desk>.ph>.ph-row{width:100%;align-items:center;flex-wrap:nowrap;gap:8px 16px}
+  #main.v7desk>.ph h1{font-size:22px;line-height:1.25;white-space:nowrap}
+  #main.v7desk>.ph p{font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* 1280 폭 노트북: 표를 조금 더 조밀하게 */
+@media (max-width:1365px){.v7t{font-size:12px}.v7t th{font-size:11.5px;padding:7px 5px}.v7t td{padding:0 5px}}
+
+
+/* ===== v9 (css/erp-v9.css) ===== */
+/* ERP v9: 상단 버튼 역할 분리 · 분류 탭 왼쪽 정렬 · 검색/필터 툴바 34px 통일 · 표 경계선
+   - 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)은 이 파일로 아무것도 바뀌지 않습니다.
+   - 데스크탑 모드(.v7tools)와 모바일 모드(.pcstock .pc-tools / .tb1)가 같은 규격을 씁니다. */
+
+@media (min-width:760px) {
+
+  /* ================================================================
+     1) 우측 상단: 엑셀 버튼(초록 계열 복원) ↔ [데스크탑 | 모바일] 전환
+     ================================================================ */
+
+  /* 엑셀 일괄등록 · 엑셀 다운로드 — 두 모드·두 화면 모두 같은 규격 */
+  #main > .ph .ph-a .b1[data-act="impIo"],
+  #main > .ph .ph-a .b1[data-act="xStock"],
+  #main > .ph .ph-a .b1[data-act="xLedger"],
+  #main > .ph .ph-a .b1[data-act="xLedger"] {
+    height:36px;min-height:36px;max-height:36px;box-sizing:border-box;
+    padding:0 13px;gap:7px;
+    border:1px solid #C1D9CC;border-radius:6px;
+    background:#F5FBF8;color:#167648;
+    font-size:14px;font-weight:600;
+  }
+  @media (hover:hover) {
+    #main > .ph .ph-a .b1[data-act="impIo"]:hover,
+    #main > .ph .ph-a .b1[data-act="xStock"]:hover,
+    #main > .ph .ph-a .b1[data-act="xLedger"]:hover {
+      background:#EAF5EF;border-color:#A8CDBA;color:#125E3A;
+    }
+  }
+  #main > .ph .ph-a .b1[data-act="impIo"] .i2,
+  #main > .ph .ph-a .b1[data-act="xStock"] .i2,
+  #main > .ph .ph-a .b1[data-act="xLedger"] .i2 {
+    width:17px;height:17px;stroke:currentColor;color:inherit;
+  }
+  #main > .ph .ph-a .b1[data-act="impIo"]:focus-visible,
+  #main > .ph .ph-a .b1[data-act="xStock"]:focus-visible,
+  #main > .ph .ph-a .b1[data-act="xLedger"]:focus-visible {
+    outline:2px solid #167648;outline-offset:1px;
+  }
+
+  /* [데스크탑 | 모바일]: 연한 회색 알약 + 흰색으로 떠 보이는 선택 칸 */
+  #main > .ph .ph-a .v7seg {
+    position:relative;display:inline-flex;align-items:stretch;flex:none;
+    height:36px;min-height:36px;max-height:36px;box-sizing:border-box;
+    padding:2px;gap:2px;
+    border:1px solid #E2E6EC;border-radius:8px;background:#F2F4F7;
+    margin:0 8px 0 0;
+  }
+  #main > .ph .ph-a .v7seg button {
+    height:30px;min-height:30px;box-sizing:border-box;
+    padding:0 13px;border:0;border-radius:6px;
+    background:transparent;color:#5A6678;
+    font-size:13.5px;font-weight:600;line-height:1;
+  }
+  #main > .ph .ph-a .v7seg button + button { border-left:0 }
+  #main > .ph .ph-a .v7seg button[aria-pressed="true"] {
+    background:#FFFFFF;color:#1F54C8;font-weight:700;
+    box-shadow:0 1px 2px rgba(16,24,40,.10);
+  }
+  @media (hover:hover) {
+    #main > .ph .ph-a .v7seg button:hover { background:rgba(255,255,255,.6);color:#1F54C8 }
+    #main > .ph .ph-a .v7seg button[aria-pressed="true"]:hover { background:#FFFFFF }
+  }
+  /* 화면 전환과 엑셀 실행 사이의 얇은 세로 구분선 */
+  #main > .ph .ph-a .v7seg::after {
+    content:"";position:absolute;right:-9px;top:50%;
+    width:1px;height:20px;margin-top:-10px;background:#E2E6EC;pointer-events:none;
+  }
+
+  /* ================================================================
+     2) 분류 탭(전체 · 원료육 · 완제품 · 부재료 · 부자재): 왼쪽 정렬 + 컴팩트
+     ================================================================ */
+  #main > .stock-category-tabs {
+    display:flex;align-items:flex-end;justify-content:flex-start;flex-wrap:nowrap;
+    gap:2px;grid-template-columns:none;max-width:none;
+    margin:0 0 12px;padding:0;border-bottom:1px solid #E3E7ED;
+    overflow-x:auto;scrollbar-width:none;
+  }
+  #main > .stock-category-tabs::-webkit-scrollbar { display:none }
+  #main > .stock-category-tabs button {
+    flex:0 0 auto;width:auto;min-width:0;
+    height:44px;min-height:44px;box-sizing:border-box;
+    padding:0 20px;border:0;border-bottom:3px solid transparent;border-radius:0;
+    background:transparent;color:#495567;
+    font-size:14px;font-weight:500;white-space:nowrap;
+  }
+  #main > .stock-category-tabs button[aria-pressed="true"] {
+    background:transparent;color:#1F54C8;font-weight:700;border-bottom-color:#2F6AE8;
+    text-shadow:none;
+  }
+  @media (hover:hover) {
+    #main > .stock-category-tabs button:hover { color:#1F54C8 }
+    #main > .stock-category-tabs button[aria-pressed="true"]:hover { color:#1F54C8 }
+  }
+
+  /* ================================================================
+     3) 검색·필터 툴바: 좌우 양끝 정렬 + 전부 34px 흰 상자
+     ================================================================ */
+
+  /* --- 데스크탑 모드 한 줄 툴바 --- */
+  .v7tools {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:8px 12px;flex-wrap:wrap;
+    margin:0 0 12px;min-height:34px;
+  }
+  .v7tools > .v7tl,
+  .v7tools > .v7tr { display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0 }
+  /* 왼쪽 묶음은 남는 폭을 차지해 오른쪽 묶음을 끝으로 밀고, 좁으면 검색창만 줄어듭니다. */
+  .v7tools > .v7tl { flex:1 1 auto }
+  .v7tools > .v7tr { flex:0 0 auto;margin-left:auto }
+
+  /* --- 검색창: 두 모드 모두 34px --- */
+  .v7tools .v7tl > .srch { flex:1 1 320px;width:auto;min-width:220px;max-width:320px;height:34px }
+  .v7tools .srch input { height:34px;min-height:34px;font-size:13.5px;box-sizing:border-box }
+  .v7tools .srch .i2 { top:50%;margin-top:-9px;left:11px }
+  .tb1 .srch { height:34px }
+  .tb1 .srch input { height:34px;min-height:34px;box-sizing:border-box }
+  /* 모바일 모드 품목 목록 패널 안 검색창도 같은 34px */
+  #main .pcstock .pc-tools > .srch { height:34px;min-height:34px;max-height:34px }
+  #main .pcstock .pc-tools > .srch input { height:34px;min-height:34px;max-height:34px;box-sizing:border-box;padding:0 12px 0 34px;font-size:13.5px }
+  #main .pcstock .pc-tools > .srch .i2 { width:17px;height:17px;left:11px;top:9px }
+
+  /* --- 세그먼트(전체·냉동·냉장 / 전체·입고·출고·이동·조정): 흰 상자 + 선택만 파랑 --- */
+  .v7tools .erp-room-buttons,
+  .tb1 .erp-room-buttons,
+  .pcstock .pc-tools-row .erp-room-buttons {
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+  }
+  .v7tools .erp-room-buttons button,
+  .tb1 .erp-room-buttons button,
+  .pcstock .pc-tools-row .erp-room-buttons button {
+    height:32px;min-height:32px;max-height:32px;box-sizing:border-box;min-width:0;
+    padding:0 13px;border:0;border-radius:0;background:transparent;
+    color:#3A4250;font-size:13.5px;font-weight:600;
+  }
+  .v7tools .erp-room-buttons button + button,
+  .tb1 .erp-room-buttons button + button,
+  .pcstock .pc-tools-row .erp-room-buttons button + button { border-left:1px solid #E8ECF2 }
+  .v7tools .erp-room-buttons button[aria-pressed="true"],
+  .tb1 .erp-room-buttons button[aria-pressed="true"],
+  .pcstock .pc-tools-row .erp-room-buttons button[aria-pressed="true"] {
+    background:#EEF4FF;color:#2F6AE8;font-weight:700;box-shadow:none;
+  }
+
+  /* 종류 세그먼트(입출고내역)도 같은 규격 */
+  .v7tools .seg2.led-kseg,
+  .tb1 .seg2.led-kseg,
+  .pcstock .pc-tools-row .seg2.led-kseg,
+  .led-mtools .seg2.led-kseg,
+  .led-kwrap .seg2.led-kseg {
+    display:inline-flex;align-items:center;flex:none;gap:2px;
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;padding:2px;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+  }
+  .v7tools .seg2.led-kseg button,
+  .tb1 .seg2.led-kseg button,
+  .pcstock .pc-tools-row .seg2.led-kseg button,
+  .led-mtools .seg2.led-kseg button,
+  .led-kwrap .seg2.led-kseg button {
+    height:28px;min-height:28px;max-height:28px;box-sizing:border-box;flex:0 0 auto;
+    padding:0 12px;border:0;border-radius:4px;background:transparent;
+    color:#495567;font-size:13.5px;font-weight:600;
+  }
+  .v7tools .seg2.led-kseg button[aria-pressed="true"],
+  .tb1 .seg2.led-kseg button[aria-pressed="true"],
+  .pcstock .pc-tools-row .seg2.led-kseg button[aria-pressed="true"],
+  .led-mtools .seg2.led-kseg button[aria-pressed="true"],
+  .led-kwrap .seg2.led-kseg button[aria-pressed="true"] {
+    background:#EEF4FF;color:#2F6AE8;font-weight:700;box-shadow:none;
+  }
+
+  /* --- 정렬(소비기한) 상자 --- */
+  .v7tools .erp-sort,
+  .tb1 .erp-sort,
+  .pcstock .pc-tools-row .erp-sort {
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+  }
+  .v7tools .erp-sort button,
+  .tb1 .erp-sort button,
+  .pcstock .pc-tools-row .erp-sort button {
+    height:32px;min-height:32px;max-height:32px;box-sizing:border-box;
+  }
+  .v7tools .erp-sort select,
+  .tb1 .erp-sort select,
+  .pcstock .pc-tools-row .erp-sort select {
+    height:32px;min-height:32px;max-height:32px;box-sizing:border-box;font-size:13.5px;
+  }
+
+  /* --- 필터 버튼 --- */
+  .v7tools .btn.fbtn,
+  .tb1 .btn.fbtn,
+  .pcstock .pc-tools-row .btn.fbtn,
+  #ledTools .btn.fbtn {
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    padding:0 13px;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+    color:#3A4250;font-size:13.5px;font-weight:600;
+  }
+  .v7tools .btn.fbtn .badge,
+  .tb1 .btn.fbtn .badge { margin-left:2px }
+
+  /* --- 재고 0 포함: 딱지 말고 같은 흰 상자로 --- */
+  .v7tools .chk2,
+  .tb1 .chk2,
+  .pcstock .pc-tools-row .chk2 {
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    padding:0 12px;gap:7px;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+    color:#3A4250;font-size:13.5px;
+  }
+  .v7tools .chk2 input,
+  .tb1 .chk2 input,
+  .pcstock .pc-tools-row .chk2 input { width:16px;height:16px;margin:0 }
+
+  /* --- 기간 상자( < 2026.12.01 - 12.31 > ) --- */
+  .v7tools .pnav .b1 {
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    padding:0 12px;font-size:13.5px;font-weight:500;color:#3A4250;
+  }
+  .v7tools .pnav .b1.ic { width:34px;min-width:34px;padding:0 }
+  .v7tools .pnav .b1.sel { font-weight:600;color:#191C22 }
+  .v7tools .pnav .b1.sel .i2 { width:16px;height:16px }
+  .pcstock .pc-tools-row .erp-sort.per-set { height:34px;min-height:34px;max-height:34px }
+
+  /* ================================================================
+     4) 툴바와 표 사이: 12px 여백 + 또렷한 표 머리글
+     ================================================================ */
+  .v7tools { margin-bottom:12px }
+  .v7t th { background:#F4F6F9;border-bottom:1px solid #DCE1E8;color:#39424F }
+  .pcstock .pc-listhead { background:#F4F6F9;border-bottom:1px solid #DCE1E8 }
+  .pcstock .pc-balance-table thead th { background:#F4F6F9;border-bottom:1px solid #DCE1E8 }
+}
+
+
+/* ===== v10 (css/erp-v10.css) ===== */
+/* ERP v10: 데스크탑 툴바 왼쪽 모음 · 표 행 선택 + 오른쪽 작업 버튼 · 사이드바 [메뉴 편집] 상단 이동
+   - 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)과 모바일 모드(.pcstock) 레이아웃은 이 파일로 바뀌지 않습니다. */
+
+@media (min-width:760px) {
+
+  /* ================================================================
+     1) 검색·필터 툴바: 조건은 전부 왼쪽에 8px 간격으로 모으고,
+        오른쪽 끝에는 '고른 행'으로 바로 작업하는 [입고] [출고]만 둡니다.
+        (v9의 space-between 으로 1920px 에서 벌어지던 빈 공간 제거)
+     ================================================================ */
+  .v7tools {
+    display:flex;align-items:center;justify-content:flex-start;
+    gap:8px 12px;flex-wrap:wrap;
+  }
+  .v7tools > .v7tl {
+    display:flex;align-items:center;flex-wrap:wrap;
+    gap:8px;flex:1 1 auto;min-width:0;
+  }
+  .v7tools > .v7tr {
+    display:flex;align-items:center;flex-wrap:nowrap;
+    gap:8px;flex:0 0 auto;margin-left:auto;
+  }
+  /* 좁은 화면에서도 한 줄에 들어가도록 검색창만 줄어듭니다(최대 320px). */
+  .v7tools .v7tl > .srch { flex:1 1 160px;min-width:140px;max-width:320px }
+
+  /* 오른쪽 끝: 지금 고른 행 이름 + [입고] [출고] */
+  .v7tools > .v7tr .v7pick {
+    display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:210px;
+    height:34px;padding:0 2px 0 0;
+    color:#3A4250;font-size:13px;white-space:nowrap;
+  }
+  .v7tools > .v7tr .v7pick .v7pick-l {
+    flex:none;font-size:11.5px;font-weight:700;color:#7A828F;letter-spacing:.02em;
+  }
+  .v7tools > .v7tr .v7pick b {
+    min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-weight:600;color:#191C22;
+  }
+  .v7tools > .v7tr .v7pick.none b { color:#9AA3B0;font-weight:500 }
+
+  .v7tools > .v7tr .b1.v7act {
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    padding:0 13px;gap:6px;border-radius:6px;
+    font-size:13.5px;font-weight:600;
+  }
+  .v7tools > .v7tr .b1.v7act .i2 { width:16px;height:16px;flex:none;stroke:currentColor;color:inherit }
+  /* 입고 = 파란 계열, 출고 = 흰 상자, 기록 취소 = 붉은 계열 (역할이 한눈에 보이게) */
+  .v7tools > .v7tr .b1.v7act[data-v7act="in"] { border-color:#C9D6F0;background:#F4F8FF;color:#1F54C8 }
+  .v7tools > .v7tr .b1.v7act[data-v7act="out"] { border-color:#D5DAE1;background:#FFFFFF;color:#3A4250 }
+  .v7tools > .v7tr .b1.v7act[data-v7act="txvoid"] { border-color:#EBD3D0;background:#FFF7F6;color:#B3261E }
+  @media (hover:hover) {
+    .v7tools > .v7tr .b1.v7act:hover { background:#EEF4FF;border-color:#B9CBEC;color:#1F54C8 }
+    .v7tools > .v7tr .b1.v7act[data-v7act="txvoid"]:hover { background:#FDECEA;border-color:#E3B4AE;color:#8E1B15 }
+  }
+  .v7tools > .v7tr .b1.v7act:disabled { opacity:.45;background:#FFFFFF;border-color:#E2E6EC;color:#9AA3B0 }
+  .v7tools > .v7tr .b1.v7act:focus-visible { outline:2px solid #2F6AE8;outline-offset:1px }
+
+  /* 입출고내역 쪽은 [로트 보기] [이 기록 취소] 두 개라 라벨 폭을 조금 줄입니다. */
+  .v7tools > .v7tr .v7pick b { max-width:150px }
+
+  /* 좁은 PC(≤1599px)에서는 조건과 작업 버튼이 한 줄에 들어가도록 이름표를 숨깁니다.
+     (고른 행은 표의 파란 하이라이트로 보이고, 버튼 title 에 품목명이 남습니다) */
+  @media (max-width:1599px) {
+    .v7tools > .v7tr .v7pick { display:none }
+  }
+
+  /* ================================================================
+     2) 데스크탑 표: 행을 고르면 연한 파란 하이라이트
+     ================================================================ */
+  .v7t tbody tr.v7sel > td { background:#EDF3FF }
+  .v7t tbody tr.v7sel > td:first-child { box-shadow:inset 3px 0 0 #2F6AE8 }
+  .v7t tbody tr.v7sel > td.v7name,
+  .v7t tbody tr.v7sel .v7name { color:#1F54C8 }
+  .v7t tbody tr.v7sel:hover > td { background:#E7EFFF }
+  .v7t tbody tr.v7sel:focus-visible { outline:2px solid #2F6AE8;outline-offset:-2px }
+
+  /* ================================================================
+     3) 사이드바 [메뉴 편집]: 맨 위(로고 바로 아래)로 올리고, 품목구분 옆 [편집]은 없앱니다.
+     ================================================================ */
+  .erp-nav .erp-nav-edit { margin:0 0 10px;margin-top:0 }
+  .erp-nav a.brand { margin-bottom:8px }
+  @media (min-width:760px) and (max-width:1023px) {
+    .erp-nav .erp-nav-edit { margin:0 0 8px }
+  }
+}
+
+
+/* ===== v11 (css/erp-v11.css) ===== */
+/* ERP v11: 데스크탑 입고 모달에서 품목 바꾸기 · 완제품 표에 제조일·소비기한 열
+   - 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)과 모바일 모드(.pcstock) 레이아웃은 이 파일로 바뀌지 않습니다. */
+
+@media (min-width:760px) {
+
+  /* ================================================================
+     1) 입고 모달: 위쪽 품목 칸을 누르면 다른 품목을 고를 수 있습니다.
+     ================================================================ */
+  .ipsel.qe-pick { cursor:pointer }
+  .ipsel.qe-pick:hover { border-color:#1F54C8;background:#EDF3FF }
+  .ipsel.qe-pick:focus-visible { outline:2px solid #2F6AE8;outline-offset:2px }
+  /* 칸 안의 [다른 품목] 버튼은 칸 클릭과 같은 일을 합니다(버튼이 먼저 잡힙니다). */
+  .ipsel .b1.qe-chg { height:32px;padding:0 12px;font-size:13px;font-weight:600;color:#1F54C8;border-color:#C9D6F0;background:#FFFFFF }
+  @media (hover:hover) { .ipsel .b1.qe-chg:hover { background:#E7EFFF;border-color:#B9CBEC } }
+
+  /* 품목 고르기 목록 위의 안내줄: 지금 분류의 품목만 보이는지 + [전체 분류 보기] */
+  .qe-pickbar { display:flex;align-items:center;gap:8px;margin:6px 0 0;min-height:26px }
+  .qe-pickbar > span { flex:1 1 auto;min-width:0;font-size:12.5px;color:#5A6272;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+  .qe-pickbar > .b1 { flex:none;height:26px;min-height:26px;max-height:26px;padding:0 10px;font-size:12.5px;border-radius:6px;color:#3A4250 }
+  @media (hover:hover) { .qe-pickbar > .b1:hover { background:#EEF4FF;border-color:#B9CBEC;color:#1F54C8 } }
+
+  /* ================================================================
+     2) 완제품·부재료·부자재 표: 열이 12개로 늘어 좁은 PC에서도 글자가 눌리지 않게
+        표 최소 폭만 넓힙니다(넘치는 부분은 표 안에서만 스크롤, 페이지는 그대로).
+     ================================================================ */
+  .v7t.item { min-width:1060px }
+}
+
+
+/* ===== v12 (css/erp-v12.css) ===== */
+/* ERP v12: 데스크탑 입고·출고 모달 입력창을 입고등록·출고등록과 같은 규격으로 통일
+   - 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)과 모바일 모드(.pcstock) 레이아웃은 이 파일로 바뀌지 않습니다. */
+
+@media (min-width:760px) {
+
+  .sheet.qe.qe-v12 .panel { width:680px; max-width:680px; }
+
+  /* 모달 안에서도 입고등록 화면과 같은 e-form 규격을 씁니다. */
+  .qe-v12 .qe-form { display:flex; flex-direction:column; margin:0; }
+  .qe-v12 .qe-form .e-formbody { padding:0; overflow:visible; flex:none; }
+  .qe-v12 .qe-form .fgrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
+  .qe-v12 .qe-form .full { grid-column:1/-1; }
+  .qe-v12 .qe-form .f { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; color:var(--muted); min-width:0; }
+  .qe-v12 .qe-form label.f { display:block; }
+  .qe-v12 .qe-form label.f > input,
+  .qe-v12 .qe-form label.f > select { display:block; margin-top:6px; }
+  .qe-v12 .qe-form .f input[type=text],
+  .qe-v12 .qe-form .f input[type=search],
+  .qe-v12 .qe-form .f select { height:38px; min-height:38px; box-sizing:border-box; width:100%; min-width:0; font-size:14px; }
+  .qe-v12 .qe-form .f input.dt { font-variant-numeric:tabular-nums; height:auto; min-height:40px; padding:8px 11px; font-size:14.5px; }
+  .qe-v12 .qe-form .dthint { font-size:13.5px; font-weight:500; min-height:20px; margin-top:4px; line-height:1.5; }
+  .qe-v12 .qe-form .e-input-example { font-size:12px; font-weight:500; color:#69717E; line-height:1.5; overflow-wrap:anywhere; }
+  .qe-v12 .qe-form .err:empty { display:none; }
+  .qe-v12 .qe-form .err { margin-top:10px; }
+
+  /* 위쪽 품목 선택 칸: 빈 상태 / 고른 품목 카드 */
+  .qe-v12 .qe-selection { min-height:70px; min-width:0; }
+  .qe-v12 .qe-selection .ipsel,
+  .qe-v12 .qe-selection .e-select-empty { min-height:70px; padding:10px 12px; gap:10px; border:1px solid #DBE6F8; border-radius:6px; background:#F2F6FD; box-sizing:border-box; font-size:14px; }
+  .qe-v12 .qe-selection .ipsel { margin:0; flex-wrap:nowrap; }
+  .qe-v12 .qe-selection .ipsel .ipm b { font-size:15px; overflow-wrap:anywhere; }
+  .qe-v12 .qe-selection .e-select-empty { display:flex; align-items:center; width:100%; border:1px dashed var(--work-border,#D9DFE8); background:#F7F9FC; color:#667181; cursor:pointer; text-align:left; font:inherit; font-size:14px; font-weight:500; }
+  .qe-v12 .qe-selection .e-select-empty:hover { border-color:#2F6AE8; background:#F3F7FF; color:#1F54C8; }
+  .qe-v12 .qe-selection .e-select-empty:focus-visible { outline:2px solid #2F6AE8; outline-offset:2px; }
+
+  /* 원산지·업체 선택 / 보관 위치: 날짜 두 칸의 짝을 흐트러뜨리지 않게 한 줄 전체에 따로 둡니다. */
+  .qe-v12 .qe-extra { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
+  .qe-v12 .qe-extra > .f:only-child { grid-column:1/-1; }
+  .qe-v12 .qe-extra .qe-wh { height:38px; max-width:280px; }
+
+  /* 등록 전 예상 결과 */
+  .qe-v12 .qe-form .e-result { margin-top:12px; padding:11px 12px; min-height:70px; box-sizing:border-box; background:#F5F7FA; border:1px solid var(--work-border,#D9DFE8); border-radius:6px; }
+  .qe-v12 .qe-form .e-result h3 { font-size:13px; font-weight:700; margin:0 0 5px; color:#495567; }
+  .qe-v12 .qe-form .e-result .preview { font-size:14px; font-weight:600; color:#20252C; line-height:1.65; min-height:22px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+  .qe-v12 .qe-form .e-result .preview:empty::before { content:"수량을 입력하면 예상 결과가 표시됩니다."; font-size:12px; font-weight:400; color:#697586; }
+
+  /* 아래 버튼 */
+  .qe-v12 .qe-btns { display:flex; align-items:center; gap:8px; margin:0; padding:12px 0 0; border-top:1px solid var(--work-border,#D9DFE8); background:#fff; }
+  .qe-v12 .qe-btns .b1 { min-height:40px; height:40px; font-size:14px; font-weight:600; padding:0 18px; }
+  .qe-v12 .qe-btns .b1.p { min-width:104px; }
+}
+
+
+/* ===== v13 (css/erp-v13.css) ===== */
+/* ERP v13: 로고 줄 [✎ 편집] · 메뉴 편집 창 테두리 걷어낸 리스트 · 규격제품 칩
+   - 이 파일의 규칙은 min-width:760px(사이드바가 보이는 PC 폭) 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)과 모바일 모드(.pcstock) 레이아웃은 이 파일로 바뀌지 않습니다.
+     (규격제품 칩은 메뉴 편집 창의 선택 항목이라 어느 화면에서나 보입니다.) */
+
+@media (min-width:760px) {
+
+  /* ================================================================
+     1) 로고 헤더 줄: `MirstarFood ERP` 오른쪽 끝에 작은 [✎ 편집] 하나.
+        로고 아래 한 줄을 차지하던 큰 네모 [메뉴 편집] 버튼은 없앱니다.
+     ================================================================ */
+  .erp-nav .erp-brandrow {
+    display:flex;align-items:center;gap:4px;flex:none;min-width:0;
+    margin:0 -12px 10px;padding:0 6px;
+  }
+  .erp-nav .erp-brandrow > a.brand {
+    flex:1 1 auto;min-width:0;margin:0!important;padding:0 2px;
+  }
+  .erp-nav .erp-brandrow > a.brand .bt { min-width:0 }
+  .erp-nav .erp-brandrow > a.brand b,
+  .erp-nav .erp-brandrow > a.brand small { white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+  .erp-nav .erp-brandrow .erp-nav-edit {
+    flex:none;display:inline-flex;align-items:center;justify-content:center;flex-direction:row;gap:3px;
+    width:auto;height:24px;margin:0;padding:0 7px 0 5px;
+    border:0;border-radius:999px;background:transparent;
+    color:#7C8493;font:inherit;font-size:11.5px;font-weight:600;line-height:1;letter-spacing:-.01em;
+    white-space:nowrap;cursor:pointer;box-shadow:none;text-shadow:none;
+  }
+  .erp-nav .erp-brandrow .erp-nav-edit .i2 { width:12px;height:12px;stroke-width:2;color:#98A0AE }
+  .erp-nav .erp-brandrow .erp-nav-edit:hover { background:#E9EDF3;color:#2F6AE8 }
+  .erp-nav .erp-brandrow .erp-nav-edit:hover .i2 { color:#2F6AE8 }
+  .erp-nav .erp-brandrow .erp-nav-edit:focus-visible { outline:2px solid #2F6AE8;outline-offset:1px }
+
+  /* ================================================================
+     2) 메뉴 편집 창: 카드 · 입력칸 · 순서 버튼의 테두리를 걷어낸 리스트
+        - 행은 아주 연한 가로 1px 선(#EEF1F5)으로만 나눕니다(행 카드 테두리 없음).
+        - 그룹 행은 테두리 대신 연한 회색 바탕(#F6F8FA)으로만 구분합니다.
+        - 이름 칸은 평소 글자처럼 보이고, 눌러서 고칠 때만 연한 파란 테두리가 뜹니다.
+        - ▲▼·× 버튼은 상자 없이 아이콘만, 마우스를 올릴 때만 연한 회색 바탕.
+     ================================================================ */
+  .v7nav .v7rows {
+    display:block;margin:4px 0 12px;padding:0 2px;
+    max-height:min(58vh,560px);overflow:auto;
+    background:#fff;border:0;border-radius:0;box-shadow:none;
+  }
+  .v7nav .v7rows > .v6-row {
+    border:0!important;border-top:1px solid #EEF1F5!important;
+    border-radius:0;background:transparent;box-shadow:none;
+    margin:0;padding:3px 4px;
+  }
+  .v7nav .v7rows > .v6-row:first-child { border-top:0!important }
+  .v7nav .v7rows > .v6-row.group {
+    background:#F6F8FA;border-top:0!important;border-radius:8px;
+    margin:8px 0 0;padding:3px 8px;
+  }
+  .v7nav .v7rows > .v6-row.group:first-child { margin-top:0 }
+  .v7nav .v7rows > .v6-row.kid,
+  .v7nav .v7rows > .v6-row.cat {
+    border-left:0!important;margin-left:0;padding-left:30px;
+  }
+  .v7nav .v7rows > .v6-row:hover { background:#FBFCFE }
+  .v7nav .v7rows > .v6-row.group:hover { background:#F2F5F9 }
+  .v7nav .v6-row.off { opacity:.5 }
+  .v7nav .v6-top { gap:6px }
+  .v7nav .v7ic { width:20px;height:20px;color:#8A94A6 }
+  .v7nav .v7ic svg { width:15px;height:15px;stroke-width:1.7 }
+
+  /* 이름 칸: 평소엔 글자, 고칠 때만 연한 파란 테두리 */
+  .v7nav .v6-name {
+    height:32px;border:0;background:transparent;border-radius:6px;padding:0 7px;
+    font-size:14px;font-weight:600;color:#1B2028;box-shadow:none;
+  }
+  .v7nav .v6-name::placeholder { font-weight:400;color:#AEB6C2 }
+  .v7nav .v6-name:hover { background:#F2F5F9 }
+  .v7nav .v6-name:focus { outline:0;background:#fff;box-shadow:inset 0 0 0 1.5px #A9C2F0 }
+  .v7nav .v6-name:focus-visible { outline:0;box-shadow:inset 0 0 0 1.5px #A9C2F0 }
+  .v7nav .v6-row.group .v6-name { font-weight:700;color:#283243 }
+
+  /* 표시 스위치: 테두리 없이 스위치와 글자만 */
+  .v7nav .v6-on {
+    height:32px;padding:0 6px;border:0;border-radius:6px;background:transparent;
+    color:#8A94A6;font-size:11.5px;font-weight:600;
+  }
+  .v7nav .v6-on:hover { background:#F2F5F9 }
+  .v7nav .v6-on .v6-sw { width:28px;height:16px;background:#D3D9E2 }
+  .v7nav .v6-on .v6-sw::after { width:12px;height:12px;top:2px;left:2px }
+  .v7nav .v6-on input:checked + .v6-sw { background:#2F6AE8 }
+  .v7nav .v6-on input:checked + .v6-sw::after { transform:translateX(12px) }
+  .v7nav .v6-on em { font-style:normal;font-size:11.5px;font-weight:600;color:#8A94A6 }
+  .v7nav .v6-on:hover em { color:#5A6678 }
+
+  /* 순서 ▲▼: 상자 없이 아이콘 두 개, 올릴 때만 연한 회색 바탕 */
+  .v7nav .v6-ord { flex-direction:row;gap:1px }
+  .v7nav .v6-ord button {
+    display:grid;place-items:center;width:26px;height:26px;padding:0;
+    border:0;border-radius:6px;background:transparent;color:#8A94A6;
+  }
+  .v7nav .v6-ord button svg { width:10px;height:6px;display:block }
+  .v7nav .v6-ord button:hover:not(:disabled) { background:#EAEEF4;color:#2F6AE8;border-color:transparent }
+  .v7nav .v6-ord button:disabled { opacity:.28;background:transparent;cursor:default }
+
+  /* 카테고리 삭제 ×: 상자 없이 아이콘, 올릴 때만 연한 붉은 바탕 */
+  .v7nav .v6-del {
+    display:grid;place-items:center;width:26px;height:26px;padding:0;
+    border:0;border-radius:6px;background:transparent;
+    color:#AEB6C2;font:inherit;font-size:12px;line-height:1;
+  }
+  .v7nav .v6-del:hover { background:#FDECEA;color:#B3261E;border-color:transparent }
+
+  /* 연결 품목군 칩: 테두리 없는 연한 칩 (규격제품은 살짝 다른 색) */
+  .v7nav .v6-bot { gap:5px;margin-top:4px }
+  .v7nav .v6-bot .v6-lb { color:#9AA3B0;font-weight:600 }
+  .v7nav .v6-grp { gap:4px }
+  .v7nav .v6-grp button {
+    height:25px;padding:0 10px;border:0;border-radius:13px;
+    background:#EFF2F7;color:#4E5765;font-size:12.5px;font-weight:500;
+  }
+  .v7nav .v6-grp button:hover { background:#E5EAF2 }
+  .v7nav .v6-grp button[aria-pressed="true"] { background:#E1EBFF;color:#1F54C8;font-weight:700 }
+  .v7nav .v6-grp button[data-g="G"] { margin-left:4px;background:#F3F0FB;color:#5B47A0 }
+  .v7nav .v6-grp button[data-g="G"]:hover { background:#ECE6F9 }
+  .v7nav .v6-grp button[data-g="G"][aria-pressed="true"] { background:#E7E0FB;color:#4A3690;font-weight:700 }
+  .v7nav .v6-grp button[data-g="G"]::before {
+    content:"";display:inline-block;width:1px;height:12px;margin:0 6px 0 -8px;
+    background:#D8DEE8;vertical-align:-2px;
+  }
+  .v7nav .v6-sum { color:#9AA3B0;font-size:11.5px }
+
+  /* 아래 버튼 줄 */
+  .v7nav .v6-add {
+    height:36px;border:1px dashed #D9E1EC;border-radius:8px;background:#FAFBFD;
+    color:#3A6ED8;font-size:13.5px;font-weight:600;
+  }
+  .v7nav .v6-add:hover { background:#F2F7FF;border-color:#B9CCF4 }
+  .v7nav .v6-foot { margin-top:12px;padding-top:10px;border-top:1px solid #EEF1F5 }
+  .v7nav .v6-note { color:#9AA3B0 }
+}
+
+
+/* ===== v14 (css/erp-v14.css) ===== */
+/* ERP v14:
+   - 로고 줄 [편집] 아이콘을 가로형 슬라이더(sliders-horizontal)로.
+   - 메뉴 편집: 같은 메뉴 복제(고유 ID) · 복제한 항목 삭제(×) · 그룹 이동.
+   - 실제 휴대폰(≤759px)에서는 v14에서 늘어난 복제/그룹 이동 버튼을 숨겨
+     기존 메뉴 편집 모달의 규격을 그대로 둡니다. */
+
+/* ≤759px 실제 휴대폰: v14에서 추가한 메뉴 복제·그룹 이동 버튼은 보이지 않게(기존 모달 규격 유지) */
+.v7nav .v6-dup,
+.v7nav .v6-del.v6-dupdel,
+.v7nav .v6-dupbot { display:none; }
+
+@media (min-width:760px) {
+
+  /* 1) 로고 줄 [편집] 아이콘: 가로로 놓인 조절 막대(재고조정의 세로 막대와 구분).
+        버튼 전체 폭은 v13(49px) 그대로 유지해 로고 이름이 잘리지 않게 합니다. */
+  .erp-nav .erp-brandrow .erp-nav-edit { gap:3px;padding:0 5px; }
+  .erp-nav .erp-brandrow .erp-nav-edit .i2 { width:14px;height:14px;stroke-width:1.8; }
+
+  /* 2) 메뉴 목록: v14에서 규격제품·복제 항목까지 늘어난 만큼 목록 영역을 조금 더 넉넉히(데스크탑 전용).
+        v13의 목록 높이(최대 560px)로는 복제 행과 규격제품 행을 한 화면에 보기 어려웠습니다. */
+  .v7nav .v7rows { max-height:min(72vh,720px); }
+
+  /* 3) 메뉴 복제 버튼: 테두리 없이 ▲▼ 옆에 두는 아이콘 버튼 */
+  .v7nav .v6-dup {
+    display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;
+    border:0;border-radius:6px;background:transparent;color:#8A94A6;cursor:pointer;
+  }
+  .v7nav .v6-dup svg {
+    width:14px;height:14px;display:block;stroke:currentColor;fill:none;
+    stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .v7nav .v6-dup:hover { background:#EAEEF4;color:#2F6AE8; }
+  .v7nav .v6-dup:focus-visible { outline:2px solid #2F6AE8;outline-offset:1px; }
+
+  /* 복제한 메뉴 삭제 ×: v13 .v6-del 규격 그대로 보이게 */
+  .v7nav .v6-del.v6-dupdel { display:grid; }
+
+  /* 복제한 메뉴의 그룹 이동 줄 */
+  .v7nav .v6-dupbot { display:flex;align-items:center;gap:6px;margin:3px 0 1px 26px; }
+  .v7nav .v6-dupbot .v6-lb { color:#9AA3B0;font-size:11.5px;font-weight:600;flex:none; }
+  .v7nav .v6-movegrp {
+    height:25px;padding:0 8px;border:0;border-radius:7px;background:#EFF2F7;color:#4E5765;
+    font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;max-width:170px;
+  }
+  .v7nav .v6-movegrp:hover { background:#E5EAF2; }
+  .v7nav .v6-movegrp:focus-visible { outline:2px solid #2F6AE8;outline-offset:1px; }
+}
+
+
+/* ===== v16 (css/erp-v16.css) ===== */
+/* ERP v16: 분류 탭을 파란 알약으로 · 입고·출고·이동·조정 화면의 [엑셀 일괄등록]도 초록 버튼으로
+   - 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)은 이 파일로 아무것도 바뀌지 않습니다.
+   - PC 데스크탑 모드와 PC 모바일 모드(.pcstock)가 같은 알약 탭 규격을 씁니다.
+
+   v9 은 분류 탭을 `밋밋한 글자 + 얇은 밑줄`로 두었습니다. v16 은 그것을 덮어써서
+   - 안 고른 탭: 흰 알약 + 연한 테두리(누를 수 있는 버튼으로 보이게)
+   - 고른 탭   : 진한 파란 알약(지금 위치를 0.1초에 알아보게)
+   로 바꿉니다. */
+
+@media (min-width:760px) {
+
+  /* ================================================================
+     1) 분류 탭(전체 · 원료육 · 완제품 · 부재료 · 부자재) — 파란 알약
+     ================================================================ */
+  #main > .stock-category-tabs {
+    display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
+    gap:8px;grid-template-columns:none;max-width:none;
+    margin:0 0 12px;padding:0;border-bottom:0;
+    overflow:visible;scrollbar-width:auto;
+  }
+
+  /* 안 고른 탭: 흰 알약 + 연한 테두리 */
+  #main > .stock-category-tabs button {
+    flex:0 0 auto;width:auto;min-width:0;
+    height:34px;min-height:34px;box-sizing:border-box;
+    padding:0 16px;
+    border:1px solid #DCE1E8;border-radius:8px;
+    background:#FFFFFF;color:#475569;
+    font-size:14px;font-weight:500;line-height:1;white-space:nowrap;
+    box-shadow:none;text-shadow:none;
+    transition:background .12s ease,border-color .12s ease,color .12s ease;
+  }
+
+  /* 고른 탭: 진한 파란 알약 */
+  #main > .stock-category-tabs button[aria-pressed="true"] {
+    background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF;font-weight:600;
+    box-shadow:none;text-shadow:none;
+  }
+
+  @media (hover:hover) {
+    #main > .stock-category-tabs button:hover {
+      background:#F3F6FB;border-color:#C2CEDF;color:#1F54C8;
+    }
+    #main > .stock-category-tabs button[aria-pressed="true"]:hover {
+      background:#2A61D6;border-color:#2A61D6;color:#FFFFFF;
+    }
+  }
+
+  #main > .stock-category-tabs button:focus-visible {
+    outline:2px solid #2F6AE8;outline-offset:2px;
+  }
+
+  /* ================================================================
+     2) 입고입력 · 출고입력 · 이동입력 · 재고조정 오른쪽 위 [엑셀 일괄등록]
+        — 재고현황·입출고내역의 초록 엑셀 버튼과 같은 색·테두리·hover
+        (바로 옆 [오늘 등록내역 N건]은 지금의 흰/회색 버튼 그대로 둡니다.)
+     ================================================================ */
+  #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"] {
+    border:1px solid #C1D9CC;
+    background:#F5FBF8;color:#167648;
+    font-weight:600;
+  }
+  #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"] .i2 {
+    width:16px;height:16px;stroke:currentColor;color:inherit;
+  }
+  @media (hover:hover) {
+    #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"]:hover {
+      background:#EAF5EF;border-color:#A8CDBA;color:#125E3A;
+    }
+  }
+  #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"]:focus-visible {
+    outline:2px solid #167648;outline-offset:1px;
+  }
+}
+
+
+/* ===== v15 (css/erp-v15.css) ===== */
+/* ERP v15: 데스크탑 입출고내역 툴바를 재고현황 툴바와 같은 순서·규격으로 통일
+   - 순서: [검색창] → [전체|입고|출고|이동|조정] → [필터] → [📅 | 기간설정 ▾]
+   - `< 2026.12.01 - 12.31 >` 화살표 상자를 없애고, 재고현황 [↑↓ | 소비기한 ▾] 과
+     똑같은 34px 흰 상자(.erp-sort.per-set)로 기간을 고릅니다.
+   - 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)과 모바일 모드(.pcstock) 레이아웃은 이 파일로 바뀌지 않습니다. */
+
+@media (min-width:760px) {
+
+  /* --- 기간설정 상자: 재고현황 정렬 상자와 같은 높이·테두리·모서리·꺾쇠 --- */
+  .v7tools .erp-sort.per-set {
+    flex:0 0 auto;
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+  }
+  .v7tools .erp-sort.per-set > button {
+    height:32px;min-height:32px;max-height:32px;box-sizing:border-box;
+    min-width:44px;padding:0 8px;
+    border:0;border-right:1px solid #D5DAE1;border-radius:0;background:#FFFFFF;color:#374151;
+  }
+  .v7tools .erp-sort.per-set > button svg { width:18px;height:18px;flex:none }
+  .v7tools .erp-sort.per-set > select {
+    height:32px;min-height:32px;max-height:32px;box-sizing:border-box;
+    border:0;border-radius:0;background-color:#FFFFFF;
+    font-size:13.5px;font-weight:600;color:#191C22;
+    padding:0 24px 0 8px;
+  }
+  .v7tools .erp-sort.per-set > button:focus-visible,
+  .v7tools .erp-sort.per-set > select:focus-visible {
+    outline:2px solid #2F6AE8;outline-offset:-2px;
+  }
+  @media (hover:hover) {
+    .v7tools .erp-sort.per-set > button:hover { background:#F4F6F9 }
+  }
+
+  /* --- 좁은 PC에서도 한 줄: 기간설정 상자는 줄지 않고 검색창만 줄어듭니다 --- */
+  .v7tools .v7tl > .erp-sort.per-set { flex:0 0 auto }
+}
+
+
+
+/* ===== v17 (css/erp-v17.css) ===== */
+/* ERP v17: 품목관리·거래처관리 PC 화면 — 재고현황·입출고내역과 같은 전체 폭 셸 · 상단 버튼 규격 · 필터 줄 통일
+   - 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)은 이 파일로 아무것도 바뀌지 않습니다.
+
+   1) PC(≥951px) 품목관리·거래처관리(#masterBody 가 있는 #main)를
+      재고현황(데스크탑 v7desk / 모바일 모드 .pcstock)·입출고내역(#ledBody)과 같은
+      전체 폭 셸(max-width 없음 · padding 18px 22px 14px · 머리글 56px 고정)로 펼칩니다.
+      760~950px 구간은 이미 같은 `main` 기본 셸(padding 0 32px 48px · max-width 1280px)을 쓰므로 그대로 둡니다.
+   2) 오른쪽 위 버튼:
+      [↑ 엑셀 일괄등록] [↓ 엑셀 다운로드] = 재고현황과 같은 초록 엑셀 버튼
+      [+ 품목 등록] / [+ 거래처 등록]       = 파란 기본 버튼(#2F6AE8)
+      높이 36px · 모서리 6px · 글자 14px/600 · 버튼 사이 8px.
+   3) 필터 줄:
+      구분 알약(전체 · 원료육 … / 거래처 전체 · 매입처 …) = 재고현황 분류 탭과 같은 파란 알약(#2F6AE8)
+      검색창·체크박스 = 재고현황과 같은 34px.
+   4) 품목코드 열(0000000649)은 white-space:nowrap 으로 절대 줄바꿈하지 않습니다. */
+
+@media (min-width:760px) {
+
+  /* ================================================================
+     1) 오른쪽 위 버튼 — 초록 엑셀 버튼 2개 + 파란 등록 버튼
+     ================================================================ */
+  #main:has(#masterBody) > .ph .ph-a { gap:8px }
+
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"],
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"] {
+    height:36px;min-height:36px;max-height:36px;box-sizing:border-box;
+    padding:0 13px;gap:7px;
+    border:1px solid #C1D9CC;border-radius:6px;
+    background:#F5FBF8;color:#167648;
+    font-size:14px;font-weight:600;
+  }
+  @media (hover:hover) {
+    #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"]:hover,
+    #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"]:hover {
+      background:#EAF5EF;border-color:#A8CDBA;color:#125E3A;
+    }
+  }
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"] .i2,
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"] .i2 {
+    width:17px;height:17px;stroke:currentColor;color:inherit;
+  }
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"]:focus-visible,
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"]:focus-visible {
+    outline:2px solid #167648;outline-offset:1px;
+  }
+
+  /* [+ 품목 등록] / [+ 거래처 등록]: 파란 기본 버튼(#2F6AE8) · 36px · 모서리 6px · 14px/600 */
+  #main:has(#masterBody) > .ph .ph-a .b1.p {
+    height:36px;min-height:36px;max-height:36px;box-sizing:border-box;
+    padding:0 14px;
+    border-radius:6px;
+    font-size:14px;font-weight:600;
+  }
+
+  /* ================================================================
+     2) 필터 줄 — 구분 알약 파란색 · 검색창/체크박스 34px
+     ================================================================ */
+  #main:has(#masterBody) > .tb1 { gap:8px }
+  #main:has(#masterBody) > .tb1 .chiprow { display:flex;align-items:center;flex-wrap:wrap;gap:8px }
+
+  #main:has(#masterBody) > .tb1 .chiprow button {
+    flex:0 0 auto;width:auto;min-width:0;
+    height:34px;min-height:34px;box-sizing:border-box;
+    padding:0 16px;
+    border:1px solid #DCE1E8;border-radius:8px;
+    background:#FFFFFF;color:#475569;
+    font-size:14px;font-weight:500;line-height:1;white-space:nowrap;
+    box-shadow:none;text-shadow:none;
+    transition:background .12s ease,border-color .12s ease,color .12s ease;
+  }
+  #main:has(#masterBody) > .tb1 .chiprow button[aria-pressed="true"] {
+    background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF;font-weight:600;
+    box-shadow:none;text-shadow:none;
+  }
+  @media (hover:hover) {
+    #main:has(#masterBody) > .tb1 .chiprow button:hover {
+      background:#F3F6FB;border-color:#C2CEDF;color:#1F54C8;
+    }
+    #main:has(#masterBody) > .tb1 .chiprow button[aria-pressed="true"]:hover {
+      background:#2A61D6;border-color:#2A61D6;color:#FFFFFF;
+    }
+  }
+  #main:has(#masterBody) > .tb1 .chiprow button:focus-visible {
+    outline:2px solid #2F6AE8;outline-offset:2px;
+  }
+
+  #main:has(#masterBody) > .tb1 .srch { height:34px;min-height:34px;max-height:34px }
+  #main:has(#masterBody) > .tb1 .srch input {
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    font-size:13.5px;
+  }
+  #main:has(#masterBody) > .tb1 .chk2 {
+    height:34px;min-height:34px;max-height:34px;box-sizing:border-box;
+    padding:0 12px;gap:7px;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+    color:#3A4250;font-size:13.5px;
+  }
+  #main:has(#masterBody) > .tb1 .chk2 input { width:16px;height:16px;margin:0 }
+
+  /* ================================================================
+     3) 품목코드 열 — 10자리 코드가 두 줄로 꺾이지 않게
+     ================================================================ */
+  #masterBody .mtab th:first-child,
+  #masterBody .mtab td:first-child {
+    white-space:nowrap;
+    overflow-wrap:normal;
+    word-break:keep-all;
+  }
+
+  /* ================================================================
+     4) PC(≥951px) 화면 셸 — 재고현황·입출고내역과 같은 전체 폭
+     ================================================================ */
+  @media (min-width:951px) {
+    #main:has(#masterBody) {
+      max-width:none;width:100%;min-width:0;
+      height:100vh;height:100dvh;min-height:0;
+      display:flex;flex-direction:column;overflow:hidden;
+      padding:18px 22px 14px;
+      background:#FFFFFF;box-sizing:border-box;
+    }
+    #main:has(#masterBody) > .ph {
+      height:56px;min-height:56px;max-height:56px;flex:none;
+      margin:0 0 10px;padding:0;
+      display:flex;align-items:center;overflow:hidden;box-sizing:border-box;
+    }
+    #main:has(#masterBody) > .ph > .ph-row {
+      width:100%;align-items:center;flex-wrap:nowrap;gap:8px 16px;
+    }
+    #main:has(#masterBody) > .ph h1 { font-size:22px;line-height:1.25;white-space:nowrap }
+    #main:has(#masterBody) > .ph p {
+      font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    #main:has(#masterBody) > .ctabs { flex:none }
+    #main:has(#masterBody) > .tb1 { flex:none }
+    #main:has(#masterBody) > .mnote { flex:none }
+    #main:has(#masterBody) > #masterBody {
+      flex:1 1 0;min-height:0;overflow:auto;
+    }
+  }
+}
+
+
+
+/* ===== v18 (css/erp-v18.css) ===== */
+/* ERP v18: PC(760px 이상) 화면만 — 상단 층위 정리 · 모서리 2px 통일 · 상단 버튼 위계 · [출고] 상시 열림
+   - 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+     실제 휴대폰 화면(≤759px)은 이 파일로 아무것도 바뀌지 않습니다.
+
+   1) 제목 줄(.ph) 아래에 얇은 구분선 → 제목 / 분류 탭 / 조건 줄이 층으로 갈립니다.
+      (높이 56px + 아래 여백 10px 를 66px 한 덩어리로 잡아 글자가 잘리지 않습니다)
+   2) v16의 떠 있는 알약 탭을 v9식 '밑줄 탭 + 전체 폭 구분선'으로 되돌립니다(높이 38px · 밑줄 2px).
+   3) 조건 줄(.v7tools)을 연한 회색 띠(#F6F8FB)로 묶어 표와 경계를 만듭니다.
+   4) 모서리는 버튼·검색칸·선택상자·표 틀·표 안 딱지(돈육·냉동·D-190) 전부 2px 로 통일합니다.
+   5) [데스크탑 | 모바일]은 톤을 낮추고(32px · 회색 틀), 엑셀 버튼은 대비를 올립니다. */
+
+@media (min-width:760px) {
+
+  /* ================================================================
+     1) 제목 줄 아래 구분선 — 제목 / 분류 탭 / 조건 줄의 층위를 만든다
+        · 760~950px: 원래 제목 줄이 두 줄로 늘어나는 폭이라 높이는 그대로 두고 구분선만 넣습니다.
+        · 951px~   : 전체 폭 셸(56px 고정)에 아래 여백 10px 를 더해 66px 한 덩어리로 잡습니다.
+     ================================================================ */
+  #main.v7desk > .ph,
+  #main:has(#masterBody) > .ph {
+    border-bottom:1px solid #E2E7EF;
+    padding-bottom:10px;margin-bottom:10px;
+  }
+  @media (min-width:951px) {
+    #main.v7desk > .ph,
+    #main:has(#masterBody) > .ph {
+      height:auto;min-height:56px;max-height:none;box-sizing:border-box;
+      margin:0 0 10px;padding:0 0 10px;
+      display:flex;align-items:center;overflow:visible;
+    }
+    #main.v7desk > .ph > .ph-row,
+    #main:has(#masterBody) > .ph > .ph-row {
+      width:100%;align-items:center;flex-wrap:nowrap;gap:8px 16px;
+    }
+  }
+
+  /* ================================================================
+     2) 분류 탭(전체 · 원료육 · 완제품 · 부재료 · 부자재)
+        — 떠 있는 알약 대신 밑줄 탭 + 전체 폭 구분선
+     ================================================================ */
+  #main > .stock-category-tabs {
+    display:flex;align-items:flex-end;justify-content:flex-start;flex-wrap:nowrap;
+    gap:2px;grid-template-columns:none;max-width:none;
+    margin:0 0 10px;padding:0;
+    border-bottom:1px solid #DCE2EA;
+    overflow-x:auto;scrollbar-width:none;
+  }
+  #main > .stock-category-tabs::-webkit-scrollbar { display:none }
+  #main > .stock-category-tabs button {
+    flex:0 0 auto;width:auto;min-width:0;
+    height:38px;min-height:38px;box-sizing:border-box;
+    padding:0 18px;border:0;border-bottom:2px solid transparent;border-radius:0;
+    background:transparent;color:#495567;
+    font-size:14px;font-weight:500;line-height:1;white-space:nowrap;
+    box-shadow:none;text-shadow:none;
+  }
+  #main > .stock-category-tabs button[aria-pressed="true"] {
+    background:transparent;color:#1F54C8;font-weight:700;
+    border-bottom-color:#2F6AE8;box-shadow:none;text-shadow:none;
+  }
+  @media (hover:hover) {
+    #main > .stock-category-tabs button:hover {
+      background:transparent;border-bottom-color:#B9CCF4;color:#1F54C8;
+    }
+    #main > .stock-category-tabs button[aria-pressed="true"]:hover {
+      background:transparent;border-bottom-color:#2F6AE8;color:#1F54C8;
+    }
+  }
+  #main > .stock-category-tabs button:focus-visible {
+    outline:2px solid #2F6AE8;outline-offset:-2px;
+  }
+
+  /* ================================================================
+     3) 조건 줄(.v7tools) — 연한 회색 띠로 묶어 표와 경계를 만든다
+        · 1200px 이상(넓은 PC): 조건과 작업 버튼이 한 줄에 들어가 띠가 깔끔합니다.
+        · 그보다 좁으면 조건·버튼이 3줄로 늘어나 띠가 비어 보이므로, 예전처럼 띠 없이 둡니다.
+     ================================================================ */
+  @media (min-width:1200px) {
+    #main .v7tools {
+      background:#F6F8FB;border:1px solid #E2E7EF;border-radius:2px;
+      padding:8px 10px;margin:0 0 10px;
+    }
+  }
+
+  /* ================================================================
+     4) 모서리 2px 통일 — 버튼 · 검색칸 · 선택상자 · 표 틀 · 표 안 딱지
+     ================================================================ */
+  #main .b1,
+  #main .b1.p,
+  #main .b1.sm,
+  #main .b1.sel,
+  #main .btn,
+  #main .btn.fbtn,
+  #main .btn.primary,
+  #main .more1,
+  #main .v7act,
+  #main .srch input,
+  #main .erp-sort,
+  #main .erp-sort > button,
+  #main .erp-sort > select,
+  #main .erp-room-buttons,
+  #main .erp-room-buttons button,
+  #main .seg2,
+  #main .seg2 button,
+  #main .v7seg,
+  #main .v7seg button,
+  #main .v7pick,
+  #main .v7wrap,
+  #main .v7t .mt,
+  #main .v7t .wh,
+  #main .v7t .dd,
+  #main .v7t .tag,
+  #main .tb1 .b1,
+  #main .tb1 .srch input,
+  #main .tb1 .chk2,
+  #main .offb,
+  #main .chiprow button,
+  #main .chk2 {
+    border-radius:2px !important;
+  }
+
+  /* 표 안 딱지 — 돈육·냉동 과 소비기한 D-값(dd2)이 모두 같은 2px 상자로 보이게 */
+  #main .v7t .dd2 { border-radius:2px !important }
+  #main .v7t .dd { border-radius:2px !important;background:var(--bad-soft);color:var(--bad);padding:1px 5px }
+  #main .v7t .dd.soon { background:var(--warn-soft);color:var(--warn) }
+  #main .v7t .dd.mid { background:var(--mid-soft);color:var(--mid) }
+
+  /* 입출고 입력 팝업(출고·입고)도 같은 2px 규칙 — 칸·버튼·팝업 틀 */
+  #pop .panel,
+  #pop .ipsel,
+  #pop .ip,
+  #pop .srch input,
+  #pop .b1,
+  #pop .qchips button,
+  #pop .seg2,
+  #pop .seg2 button,
+  #pop .e-select-empty,
+  #pop .qe-pickbar,
+  #pop select,
+  #pop input[type="text"],
+  #pop .e-form .f input {
+    border-radius:2px !important;
+  }
+
+  /* 입출고내역 툴바의 [입고] [출고] 와 [로트 보기] [이 기록 취소] 사이 구분선 */
+  #main .v7tools > .v7tr .v7sep {
+    flex:none;width:1px;height:22px;background:#DCE2EA;margin:0 2px;
+  }
+
+  /* ================================================================
+     5) 오른쪽 위 버튼 — [데스크탑 | 모바일]은 낮추고 엑셀은 또렷하게
+     ================================================================ */
+  #main > .ph .ph-a .v7seg {
+    height:32px;min-height:32px;max-height:32px;box-sizing:border-box;
+    padding:2px;gap:2px;
+    border:1px solid #E4E8EE;border-radius:2px;background:#F4F6F9;
+  }
+  #main > .ph .ph-a .v7seg button {
+    height:26px;min-height:26px;box-sizing:border-box;
+    padding:0 11px;border:0;border-radius:2px;
+    background:transparent;color:#5A6678;
+    font-size:13px;font-weight:600;line-height:1;
+  }
+  #main > .ph .ph-a .v7seg button[aria-pressed="true"] {
+    background:#FFFFFF;color:#191C22;font-weight:700;
+    box-shadow:0 1px 2px rgba(16,24,40,.08);
+  }
+  @media (hover:hover) {
+    #main > .ph .ph-a .v7seg button:hover { background:rgba(255,255,255,.7);color:#191C22 }
+    #main > .ph .ph-a .v7seg button[aria-pressed="true"]:hover { background:#FFFFFF;color:#191C22 }
+  }
+  #main > .ph .ph-a .v7seg::after {
+    right:-9px;height:18px;margin-top:-9px;background:#E2E6EC;
+  }
+
+  /* 엑셀 버튼(일괄등록 · 다운로드): 흰 바탕에서도 경계가 보이게 대비를 올린다 */
+  #main > .ph .ph-a .b1[data-act="impIo"],
+  #main > .ph .ph-a .b1[data-act="xStock"],
+  #main > .ph .ph-a .b1[data-act="xLedger"],
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"],
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"] {
+    border:1px solid #96C4AB;border-radius:2px;
+    background:#EDF8F2;color:#115E3A;
+  }
+  @media (hover:hover) {
+    #main > .ph .ph-a .b1[data-act="impIo"]:hover,
+    #main > .ph .ph-a .b1[data-act="xStock"]:hover,
+    #main > .ph .ph-a .b1[data-act="xLedger"]:hover,
+    #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"]:hover,
+    #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"]:hover {
+      background:#E0F3E8;border-color:#7FB795;color:#0E5233;
+    }
+  }
+}

@@ -27,8 +27,8 @@
 .stock-category-tabs button[aria-pressed="true"]{color:#1F54C8;background:#F0F5FF;border-bottom-color:#2F6AE8;font-weight:500}
 .erp-report-placeholder{cursor:default!important}
 @media(min-width:760px){body.erp-stock-sub-open .stock-category-tabs:not(.ledger-cat-tabs){display:none}}
-/* 입출고내역: 재고현황 모바일 탭과 같은 밑줄 탭. 데스크톱에서는 좌측에 모아 2단 위계를 해치지 않게 합니다. */
-@media(min-width:760px){.stock-category-tabs.ledger-cat-tabs{max-width:560px;grid-template-columns:repeat(5,minmax(72px,1fr))}}
+/* 입출고내역: 재고현황 탭과 똑같이 전체 폭을 균등 분할합니다(예전엔 데스크톱에서 560px로 좌측에 몰려 있었음). */
+@media(min-width:760px){.stock-category-tabs.ledger-cat-tabs{max-width:none;grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:370px){.stock-category-tabs button{font-size:13px}}
 .nav.erp-nav .lot-count{margin-left:auto;font-size:12px;color:inherit;opacity:.8;font-variant-numeric:tabular-nums}
 .ferr a{display:inline-block;text-decoration:underline;color:#214ea6;padding:6px}

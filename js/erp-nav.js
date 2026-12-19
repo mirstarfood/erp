@@ -7,25 +7,21 @@ function erpStockTabs(){
 function erpLedgerTabs(){
   return '<nav class="stock-category-tabs ledger-cat-tabs" aria-label="입출고내역 품목 구분">'+[['all','전체'],...CATS.map(c=>[c.k,c.label])].map(([k,l])=>'<button type="button" data-act="cat" data-v="'+k+'" aria-pressed="'+(st.ui.cat===k)+'">'+l+'</button>').join('')+'</nav>';
 }
+/* 사이드바: 재고현황 아래 5개 분류 목록은 없앴고(분류는 본문 상단 탭), 품목구분 섹션이 같은 역할을 합니다. */
 function erpNavSync(){
   const nav=document.querySelector('.erp-nav');if(!nav)return;
-  const children=nav.querySelector('.erp-stock-children'),toggle=nav.querySelector('.erp-stock-toggle');
-  const active=st.ui.route==='stock',open=!children.hidden;
-  const show=active&&open;
-  document.body.classList.toggle('erp-stock-sub-open',show);
-  toggle.setAttribute('aria-expanded',String(open));
-  toggle.setAttribute('aria-label','재고현황 하위 메뉴 '+(open?'접기':'펼치기'));
+  document.body.classList.remove('erp-stock-sub-open');
+  const active=st.ui.route==='stock',catOn=!!st.ui.cat&&st.ui.cat!=='all';
+  if(active&&!window.matchMedia('(min-width:760px)').matches)document.body.classList.add('erp-stock-sub-open');
   const parent=nav.querySelector('[data-r="stock"]');
-  if(active&&!show)parent.setAttribute('aria-current','page');else parent.removeAttribute('aria-current');
-  for(const b of children.querySelectorAll('[data-v]')){
-    if(show&&b.dataset.v===st.ui.cat)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  if(parent){if(active&&!catOn)parent.setAttribute('aria-current','page');else parent.removeAttribute('aria-current')}
+  for(const b of nav.querySelectorAll('[data-r="cat"]')){
+    if(active&&catOn&&b.dataset.v===st.ui.cat)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   }
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('.erp-stock-toggle');
-  if(t){const c=document.getElementById('erpStockChildren');c.hidden=!c.hidden;erpNavSync();return}
   const a=e.target.closest('.erp-nav [data-r="stock"]');
-  if(a){document.getElementById('erpStockChildren').hidden=false;erpNavSync()}
+  if(a)erpNavSync();
 });
 
 // Keep each form's unsaved values separate from the stock search and other forms.

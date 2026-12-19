@@ -1,0 +1,1913 @@
+/* =====================================================================
+   ERP v2 보강 스크립트
+   1) 입출고내역 화면을 재고현황(.pcstock)과 같은 규격으로 다시 그립니다.
+   2) 재고현황·품목구분 품목 상세에서 [+ 입고]·[출고]를 바로 실행합니다(간단 입력 창).
+   3) 입고·출고 엑셀 일괄등록(양식 내려받기·업로드·미리보기·오류 표시·실행)을 붙입니다.
+   원격 저장소·운영 Supabase는 건드리지 않고, 미리보기의 인메모리 DB에만 씁니다.
+   ===================================================================== */
+(function () {
+  "use strict";
+
+  const S = (x) => String(x == null ? "" : x).trim();
+  const T = () => todayStr();
+  const nowIso = () => new Date().toISOString();
+  const byMe = () => st.me || "";
+
+  /* ------------------------------------------------------------------
+     공통: 로트/품목
+     ------------------------------------------------------------------ */
+  function itemExactFor(c, t, n, o, v, b) {
+    for (const it of st.items.values()) {
+      if (it.off) continue;
+      if (it.c !== c) continue;
+      if (c === "M" && (it.t || "") !== (t || "")) continue;
+      if (S(it.n) !== S(n) || S(it.o) !== S(o) || S(it.v) !== S(v) || S(it.b) !== S(b)) continue;
+      return it;
+    }
+    return null;
+  }
+  function itemByCode(code) {
+    if (!code) return null;
+    for (const it of st.items.values()) if (!it.off && S(it.code) === S(code)) return it;
+    return null;
+  }
+  function itemByName(n, c, t, o, v, b) {
+    const hits = [];
+    for (const it of st.items.values()) {
+      if (it.off) continue;
+      if (c && it.c !== c) continue;
+      if (S(it.n) !== S(n)) continue;
+      if (c === "M" && t && (it.t || "") !== t) continue;
+      hits.push(it);
+    }
+    if (!hits.length) return { item: null, many: false };
+    const narrow = hits.filter((it) => (!o || S(it.o) === S(o)) && (!v || S(it.v) === S(v)) && (!b || S(it.b) === S(b)));
+    if (narrow.length === 1) return { item: narrow[0], many: false };
+    if (narrow.length > 1) return { item: null, many: true };
+    if (hits.length === 1) return { item: hits[0], many: false };
+    return { item: null, many: true };
+  }
+  function lotWh(L) {
+    if (!L) return "F";
+    if (catOf(L) !== "M") return storeOf(L);
+    const s = stockOf(L.id);
+    if (s.F > 0.004) return "F";
+    if (s.R > 0.004) return "R";
+    return storeOf(L) === "R" ? "R" : "F";
+  }
+
+  /* ------------------------------------------------------------------
+     품목 상세의 [+ 입고] / [출고]
+     ------------------------------------------------------------------ */
+  function productByKey(k) {
+    const r = stockRows();
+    const p = groupProds(r.arr, r.val, r.ws).find((x) => x.k === k);
+    return p ? { p: p, val: r.val, ws: r.ws } : null;
+  }
+  function ctxOfLot(L) {
+    return {
+      c: catOf(L),
+      t: catOf(L) === "M" ? L.t || "" : "",
+      n: S(L.n),
+      o: S(L.o),
+      v: S(L.v),
+      b: S(L.b),
+      u: unitOf(L),
+      w: catOf(L) === "M" ? "F" : storeOf(L),
+    };
+  }
+  function ctxOptions(p) {
+    const m = new Map();
+    for (const L of p.lots) {
+      if (totOf(L.id) <= 0.004) continue;
+      const k = [S(L.o), S(L.v), S(L.b)].join("|");
+      if (!m.has(k)) m.set(k, { o: S(L.o), v: S(L.v), b: S(L.b) });
+    }
+    if (!m.size) m.set("||", { o: "", v: "", b: "" });
+    return [...m.values()];
+  }
+  function openQuick(opts) {
+    if (st.canWrite === false) {
+      toast("보기 전용 권한이라 등록할 수 없습니다.");
+      return;
+    }
+    const mode = opts.mode === "out" ? "out" : "in";
+    st.qe = {
+      mode: mode,
+      pk: opts.pk || "",
+      lot: opts.lot || "",
+      item: opts.item || "",
+      ctx: opts.ctx || null,
+      ctxKey: "",
+      wh: "F",
+      date: T(),
+      e: "",
+      mg: "",
+      q: "",
+      p: "",
+      to: "",
+      pr: "",
+      nt: "",
+      err: "",
+      ipq: "",
+      pall: false,
+      picking: false,
+      busy: false,
+    };
+    const c = qeContext();
+    if (c && c.c === "M") st.qe.wh = WHN[opts.wh] ? opts.wh : c.w === "R" ? "R" : "F";
+    if (!st.qe.lot && mode === "out") {
+      const lots = qeOutLots();
+      if (lots.length) st.qe.lot = lots[0].id;
+    }
+    /* v18: 출고 창을 빈 상태로 열면 곧바로 '출고할 품목 고르기' 화면을 보여 줍니다. */
+    if (mode === "out" && !st.qe.pk && !st.qe.lot) st.qe.picking = true;
+    renderQuick();
+  }
+  function qeItem() {
+    return st.qe && st.qe.item ? st.items.get(st.qe.item) || null : null;
+  }
+  function qeProduct() {
+    const f = st.qe && st.qe.pk ? productByKey(st.qe.pk) : null;
+    return f ? f.p : null;
+  }
+  function qeContext() {
+    const q = st.qe;
+    if (!q) return null;
+    const it = qeItem();
+    if (it)
+      return {
+        c: it.c,
+        t: it.c === "M" ? it.t || "" : "",
+        n: S(it.n),
+        o: S(it.o),
+        v: S(it.v),
+        b: S(it.b),
+        u: itemUnit(it),
+        w: itemWh(it),
+      };
+    if (q.pk) {
+      const found = productByKey(q.pk);
+      if (!found) return q.ctx || null;
+      const base = ctxOfLot(found.p.lots[0]);
+      if (!q.ctxKey) return base;
+      const parts = String(q.ctxKey).split("|");
+      return Object.assign({}, base, { o: parts[0] || "", v: parts[1] || "", b: parts[2] || "" });
+    }
+    return q.ctx || null;
+  }
+  function qeOutLots() {
+    const p = qeProduct();
+    if (!p) return [];
+    return p.lots
+      .filter((L) => totOf(L.id) > 0.004)
+      .sort((a, b) => (String(a.e || "9999") < String(b.e || "9999") ? -1 : String(a.e || "9999") > String(b.e || "9999") ? 1 : 0));
+  }
+
+  /* =================================================================
+     v11: 입고 창에서 다른 품목 고르기
+     - 위쪽 품목 칸을 누르거나 [다른 품목]을 누르면 그 자리에서 검색·선택합니다.
+     - 목록은 지금 보고 있는 분류(완제품 등)의 품목만 보여 주고 [전체 분류 보기]로 넓힐 수 있습니다.
+     - 휴대폰 화면(≤759px)은 예전 그대로입니다(이 기능은 데스크탑에서만 붙습니다).
+     ================================================================= */
+  function qeDesk() {
+    /* 데스크탑(760px 이상 · 화면 보기 = 데스크탑)일 때만 새 기능을 붙입니다.
+       실제 휴대폰과 [모바일] 보기는 예전 화면 그대로입니다. */
+    if (!window.matchMedia("(min-width:760px)").matches) return false;
+    try {
+      if (window.ERPV7 && ERPV7.mode && ERPV7.mode() === "mob") return false;
+    } catch (e) {}
+    return true;
+  }
+  function qePickCodes() {
+    const q = st.qe;
+    if (!q || !qeDesk()) return null;
+    if (q.pall) return null;
+    const c = st.ui.cat;
+    if (!c || c === "all") return null;
+    const g = (window.erpCatCodes && erpCatCodes(c)) || [c];
+    return g && g.length ? g : null;
+  }
+  function qePickItems(qs, lim) {
+    const r = itemSearch(qs || "", 400);
+    const codes = qePickCodes();
+    const list = codes ? r.list.filter((x) => codes.indexOf(x.c) >= 0) : r.list;
+    return { total: list.length, list: list.slice(0, lim || 40), recent: r.recent };
+  }
+  function qePickBar() {
+    if (!qeDesk()) return "";
+    const c = st.ui.cat;
+    const all = !c || c === "all";
+    const pal = !!(st.qe && st.qe.pall);
+    const name = all ? "전체" : (window.erpCatLabel && erpCatLabel(c)) || CATN[c] || "";
+    return (
+      '<div class="qe-pickbar"><span>' +
+      esc(all || pal ? "전체 분류의 품목을 보여 줍니다" : name + " 분류의 품목만 보여 줍니다") +
+      "</span>" +
+      (all
+        ? ""
+        : '<button type="button" class="b1 qe-allcat" data-qact="pickAll">' +
+          (pal ? name + "만 보기" : "전체 분류 보기") +
+          "</button>") +
+      "</div>"
+    );
+  }
+  function ipselOpen(clickable) {
+    return (
+      '<div class="ipsel' + (clickable ? " qe-pick" : "") + '"' +
+      (clickable ? ' data-qact="pickItem" role="button" tabindex="0" title="눌러서 다른 품목 고르기"' : "") + ">"
+    );
+  }
+  function qeChangeBtn() {
+    return '<button type="button" class="b1 qe-chg" data-qact="pickItem" title="다른 품목으로 바꿉니다">다른 품목</button>';
+  }
+
+  function renderQuick() {
+    /* v12: 데스크탑 입고·출고 팝업은 입고등록·출고등록과 같은 입력창으로 그립니다.
+       실제 휴대폰(≤759px)과 [모바일] 보기는 아래 기존 v11 화면 그대로입니다. */
+    if (qeDesk()) { renderQuickV12(); return; }
+    const q = st.qe;
+    if (!q) {
+      $("#pop").innerHTML = "";
+      return;
+    }
+    const isIn = q.mode === "in";
+    const ctx = qeContext();
+    const it = qeItem();
+    const p = qeProduct();
+    const unit = ctx ? ctx.u : "kg";
+
+    const deskQW = qeDesk();
+    if (isIn && !it && !q.pk) {
+      const r = qePickItems(q.ipq || "", 40);
+      const body =
+        '<label class="srch">' +
+        IC2.search +
+        '<input type="search" data-qf="ipq" value="' +
+        esc(q.ipq || "") +
+        '" placeholder="품목명, 원산지, 업체, 브랜드 검색" aria-label="품목 검색">' +
+        "</label>" +
+        qePickBar() +
+        '<div class="iplist qe-iplist">' +
+        (r.list.length
+          ? r.list
+              .map((x) => {
+                const w = itemWh(x);
+                const lp = itemLastPrice(x);
+                return (
+                  '<button type="button" class="ip" data-qact="item" data-id="' +
+                  esc(x.id) +
+                  '">' +
+                  tileOf(x.c, x.t) +
+                  "<span><b>" +
+                  esc(x.n) +
+                  "</b><small>" +
+                  esc(itemDesc(x) || CATN[x.c]) +
+                  '</small></span><em><span class="whp ' +
+                  w +
+                  '">' +
+                  WHN[w] +
+                  "</span>" +
+                  esc(itemUnit(x)) +
+                  (lp ? " · " + won.format(lp) + "원" : "") +
+                  "</em></button>"
+                );
+              })
+              .join("")
+          : '<p class="dempty">조건에 맞는 품목이 없습니다.</p>') +
+        "</div>";
+      $("#pop").innerHTML =
+        '<div class="sheet modal fp qe"><div class="bd" data-qact="close"></div><div class="panel" role="dialog" aria-modal="true" aria-label="입고할 품목 선택">' +
+        '<div class="sh-h"><h2>입고할 품목 선택<small>' +
+        esc(window.erpCatLabel ? erpCatLabel(st.ui.cat) : (st.ui.cat === "all" ? "전체" : CATN[st.ui.cat])) +
+        ' 분류에서 고릅니다</small></h2><button type="button" class="x" data-qact="close" aria-label="닫기">✕</button></div>' +
+        body +
+        "</div></div>";
+      return;
+    }
+
+    let body = "";
+    if (it) {
+      const w = itemWh(it);
+      body +=
+        ipselOpen(isIn && deskQW) +
+        tileOf(it.c, it.t) +
+        '<span class="ipm"><b>' +
+        esc(it.n) +
+        "</b><small>" +
+        esc(itemDesc(it) || CATN[it.c]) +
+        '</small></span><span class="ipt"><span class="whp ' +
+        w +
+        '">' +
+        (it.c === "M" ? ROOM[w] : WHN[w]) +
+        '</span><span class="ipu">' +
+        esc(itemUnit(it)) +
+        "</span></span>" +
+        (isIn && deskQW
+          ? qeChangeBtn()
+          : isIn && !q.pk
+          ? '<button type="button" class="b1" data-qact="clearItem">변경</button>'
+          : "") +
+        "</div>";
+    } else if (ctx) {
+      body +=
+        ipselOpen(isIn && deskQW) +
+        tileOf(ctx.c, ctx.t) +
+        '<span class="ipm"><b>' +
+        esc(ctx.n) +
+        "</b><small>" +
+        esc([ctx.o, ctx.v, ctx.b, unit].filter(Boolean).join(" · ") || "원산지·업체 미기재") +
+        "</small></span>" +
+        (isIn && deskQW ? qeChangeBtn() : "") +
+        "</div>";
+    }
+
+    let fields = "";
+    if (isIn) {
+      const opts = p ? ctxOptions(p) : [];
+      if (opts.length > 1)
+        fields +=
+          '<label class="f full"><span class="fl">원산지·업체</span><select data-qf="ctxKey">' +
+          opts
+            .map((o) => {
+              const k = [o.o, o.v, o.b].join("|");
+              return (
+                '<option value="' +
+                esc(k) +
+                '"' +
+                (q.ctxKey === k ? " selected" : "") +
+                ">" +
+                esc([o.o || "원산지 미기재", o.v || "업체 미기재", o.b || ""].filter(Boolean).join(" · ")) +
+                "</option>"
+              );
+            })
+            .join("") +
+          "</select></label>";
+      if (ctx && ctx.c === "M")
+        fields +=
+          '<div class="f"><span class="fl">보관</span><div class="seg2 qe-wh" role="group" aria-label="보관">' +
+          [
+            ["F", "냉동고"],
+            ["R", "냉장고"],
+          ]
+            .map((o) => '<button type="button" data-qact="wh" data-v="' + o[0] + '" aria-pressed="' + (q.wh === o[0]) + '">' + o[1] + "</button>")
+            .join("") +
+          "</div></div>";
+    } else {
+      const lots = qeOutLots();
+      if (lots.length)
+        fields +=
+          '<label class="f full"><span class="fl">나갈 로트 <span class="h">(소비기한 빠른 순)</span></span><select data-qf="lot">' +
+          lots
+            .map(
+              (L) =>
+                '<option value="' +
+                esc(L.id) +
+                '"' +
+                (q.lot === L.id ? " selected" : "") +
+                ">" +
+                esc([L.e ? "소비 " + fd(L.e) : "소비기한 없음", L.v || "업체 미기재", kg(totOf(L.id)) + " " + unitOf(L)].join(" · ")) +
+                "</option>"
+            )
+            .join("") +
+          "</select></label>";
+    }
+    fields +=
+      '<label class="f"><span class="fl">' +
+      (isIn ? "입고일" : "출고일") +
+      '</span><input type="date" data-qf="date" value="' +
+      esc(q.date) +
+      '"></label>';
+    if (isIn && deskQW && ctx && ctx.c !== "M")
+      fields +=
+        '<label class="f"><span class="fl">제조일 <span class="h">(선택)</span></span><input type="date" data-qf="mg" value="' +
+        esc(q.mg) +
+        '"></label>';
+    if (isIn)
+      fields +=
+        '<label class="f"><span class="fl">소비기한' +
+        (EXP_REQ[ctx ? ctx.c : "M"] ? "" : ' <span class="h">(선택)</span>') +
+        '</span><input type="date" data-qf="e" value="' +
+        esc(q.e) +
+        '"></label>';
+    else {
+      const L = q.lot ? st.lots.get(q.lot) : null;
+      fields +=
+        '<label class="f"><span class="fl">소비기한</span><input type="text" value="' +
+        esc(L && L.e ? fd(L.e) : "없음") +
+        '" readonly tabindex="-1"></label>';
+    }
+    fields +=
+      '<label class="f"><span class="fl">수량 <span class="h">(' +
+      esc(unit) +
+      ')</span></span><input type="text" inputmode="decimal" data-qf="q" value="' +
+      esc(q.q) +
+      '" placeholder="' +
+      (unit === "kg" ? "예: 340.5" : "예: 20") +
+      '"></label>';
+    if (isIn)
+      fields +=
+        '<label class="f"><span class="fl">단가 <span class="h">(원/' +
+        esc(unit) +
+        ', 선택)</span></span><input type="text" inputmode="decimal" data-qf="p" value="' +
+        esc(q.p) +
+        '" placeholder="예: 8500"></label>';
+    else {
+      const quick = uniq(partNames(["출고처", "내부"]).concat(st.lists.to || [])).slice(0, 4);
+      fields +=
+        '<label class="f"><span class="fl">출고처</span><input type="text" data-qf="to" value="' +
+        esc(q.to) +
+        '" placeholder="예: 가공실"></label>';
+      if (quick.length)
+        fields +=
+          '<div class="full qchips">' +
+          quick
+            .map(
+              (v) =>
+                '<button type="button" data-qact="to" data-v="' + esc(v) + '" aria-pressed="' + (q.to === v) + '">' + esc(v) + "</button>"
+            )
+            .join("") +
+          "</div>";
+    }
+    fields +=
+      '<label class="f full"><span class="fl">비고 <span class="h">(선택)</span></span><input type="text" data-qf="nt" value="' +
+      esc(q.nt) +
+      '"></label>';
+
+    body += '<div class="fgrid qe-grid">' + fields + "</div>";
+    body += '<div class="qe-foot">';
+    body += '<div class="preview qe-prev" id="qePrev">' + esc(qePreview()) + "</div>";
+    if (q.err) body += '<div class="err" role="alert">' + esc(q.err) + "</div>";
+    body +=
+      '<div class="row qe-btns"><span class="grow"></span><button type="button" class="b1" data-qact="close">취소</button>' +
+      '<button type="button" class="b1 p" data-qact="save"' +
+      (q.busy ? " disabled" : "") +
+      ">" +
+      (isIn ? "입고 등록" : "출고 등록") +
+      "</button></div></div>";
+
+    $("#pop").innerHTML =
+      '<div class="sheet modal fp qe"><div class="bd" data-qact="close"></div><div class="panel" role="dialog" aria-modal="true" aria-label="' +
+      (isIn ? "입고" : "출고") +
+      ' 입력"><div class="sh-h"><h2>' +
+      (isIn ? "입고" : "출고") +
+      " <small>" +
+      esc(ctx ? ctx.n : "") +
+      "</small></h2><button type=\"button\" class=\"x\" data-qact=\"close\" aria-label=\"닫기\">✕</button></div>" +
+      body +
+      "</div></div>";
+  }
+
+  /* =================================================================
+     v12: 데스크탑 입고·출고 모달 — 입고등록·출고등록 화면과 같은 입력창
+     - 품목 선택 칸, 2열 균일 그리드, 빠른 날짜 입력(26/12/16 + 날짜 미리보기),
+       계산식 안내, 등록 전 예상 결과 박스를 같은 규격으로 씁니다.
+     - 실제 휴대폰(≤759px)과 [모바일] 보기는 이 함수를 타지 않습니다.
+     ================================================================= */
+  function qeDateHints() {
+    const pop = document.querySelector("#pop");
+    if (!pop) return;
+    pop.querySelectorAll(".dt").forEach(function (inp) { if (typeof dtHint === "function") dtHint(inp); });
+    const dInp = pop.querySelector('[data-qf="date"]'), eInp = pop.querySelector('[data-qf="e"]');
+    if (dInp && eInp) {
+      const dr = parseDateTxt(dInp.value), er = parseDateTxt(eInp.value);
+      const h = eInp.parentElement && eInp.parentElement.querySelector(".dthint");
+      if (h && dr.iso && er.iso && er.iso < dr.iso) h.innerHTML += ' <span class="warn">소비기한이 입고일보다 빠릅니다</span>';
+    }
+  }
+
+  /* v18: 출고 창의 품목 고르기 -- 재고가 있는 품목(상품)을 고르면 그 로트로 출고합니다. */
+  function outPickProds(qs) {
+    const r = stockRows();
+    const t = S(qs).toLowerCase();
+    const list = groupProds(r.arr, r.val, r.ws)
+      .filter((x) => x.q > 0.004)
+      .filter((x) => {
+        if (!t) return true;
+        const L = x.L || {};
+        return [S(L.n), S(L.o), S(L.v), S(L.b), S(CATN[x.c] || "")].join(" ").toLowerCase().indexOf(t) >= 0;
+      });
+    return list.slice(0, 60);
+  }
+  function outPickListHtml(qs) {
+    const arr = outPickProds(qs);
+    if (!arr.length) return '<p class="dempty">출고할 재고가 있는 품목이 없습니다.</p>';
+    return arr
+      .map((x) => {
+        const L = x.L || {};
+        const w = x.c === "M" ? "F" : storeOf(L);
+        return (
+          '<button type="button" class="ip" data-qact="pout" data-v="' + esc(x.k) + '">' +
+          tileOf(x.c, L.t) +
+          "<span><b>" + esc(S(L.n)) + "</b><small>" +
+          esc([S(L.o), S(L.v), S(L.b)].filter(Boolean).join(" · ") || CATN[x.c] || "") + "</small></span>" +
+          '<em><span class="whp ' + esc(w) + '">' + esc(WHN[w] || "") + "</span>" + esc(fq(x.q, x.u)) + "</em></button>"
+        );
+      })
+      .join("");
+  }
+
+  function renderQuickV12() {
+    const q = st.qe;
+    if (!q) { $("#pop").innerHTML = ""; return; }
+    const isIn = q.mode === "in";
+    const ctx = qeContext();
+    const it = qeItem();
+    const p = qeProduct();
+
+    /* v18: 출고 창의 품목 검색·선택 화면 (재고가 있는 품목만) */
+    if (!isIn && !it && !q.pk && q.picking) {
+      $("#pop").innerHTML =
+        '<div class="sheet modal fp qe qe-v12 qe-pickview"><div class="bd" data-qact="close"></div>' +
+        '<div class="panel" role="dialog" aria-modal="true" aria-label="출고할 품목 선택">' +
+        '<div class="sh-h"><h2>출고할 품목 선택<small>지금 재고가 있는 품목만 보여 줍니다</small></h2>' +
+        '<button type="button" class="x" data-qact="close" aria-label="닫기">✕</button></div>' +
+        '<label class="srch">' + IC2.search +
+        '<input type="search" data-qf="ipq" value="' + esc(q.ipq || "") +
+        '" placeholder="품목명, 원산지, 업체, 브랜드 검색" aria-label="품목 검색">' + "</label>" +
+        '<div class="iplist qe-iplist">' + outPickListHtml(q.ipq || "") + "</div>" +
+        "</div></div>";
+      return;
+    }
+
+    /* 품목 검색·선택 화면: 빈 입고 칸을 눌렀거나 [다른 품목]을 눌렀을 때 */
+    if (isIn && !it && !q.pk && q.picking) {
+      const r = qePickItems(q.ipq || "", 40);
+      const catTxt = window.erpCatLabel ? erpCatLabel(st.ui.cat) : (st.ui.cat === "all" ? "전체" : CATN[st.ui.cat] || "");
+      const body =
+        '<label class="srch">' + IC2.search +
+          '<input type="search" data-qf="ipq" value="' + esc(q.ipq || "") +
+          '" placeholder="품목명, 원산지, 업체, 브랜드 검색" aria-label="품목 검색">' +
+        "</label>" +
+        qePickBar() +
+        '<div class="iplist qe-iplist">' +
+        (r.list.length
+          ? r.list
+              .map((x) => {
+                const w = itemWh(x), lp = itemLastPrice(x);
+                return (
+                  '<button type="button" class="ip" data-qact="item" data-id="' + esc(x.id) + '">' +
+                  tileOf(x.c, x.t) +
+                  "<span><b>" + esc(x.n) + "</b><small>" + esc(itemDesc(x) || CATN[x.c]) + "</small></span>" +
+                  '<em><span class="whp ' + w + '">' + WHN[w] + "</span>" + esc(itemUnit(x)) +
+                  (lp ? " · " + won.format(lp) + "원" : "") + "</em></button>"
+                );
+              })
+              .join("")
+          : '<p class="dempty">조건에 맞는 품목이 없습니다.</p>') +
+        "</div>";
+      $("#pop").innerHTML =
+        '<div class="sheet modal fp qe qe-v12 qe-pickview"><div class="bd" data-qact="close"></div>' +
+        '<div class="panel" role="dialog" aria-modal="true" aria-label="입고할 품목 선택">' +
+        '<div class="sh-h"><h2>입고할 품목 선택<small>' + esc(catTxt) + " 분류에서 고릅니다</small></h2>" +
+        '<button type="button" class="x" data-qact="close" aria-label="닫기">✕</button></div>' +
+        body + "</div></div>";
+      return;
+    }
+
+    let catCode = "M";
+    if (ctx && ctx.c) catCode = ctx.c;
+    else if (st.ui.cat && st.ui.cat !== "all") {
+      const codes = (window.erpCatCodes && erpCatCodes(st.ui.cat)) || [st.ui.cat];
+      catCode = codes[0] || "M";
+    }
+    const unit = ctx ? ctx.u : (isIn ? (DEF_UNIT[catCode] || "kg") : "kg");
+
+    /* 맨 위 품목 선택 칸 */
+    let sel = "";
+    if (it) {
+      const w = itemWh(it);
+      sel =
+        '<div class="ipsel qe-pick" data-qact="pickItem" role="button" tabindex="0" title="눌러서 다른 품목 고르기">' +
+        tileOf(it.c, it.t) +
+        '<span class="ipm"><b>' + esc(it.n) + "</b><small>" + esc(itemDesc(it) || CATN[it.c]) + "</small></span>" +
+        '<span class="ipt"><span class="whp ' + w + '">' + (it.c === "M" ? ROOM[w] : WHN[w]) +
+        '</span><span class="ipu">' + esc(itemUnit(it)) + "</span></span>" +
+        (isIn ? qeChangeBtn() : "") + "</div>";
+    } else if (ctx) {
+      sel =
+        '<div class="ipsel qe-pick" data-qact="pickItem" role="button" tabindex="0" title="눌러서 다른 품목 고르기">' +
+        tileOf(ctx.c, ctx.t) +
+        '<span class="ipm"><b>' + esc(ctx.n) + "</b><small>" +
+        esc([ctx.o, ctx.v, ctx.b, unit].filter(Boolean).join(" · ") || "원산지·업체 미기재") +
+        "</small></span>" + qeChangeBtn() + "</div>";
+    } else if (isIn) {
+      sel = '<button type="button" class="e-select-empty qe-empty" data-qact="pickItem" title="눌러서 입고할 품목 검색">입고할 품목을 선택하세요.</button>';
+    } else {
+      sel = '<button type="button" class="e-select-empty qe-empty" data-qact="pickItem" title="눌러서 출고할 품목 검색">출고할 품목을 선택하세요.</button>';
+    }
+
+    let fields = "";
+    if (isIn) {
+      const opts = p ? ctxOptions(p) : [];
+      const extra = [];
+      if (opts.length > 1)
+        extra.push(
+          '<label class="f"><span class="fl">원산지·업체</span><select data-qf="ctxKey">' +
+            opts.map((o) => {
+              const k = [o.o, o.v, o.b].join("|");
+              return '<option value="' + esc(k) + '"' + (q.ctxKey === k ? " selected" : "") + ">" +
+                esc([o.o || "원산지 미기재", o.v || "업체 미기재", o.b || ""].filter(Boolean).join(" · ")) + "</option>";
+            }).join("") + "</select></label>"
+        );
+      if (ctx && ctx.c === "M")
+        extra.push(
+          '<div class="f"><span class="fl">보관</span><div class="seg2 qe-wh" role="group" aria-label="보관">' +
+            [["F", "냉동고"], ["R", "냉장고"]].map((o) =>
+              '<button type="button" data-qact="wh" data-v="' + o[0] + '" aria-pressed="' + (q.wh === o[0]) + '">' + o[1] + "</button>"
+            ).join("") + "</div></div>"
+        );
+      if (extra.length) fields += '<div class="full qe-extra">' + extra.join("") + "</div>";
+
+      const eReq = ctx ? EXP_REQ[ctx.c] : EXP_REQ[catCode];
+      fields +=
+        '<label class="f">입고일<input type="text" class="dt" inputmode="decimal" autocomplete="off" data-qf="date" value="' +
+        esc(dShort(q.date)) + '" placeholder="예: 11/20, 1120"><div class="dthint"></div></label>';
+      fields +=
+        '<label class="f">제조일 <span class="h">(필요할 때만)</span><input type="text" class="dt" inputmode="decimal" autocomplete="off" data-qf="mg" value="' +
+        esc(dShort(q.mg)) + '" placeholder="예: 11/20, 1120"><div class="dthint"></div></label>';
+      fields +=
+        '<label class="f">소비기한' + (eReq ? "" : ' <span class="h">(선택)</span>') +
+        '<input type="text" class="dt" inputmode="decimal" autocomplete="off" data-qf="e" data-exp="1" value="' +
+        esc(dShort(q.e)) + '" placeholder="예: 11/20, 1120"><div class="dthint"></div></label>';
+      fields +=
+        '<div class="f"><label class="fl" for="qeQty">' + (catCode === "M" ? "입고 중량" : "입고 수량") +
+        ' (<span class="uu">' + esc(unit) + '</span>)</label><input id="qeQty" type="text" inputmode="decimal" data-qf="q" value="' +
+        esc(q.q) + '" placeholder="예: 340.5"><div class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</div></div>';
+      fields +=
+        '<label class="f">단가 (원/<span class="uu">' + esc(unit) + '</span>, 선택)<input type="text" inputmode="decimal" data-qf="p" value="' +
+        esc(q.p) + '" placeholder="예: 8500"></label>';
+      fields +=
+        '<label class="f full">비고<input type="text" data-qf="nt" value="' + esc(q.nt) + '"></label>';
+    } else {
+      const lots = qeOutLots();
+      if (lots.length)
+        fields +=
+          '<label class="f full"><span class="fl">나갈 로트 <span class="h">(소비기한 빠른 순)</span></span><select data-qf="lot">' +
+          lots.map((L) =>
+            '<option value="' + esc(L.id) + '"' + (q.lot === L.id ? " selected" : "") + ">" +
+            esc([L.e ? "소비 " + fd(L.e) : "소비기한 없음", L.v || "업체 미기재", kg(totOf(L.id)) + " " + unitOf(L)].join(" · ")) +
+            "</option>"
+          ).join("") + "</select></label>";
+      fields +=
+        '<label class="f">출고일<input type="text" class="dt" inputmode="decimal" autocomplete="off" data-qf="date" value="' +
+        esc(dShort(q.date)) + '" placeholder="예: 11/20, 1120"><div class="dthint"></div></label>';
+      fields +=
+        '<div class="f"><label class="fl" for="qeQty">출고 수량 (<span class="uu">' + esc(unit) +
+        '</span>)</label><input id="qeQty" type="text" inputmode="decimal" data-qf="q" value="' + esc(q.q) +
+        '" placeholder="예: 340.5"><div class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</div></div>';
+      const quick = uniq(partNames(["출고처", "내부"]).concat(st.lists.to || [])).slice(0, 5);
+      fields +=
+        '<label class="f full">출고처<input type="text" list="dl-to" data-qf="to" value="' + esc(q.to) + '" placeholder="예: 가공실"></label>';
+      if (quick.length)
+        fields +=
+          '<div class="full qchips">' + quick.map((v) =>
+            '<button type="button" data-qact="to" data-v="' + esc(v) + '" aria-pressed="' + (q.to === v) + '">' + esc(v) + "</button>"
+          ).join("") + "</div>";
+      fields +=
+        '<label class="f">생산품목·용도 <span class="h">(선택)</span><input type="text" list="dl-pr" data-qf="pr" value="' + esc(q.pr) + '"></label>';
+      fields +=
+        '<label class="f">비고 <span class="h">(선택)</span><input type="text" data-qf="nt" value="' + esc(q.nt) + '"></label>';
+    }
+
+    const prev = $("#pop .panel") ? $("#pop .panel").scrollTop : 0;
+    $("#pop").innerHTML =
+      '<div class="sheet modal fp qe qe-v12"><div class="bd" data-qact="close"></div>' +
+      '<div class="panel" role="dialog" aria-modal="true" aria-label="' + (isIn ? "입고" : "출고") + ' 입력">' +
+        '<div class="sh-h"><h2>' + (isIn ? "입고" : "출고") + (ctx ? " <small>" + esc(ctx.n) + "</small>" : "") +
+        '</h2><button type="button" class="x" data-qact="close" aria-label="닫기">✕</button></div>' +
+        '<form class="e-form qe-form" autocomplete="off" novalidate>' +
+          '<div class="e-formbody">' +
+            '<div class="fgrid">' +
+              '<div class="full e-selection qe-selection">' + sel + "</div>" +
+              fields +
+            "</div>" +
+            '<section class="e-result" aria-label="등록 전 예상 결과"><h3>등록 전 예상 결과</h3>' +
+            '<div class="preview" id="qePrev" aria-live="polite">' + esc(qePreview()) + "</div></section>" +
+            (q.err ? '<div class="err" role="alert">' + esc(q.err) + "</div>" : "") +
+          "</div>" +
+          '<div class="e-btns qe-btns"><span class="grow"></span>' +
+            '<button type="button" class="b1" data-qact="close">취소</button>' +
+            '<button type="button" class="b1 p" data-qact="save"' + (q.busy ? " disabled" : "") + ">" +
+            (isIn ? "입고 등록" : "출고 등록") + "</button>" +
+          "</div>" +
+        "</form>" +
+      "</div></div>";
+    const panel = $("#pop .panel");
+    if (panel) panel.scrollTop = prev;
+    qeDateHints();
+  }
+
+  function qePreview() {
+    const q = st.qe;
+    if (!q) return "";
+    const ctx = qeContext();
+    const raw = S(q.q);
+    if (!raw) return "";
+    const v = evalExpr(q.q);
+    if (!ctx) return "품목을 먼저 고르세요.";
+    if (v == null || !Number.isFinite(v) || !(v > 0)) return "수량을 확인하세요.";
+    const unit = ctx.u;
+    const dr = parseDateTxt(q.date), dIso = dr && dr.iso ? dr.iso : "";
+    const er = parseDateTxt(q.e), eIso = er && er.iso ? er.iso : "";
+    if (q.mode === "in") {
+      const w = ctx.c === "M" ? (WHN[q.wh] ? q.wh : "F") : WHN[ctx.w] ? ctx.w : DEF_WH[ctx.c] || "F";
+      const key = { c: ctx.c, t: ctx.t, n: ctx.n, o: ctx.o, v: ctx.v, b: ctx.b, i: dIso, e: eIso, m: "", u: unit };
+      const L = dIso ? findLot(key) : null;
+      const before = L ? (ctx.c === "M" ? stockOf(L.id)[w] : totOf(L.id)) : 0;
+      const where = ctx.c === "M" ? ROOM[w] : WHN[w] || "";
+      let out = where + " " + fq(before, unit) + " → " + fq(round2(before + v), unit) +
+        (L ? " · 기존 로트에 더합니다" : " · 새 로트로 등록합니다");
+      if (/[+\-*/()×xX÷]/.test(raw)) out = "= " + fq(v, unit) + " · " + out;
+      const price = S(q.p) === "" ? null : evalExpr(q.p);
+      if (price != null && Number.isFinite(price) && price > 0) out += " · 입고금액 약 " + wonT(v * price);
+      return out;
+    }
+    const L = q.lot ? st.lots.get(q.lot) : null;
+    if (!L) return "";
+    if (v > totOf(L.id) + 0.001) return "재고보다 많이 뺄 수 없습니다. 지금 재고 " + fq(totOf(L.id), unit);
+    let out = "재고 " + fq(totOf(L.id), unit) + " → " + fq(round2(totOf(L.id) - v), unit);
+    if (/[+\-*/()×xX÷]/.test(raw)) out = "= " + fq(v, unit) + " · " + out;
+    return out;
+  }
+
+  async function quickSave() {
+    const q = st.qe;
+    if (!q || q.busy) return;
+    const bad = (m) => {
+      q.err = m;
+      q.busy = false;
+      renderQuick();
+    };
+    if (!st.db) return bad("저장소에 연결되지 않았습니다.");
+    const ctx = qeContext();
+    if (!ctx) return bad("품목을 먼저 고르세요.");
+    const dr = parseDateTxt(q.date);
+    if (!dr.iso) return bad(dr.empty ? "날짜를 입력하세요." : "날짜를 확인하세요. 예: 11/20, 1120, 281120");
+    const qDate = dr.iso;
+    if (locked(qDate)) return bad(ymLabel(ymOf(qDate)) + "은 마감된 달입니다.");
+    const v = evalExpr(q.q);
+    if (v == null || !Number.isFinite(v) || !(v > 0)) return bad("수량을 확인하세요.");
+    let qE = "", qMg = "";
+    if (q.mode === "in") {
+      const er = parseDateTxt(q.e);
+      if (er.err) return bad("소비기한을 확인하세요. 예: 11/20, 1120, 281120");
+      qE = er.iso || "";
+      if (EXP_REQ[ctx.c] && !qE) return bad("소비기한을 입력하세요.");
+      if (qE && qE < qDate) return bad("소비기한이 입고일보다 빠릅니다.");
+      const mr = parseDateTxt(q.mg);
+      if (mr.err) return bad("제조일을 확인하세요. 예: 11/20, 1120, 281120");
+      qMg = mr.iso || "";
+      if (qMg && qE && qMg > qE) return bad("제조일이 소비기한보다 늦습니다.");
+    }
+    const price = S(q.p) === "" ? null : evalExpr(q.p);
+    if (price != null && (isNaN(price) || price < 0)) return bad("단가를 숫자로 입력하세요.");
+    const it = qeItem();
+    const by = byMe();
+    const at = nowIso();
+    let lotDoc = null,
+      lotId = null,
+      lotRec = null,
+      lotMerge = false;
+    const recs = [];
+    const w = q.mode === "in" ? (ctx.c === "M" ? (WHN[q.wh] ? q.wh : "F") : WHN[ctx.w] ? ctx.w : DEF_WH[ctx.c] || "F") : null;
+
+    q.err = "";
+    q.busy = true;
+    renderQuick();
+    try {
+      if (q.mode === "in") {
+        const key = { it: it ? it.id : undefined, c: ctx.c, t: ctx.t, n: ctx.n, o: ctx.o, v: ctx.v, b: ctx.b, i: qDate, e: qE, m: qMg, u: ctx.u };
+        const L = findLot(key);
+        if (L) {
+          lotId = L.id;
+          lotDoc = L._doc;
+          const upd = {};
+          if (price != null && price !== L.p) upd.p = price;
+          if (qMg && qMg !== L.m) upd.m = qMg;
+          if (!L.it && it) upd.it = it.id;
+          if (ctx.c !== "M" && storeOf(L) !== w) upd.s = w;
+          if (Object.keys(upd).length) {
+            lotRec = upd;
+            lotMerge = true;
+          }
+        } else {
+          lotId = uid("L");
+          lotDoc = ymOf(T());
+          lotRec = Object.assign(
+            { c: ctx.c, t: ctx.t, n: ctx.n, o: ctx.o, v: ctx.v, b: ctx.b, i: qDate, e: qE, m: qMg, u: ctx.u, p: price, src: "등록", by: by, at: at },
+            it ? { it: it.id } : {},
+            ctx.c === "M" ? {} : { s: w }
+          );
+        }
+        recs.push({ _id: uid("t"), d: qDate, to: "", pr: "", nt: S(q.nt), by: by, at: at, l: lotId, w: w, q: v, k: "입고" });
+      } else {
+        const L = q.lot ? st.lots.get(q.lot) : null;
+        if (!L) return bad("나갈 로트를 고르세요.");
+        const ow = catOf(L) === "M" ? lotWh(L) : storeOf(L);
+        const cur = catOf(L) === "M" ? round2(stockOf(L.id)[ow]) : totOf(L.id);
+        if (v > cur + 0.001) return bad(ROOM[ow] + " 재고(" + fq(cur, unitOf(L)) + ")보다 많이 뺄 수 없습니다.");
+        recs.push({ _id: uid("t"), d: qDate, to: S(q.to), pr: S(q.pr), nt: S(q.nt), by: by, at: at, l: L.id, w: ow, q: -v, k: "출고" });
+      }
+      if (lotRec) {
+        if (lotMerge) await st.db.doc("lots/" + lotDoc).update({ lots: { [lotId]: lotRec } });
+        else await upsert("lots", lotDoc, "lots", lotId, lotRec, st.lotDocs);
+        const doc = st.lotDocs.get(lotDoc) || {};
+        const lots = Object.assign({}, doc.lots || {});
+        lots[lotId] = Object.assign({}, lots[lotId] || {}, lotRec);
+        st.lotDocs.set(lotDoc, Object.assign({}, doc, { lots: lots }));
+      }
+      await addTx(recs);
+      recompute();
+      toast(ctx.n + " " + fq(v, ctx.u) + (q.mode === "in" ? " 입고했습니다" : " 출고했습니다"));
+      st.qe = null;
+      $("#pop").innerHTML = "";
+      /* 시트(품목 상세)에서 열었으면 시트도 닫아 최신 재고로 다시 그립니다. */
+      if (typeof closeSheet === "function" && document.querySelector("#sheet .panel")) closeSheet();
+      refreshAfterWrite();
+    } catch (e) {
+      bad(errMsg(e));
+    }
+  }
+
+  function refreshAfterWrite() {
+    try {
+      const r = st.ui.route;
+      if (r === "stock") updateStock();
+      else if (r === "ledger") updateLedger();
+      else if (r === "entry") renderEntry();
+      else renderPage();
+    } catch (e) {
+      renderPage();
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     입출고내역: 재고현황과 같은 규격
+     ------------------------------------------------------------------ */
+  function ledgerWide() {
+    return window.matchMedia("(min-width:951px)").matches;
+  }
+  function ledTabs() {
+    return (
+      '<nav class="stock-category-tabs" aria-label="입출고내역 품목 구분">' +
+      [["all", "전체"]]
+        .concat(CATS.map((c) => [c.k, c.label]))
+        .map(([k, l]) => '<button type="button" data-act="cat" data-v="' + k + '" aria-pressed="' + (st.ui.cat === k) + '">' + l + "</button>")
+        .join("") +
+      "</nav>"
+    );
+  }
+  function ledKind() {
+    const f = (st.ui.ledger.f || {}).k || [];
+    return f.length === 1 ? f[0] : f.length === 2 && f.indexOf("해동") >= 0 && f.indexOf("재냉동") >= 0 ? "이동" : "";
+  }
+  function kindSeg() {
+    const cur = ledKind();
+    return (
+      '<div class="seg2 led-kseg" role="group" aria-label="기록 종류">' +
+      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["이동", "이동"], ["조정", "조정"]]
+        .map((o) => '<button type="button" data-qact="kind" data-v="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + "</button>")
+        .join("") +
+      "</div>"
+    );
+  }
+  /* 기간 프리셋: 오늘·이번 주·이번 달·지난 달·최근 3개월·전체 기간 */
+  function perRanges() {
+    const t = T();
+    const now = new Date();
+    const ym = ymOf(t),
+      pym = addMonths(ym, -1);
+    const add = (n) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+      return isoD(d);
+    };
+    const dow = (now.getDay() + 6) % 7;
+    return [
+      { k: "today", l: "오늘", f: t, t: t },
+      { k: "week", l: "이번 주", f: add(-dow), t: add(6 - dow) },
+      { k: "month", l: "이번 달", f: ym + "-01", t: lastDay(ym) },
+      { k: "prev", l: "지난 달", f: pym + "-01", t: lastDay(pym) },
+      { k: "quarter", l: "최근 3개월", f: addMonths(ym, -2) + "-01", t: lastDay(ym) },
+      { k: "all", l: "전체 기간", f: "", t: "" },
+    ];
+  }
+  /* 칸(98px) 안에 들어가는 짧은 기간 표기
+     · 한 달 전체       2026.12
+     · 같은 달 일부     12.05–10
+     · 여러 달          2026.10–12
+     · 하루             12.15
+     · 해를 넘기는 기간 25.12–26.01
+     · 제한 없음        전체 기간 */
+  function perShort(f, t) {
+    if (!f && !t) return "전체 기간";
+    const ty = T().slice(0, 4);
+    const mon = (d) => d.slice(0, 7).replace("-", ".");
+    const md = (d) => fd(d).slice(3);
+    if (f && !t) return "~" + (f.slice(0, 4) === ty ? md(f) : fd(f));
+    if (!f && t) return (t.slice(0, 4) === ty ? md(t) : fd(t)) + "~";
+    if (f === t) return f.slice(0, 4) === ty ? md(f) : fd(f);
+    if (f.slice(0, 4) === t.slice(0, 4)) {
+      const sameMon = f.slice(0, 7) === t.slice(0, 7);
+      const full = f.slice(8) === "01" && t === lastDay(t.slice(0, 7));
+      if (sameMon && full) return mon(f);
+      if (sameMon) return (f.slice(0, 4) === ty ? md(f) : fd(f)) + "–" + t.slice(8);
+      return mon(f) + "–" + t.slice(5, 7);
+    }
+    return fd(f).slice(0, 5) + "–" + fd(t).slice(0, 5);
+  }
+  /* 기간 칸에는 날짜 대신 늘 '기간설정'을 보여 줍니다(고른 기간은 title·aria-label 로 안내). */
+  const PER_LABEL = "기간설정";
+  function perOptions() {
+    let o = '<option value="cur" selected>' + PER_LABEL + "</option>";
+    for (const p of perRanges()) o += '<option value="' + p.k + '">' + p.l + "</option>";
+    return o + '<option value="pick">직접 입력…</option>';
+  }
+  /* 재고현황 [↑↓ 소비기한 ▾] 박스와 같은 규격(높이·테두리·모서리·구분선·꺾쇠)의 [📅 기간설정 ▾] */
+  function periodBox() {
+    const u = st.ui.ledger;
+    const sig = (u.from || "") + "|" + (u.to || "");
+    return (
+      '<div class="erp-sort per-set" role="group" aria-label="기간 설정">' +
+      '<button type="button" data-act="openPeriod" aria-label="기간 설정" title="달력에서 기간 직접 고르기">' + IC2.cal + "</button>" +
+      '<select data-led-period data-sig="' + esc(sig) + '" aria-label="기간 설정, ' + esc(perShort(u.from, u.to)) + '" title="' + esc(periodText(u.from, u.to)) + '">' + perOptions() + "</select></div>"
+    );
+  }
+  function ledTools() {
+    const base = filterBtn("ledger") + periodBox();
+    return ledgerWide() ? base : base + kindSeg();
+  }
+  /* 종류 버튼의 선택 표시와 기간 칸의 현재 값을 다시 그립니다(목록만 바뀔 때도 상태가 어긋나지 않게). */
+  function syncLedTools() {
+    const u = st.ui.ledger,
+      cur = ledKind();
+    document.querySelectorAll(".led-kseg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === cur)));
+    const fb = document.querySelector("#ledTools .fbtn");
+    if (fb) {
+      const n = String(fCount("ledger"));
+      if (fb.dataset.fn !== n) {
+        fb.outerHTML = filterBtn("ledger");
+        const nb = document.querySelector("#ledTools .fbtn");
+        if (nb) nb.dataset.fn = n;
+      }
+    }
+    const sel = document.querySelector("#ledTools [data-led-period]");
+    if (!sel) return;
+    const sig = (u.from || "") + "|" + (u.to || "");
+    if (sel.dataset.sig !== sig) {
+      sel.innerHTML = perOptions();
+      sel.dataset.sig = sig;
+    }
+    sel.value = "cur";
+    sel.setAttribute("aria-label", "기간 설정, " + perShort(u.from, u.to));
+    sel.title = periodText(u.from, u.to);
+  }
+  function ledRow(t) {
+    const L = st.lots.get(t.l) || { n: "?" };
+    const k = kindOf(t);
+    const un = unitOf(L);
+    const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
+    const a = t.k === "입고" || t.k === "출고" ? amtOf(t) : 0;
+    const tm = t.at && t.by && t.by !== "import" ? new Date(t.at).toTimeString().slice(0, 5) : "";
+    const meta = [k, ww, t.k === "출고" ? t.to || "" : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
+    const when = fd(t.d).slice(3);
+    return (
+      '<button type="button" class="pc-row led-row' +
+      (t.vd ? " void" : "") +
+      '" data-act="tsel" data-v="' + esc(t.id) + '" aria-pressed="' + (st.ui.ledger.sel === t.id) + '">' +
+      '<span class="pc-identity">' + tileOf(catOf(L), L.t) +
+      '<span class="pc-ptext"><b title="' + esc(L.n) + '">' + esc(L.n) + (t.vd ? ' <span class="tag v">취소</span>' : "") + "</b>" +
+      '<small title="' + esc(meta) + '">' + esc(meta) + (tm ? " · " + esc(tm) : "") + "</small></span></span>" +
+      '<span class="pc-count">' + esc(when) + "</span>" +
+      '<span class="pc-qty"><b class="' + (t.q > 0 ? "pos" : "neg") + '">' + sgn(t.q) + " <small>" + esc(un) + "</small></b>" +
+      '<span class="pc-roomnote">' + (a ? won.format(Math.round(a)) + "원" : "") + "</span></span></button>"
+    );
+  }
+  function ledDetailEmpty() {
+    return '<div class="pc-empty"><b>기록 상세정보</b><span>왼쪽 기록 목록에서 한 건을 고르면 여기에 상세가 보입니다.</span></div>';
+  }
+  function ledDetailCard(t) {
+    const L = st.lots.get(t.l) || { n: "?" };
+    const un = unitOf(L);
+    const k = kindOf(t);
+    const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
+    const pv = priceOf(L);
+    const a = t.k === "입고" || t.k === "출고" ? amtOf(t) : 0;
+    const canVoid = !t.vd && t.k !== "기초" && !locked(t.d) && st.db && st.canWrite !== false;
+    const f = (lab, val, wide) => '<div' + (wide ? ' class="wide"' : "") + "><span>" + lab + "</span><b>" + val + "</b></div>";
+    const stat = (lab, val, suffix, cls) =>
+      '<div class="pc-stat"><label>' + lab + '</label><div class="pc-num' + (cls ? " " + cls : "") + '">' +
+      val + (suffix ? "<small>" + suffix + "</small>" : "") + "</div></div>";
+    return (
+      '<div class="pc-detailhead led-dhead">' + tileOf(catOf(L), L.t) +
+      '<div><h2 title="' + esc(L.n) + '">' + esc(L.n) + '</h2><span>' +
+      esc([k + " 기록", dLong(t.d), ww].filter(Boolean).join(" · ")) + "</span></div>" +
+      '<div class="pc-actions2"><button type="button" class="b1 sm" data-act="txLot" data-id="' + esc(t.l) + '">로트 보기</button>' +
+      (canVoid ? '<button type="button" class="b1 sm danger needs-write" data-act="void" data-id="' + esc(t.id) + '">이 기록 취소</button>' : "") +
+      "</div></div>" +
+      '<div class="pc-stats">' +
+      stat("수량", esc(sgn(t.q)), esc(un), t.q > 0 ? "pos" : "neg") +
+      stat("금액", a ? won.format(Math.round(a)) : "-", a ? "원" : "", a ? "" : "mut") +
+      stat("단가", pv ? won.format(pv) : "-", pv ? "원/" + esc(un) : "", pv ? "" : "mut") +
+      "</div>" +
+      '<div class="pc-sechead"><h3>전표 정보</h3>' + (t.vd ? '<span class="tag v">취소됨</span>' : "<span></span>") + "</div>" +
+      '<div class="pc-facts led-facts">' +
+      f("업체", esc(L.v || "-")) + f("보관", esc(ww || "-")) +
+      f("소비기한", L.e ? esc(fd(L.e) + " (" + ddText(dday(L.e)) + ")") : "-") +
+      f("출고처", t.k === "출고" ? esc(t.to || "-") : "-") +
+      f("생산품목·용도", esc(t.pr || "-")) +
+      f("작성자", esc(t.by === "import" ? "엑셀 이관" : who(t.by) || "-")) +
+      f("등록 시각", t.at && t.by !== "import" ? esc(localDay(t.at) + " " + new Date(t.at).toTimeString().slice(0, 5)) : "-") +
+      f("날짜", esc(dLong(t.d))) +
+      (t.nt ? f("비고", esc(t.nt), 1) : "") +
+      (t.vd ? f("취소", '<span class="neg">' + esc(localDay(t.vd.at || "")) + " " + esc(who(t.vd.by)) + (t.vd.why ? ", 사유: " + esc(t.vd.why) : "") + "</span>", 1) : "") +
+      "</div>" +
+      '<p class="pc-note">' +
+      (canVoid ? "취소한 기록은 재고에서 빠지고 내역에는 남습니다. 마감된 달의 기록은 취소할 수 없습니다." : t.vd ? "취소된 기록입니다." : "마감된 달의 기록이라 취소할 수 없습니다.") +
+      "</p>"
+    );
+  }
+
+  function ledBodyHtml() {
+    const rows = ledgerRows();
+    st.ledRows = rows;
+    const u = st.ui.ledger;
+    if (!rows.length) return { html: '<p class="pc-note">이 조건의 기록이 없습니다.</p>', total: 0 };
+    const shown = rows.slice(0, u.limit);
+    const cnt = {};
+    for (const t of rows) cnt[t.d] = (cnt[t.d] || 0) + 1;
+    const groups = [];
+    let cur = null;
+    for (const t of shown) {
+      if (!cur || cur.d !== t.d) {
+        cur = { d: t.d, list: [] };
+        groups.push(cur);
+      }
+      cur.list.push(t);
+    }
+    const wide = ledgerWide();
+    let html = groups
+      .map((g) => {
+        if (wide) {
+          const cnt2 = g.list.length, all = cnt[g.d];
+          return (
+            '<h2 class="led-day"><span>' + esc(dayTitle(g.d)) + "</span><small>" + all + "건</small></h2>" +
+            g.list.map(ledRow).join("")
+          );
+        }
+        return '<section class="lg"><h2>' + esc(dayTitle(g.d)) + " · " + cnt[g.d] + "건</h2>" + g.list.map((t) => txLine(t, false)).join("") + "</section>";
+      })
+      .join("");
+    if (rows.length > shown.length)
+      html += '<button type="button" class="more1" data-act="more" data-k="ledger">' + (rows.length - shown.length) + "건 더 보기</button>";
+    return { html: html, total: rows.length };
+  }
+
+  function renderLedger() {
+    erpNavSync();
+    const u = st.ui.ledger;
+    /* v9: 입출고내역은 보기·내려받기 화면이라 [엑셀 다운로드]만 둡니다. */
+    const acts = '<button type="button" class="b1 needs-dl" data-act="xLedger">' + IC2.dl + "엑셀 다운로드</button>";
+    const head = ph(
+      "입출고내역",
+      ledgerWide() ? "기간과 조건으로 기록을 찾고, 고르면 오른쪽에 상세가 보입니다" : "기간과 조건으로 기록을 찾습니다",
+      acts
+    );
+    if (ledgerWide()) {
+      $("#main").innerHTML =
+        head + ledTabs() +
+        '<div id="ledgerBody"><div class="pcstock led-stock"><section class="pc-left">' +
+        '<div class="pc-panelhead"><h2>기록 목록 <span class="led-count" id="ledCount"></span></h2><div class="led-kwrap">' + kindSeg() + "</div></div>" +
+        '<div class="pc-tools"><label class="srch">' + IC2.search +
+        '<input type="search" data-f="ledger.q" placeholder="품목명, 업체, 출고처, 용도, 비고 검색" value="' + esc(u.q) + '" aria-label="검색"></label>' +
+        '<div class="pc-tools-row" id="ledTools"></div></div>' +
+        '<div class="chips pc-chips" id="ledChips"></div>' +
+        '<div class="pc-listhead"><span>품목 / 업체·비고</span><span>날짜</span><span>수량</span></div>' +
+        '<div class="pc-list" id="ledList"></div></section>' +
+        '<section class="pc-right" aria-label="기록 상세정보"><div class="pc-panelhead"><h2>기록 상세정보</h2></div>' +
+        '<div class="pc-detail" id="ledDetail"></div></section></div></div>';
+    } else {
+      $("#main").innerHTML =
+        head + ledTabs() +
+        '<div class="tb1"><label class="srch">' + IC2.search +
+        '<input type="search" data-f="ledger.q" placeholder="품목명, 업체, 출고처, 용도, 비고 검색" value="' + esc(u.q) + '" aria-label="검색"></label>' +
+        '<div class="row led-mtools" id="ledTools"></div></div>' +
+        '<div class="chips" id="ledChips"></div>' +
+        '<div id="ledgerBody"><div class="plist lgl" id="ledList"></div></div>';
+    }
+    updateLedger(true);
+  }
+
+  function updateLedger(shell) {
+    const list = $("#ledList");
+    if (!list) return;
+    const u = st.ui.ledger;
+    const ch = $("#ledChips");
+    if (ch) ch.innerHTML = chipsHtml("ledger");
+    const tools = $("#ledTools");
+    /* 도구 줄은 처음 한 번만 그리고, 이후에는 종류 선택 표시와 기간 칸 값만 맞춥니다. */
+    if (tools && !tools.firstElementChild) tools.innerHTML = ledTools();
+    syncLedTools();
+    const cnt = $("#ledCount");
+    const nd = noData();
+    const det = $("#ledDetail");
+    if (nd) {
+      list.innerHTML = nd;
+      if (det) det.innerHTML = "";
+      if (cnt) cnt.textContent = "";
+      return;
+    }
+    const body = ledBodyHtml();
+    const sig = "led|" + u.limit + "|" + u.q + "|" + (u.from || "") + "|" + (u.to || "") + "|" + JSON.stringify(u.f || {});
+    const keep = !shell && list.dataset.sig === sig ? list.scrollTop : 0;
+    list.dataset.sig = sig;
+    list.innerHTML = body.html;
+    list.scrollTop = keep;
+    if (cnt) cnt.textContent = body.total + "건";
+    if (det) {
+      const rows = st.ledRows || [];
+      if (rows.length && (u.sel == null || !rows.some((t) => t.id === u.sel))) u.sel = rows[0].id;
+      const sel = rows.find((t) => t.id === u.sel);
+      det.innerHTML = sel ? ledDetailCard(sel) : ledDetailEmpty();
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     입출고 엑셀 일괄등록
+     ------------------------------------------------------------------ */
+  const IN_COLS = ["품목코드", "구분", "육류", "품목명", "원산지", "업체", "브랜드", "단위", "보관방법", "입고일", "제조일", "소비기한", "수량", "단가", "비고"];
+  const OUT_COLS = ["로트ID", "품목명", "원산지", "업체", "브랜드", "단위", "소비기한", "수량", "출고일", "출고처", "생산품목·용도", "비고"];
+
+  function ioState(mode) {
+    if (!st.io) st.io = { mode: mode === "out" ? "out" : "in", recs: [], err: "", busy: false, file: "" };
+    return st.io;
+  }
+  function impIoOpen(mode) {
+    const I = ioState(mode);
+    if (mode === "in" || mode === "out") I.mode = mode;
+    renderImpIo();
+  }
+  function ioFileEl() {
+    let f = document.getElementById("impIoFile");
+    if (!f) {
+      f = document.createElement("input");
+      f.type = "file";
+      f.id = "impIoFile";
+      f.accept = ".xlsx,.xls,.csv";
+      f.hidden = true;
+      f.addEventListener("change", (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (file) impIoRead(file);
+        ev.target.value = "";
+      });
+      document.body.appendChild(f);
+    }
+    return f;
+  }
+  function ioPick() {
+    if (!window.XLSX) {
+      toast("엑셀 기능을 준비하는 중입니다. 잠시 후 다시 눌러 주세요");
+      return;
+    }
+    const f = ioFileEl();
+    f.value = "";
+    f.click();
+  }
+  async function saveXlsx2(filename, sheets) {
+    if (st.dl) return saveXlsx(filename, sheets);
+    const X = window.XLSX;
+    if (!X) return toast("엑셀 기능을 준비하는 중입니다.");
+    const wb = X.utils.book_new();
+    for (const s of sheets) {
+      const ws = X.utils.aoa_to_sheet(s.rows);
+      ws["!cols"] = s.rows[0].map((h, i) => ({
+        wch: Math.min(40, Math.max(8, ...s.rows.slice(0, 200).map((r) => String(r[i] == null ? "" : r[i]).length * 1.6))),
+      }));
+      X.utils.book_append_sheet(wb, ws, s.name);
+    }
+    const buf = X.write(wb, { bookType: "xlsx", type: "array" });
+    try {
+      const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast("양식을 내려받았습니다");
+    } catch (e) {
+      toast("파일을 내려받지 못했습니다");
+    }
+  }
+  function sampleIn() {
+    const out = [];
+    const seen = new Set();
+    for (const it of st.items.values()) {
+      if (it.off) continue;
+      seen.add(it.c);
+      const w = itemWh(it);
+      out.push([
+        it.code || "",
+        CATN[it.c],
+        it.c === "M" ? meatOf(it.t).label : "",
+        it.n,
+        it.o || "",
+        it.v || "",
+        it.b || "",
+        itemUnit(it),
+        it.c === "M" ? ROOM[w] : WHN[w],
+        T(),
+        "",
+        "",
+        100,
+        itemLastPrice(it) || "",
+        "예시 줄입니다. 지우고 쓰세요",
+      ]);
+      if (out.length >= 4) break;
+    }
+    return out;
+  }
+  function sampleOut() {
+    return [...st.lots.values()]
+      .filter((L) => !L._missing && totOf(L.id) > 0.004)
+      .sort((a, b) => (String(a.e || "9999") < String(b.e || "9999") ? -1 : 1))
+      .slice(0, 4)
+      .map((L) => [
+        L.id,
+        L.n,
+        L.o || "",
+        L.v || "",
+        L.b || "",
+        unitOf(L),
+        L.e || "",
+        Math.min(10, round2(totOf(L.id))),
+        T(),
+        "가공실",
+        "",
+        "예시 줄입니다. 지우고 쓰세요",
+      ]);
+  }
+  function impIoTpl(mode) {
+    const isIn = mode !== "out";
+    const rows = [isIn ? IN_COLS.slice() : OUT_COLS.slice()];
+    const samples = isIn ? sampleIn() : sampleOut();
+    if (samples.length) samples.forEach((r) => rows.push(r));
+    else
+      rows.push(
+        isIn
+          ? ["0000000028", "원료육", "계육", "닭가슴살S/L", "국내산", "장수푸드", "", "kg", "냉동고", T(), "", "", 100, 5000, "예시 줄입니다. 지우고 쓰세요"]
+          : ["", "닭가슴살S/L", "국내산", "장수푸드", "", "kg", "", 10, T(), "가공실", "", "예시 줄입니다. 지우고 쓰세요"]
+      );
+    const guide = isIn
+      ? [
+          ["항목", "넣는 값"],
+          ["품목코드", "품목관리에 있는 코드. 있으면 코드로 먼저 찾습니다"],
+          ["품목명", "필수. 품목관리에 있는 품목과 같아야 합니다"],
+          ["구분·육류·단위·보관방법", "비우면 품목에 등록된 값을 씁니다"],
+          ["원산지·업체·브랜드", "비우면 품목에 등록된 값을 씁니다"],
+          ["입고일", "YYYY-MM-DD (예: 2026-12-15)"],
+          ["제조일·소비기한", "YYYY-MM-DD. 원료육·완제품·부재료는 소비기한이 필요합니다"],
+          ["수량", "품목 단위로 숫자만 (예: 340.5)"],
+          ["단가", "선택. 원/단위"],
+          ["같은 로트", "품목·원산지·업체·브랜드·입고일·소비기한이 모두 같으면 이미 있는 로트에 더합니다"],
+          ["비고", "‘예시 줄입니다’로 시작하는 줄은 등록하지 않습니다"],
+        ]
+      : [
+          ["항목", "넣는 값"],
+          ["로트ID", "선택. 넣으면 그 로트에서 뺍니다"],
+          ["품목명", "필수. 같은 이름 품목이 여럿이면 원산지·업체를 같이 넣어 주세요"],
+          ["소비기한", "넣으면 그 기한의 로트를 먼저 찾습니다"],
+          ["수량", "재고보다 많으면 그 줄은 오류로 건너뜁니다"],
+          ["출고일", "비우면 오늘로 등록합니다"],
+          ["출고처", "예: 가공실, 택배"],
+          ["비고", "‘예시 줄입니다’로 시작하는 줄은 등록하지 않습니다"],
+        ];
+    saveXlsx2((isIn ? "입고" : "출고") + "일괄등록_양식_" + T().replace(/-/g, "") + ".xlsx", [
+      { name: isIn ? "입고" : "출고", rows: rows },
+      { name: "안내", rows: guide },
+    ]);
+  }
+  function ymd(v) {
+    if (!v) return "";
+    let t = S(v);
+    const m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+    if (m) {
+      const a = +m[1], b2 = +m[2], y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+      if (a > 12 && b2 <= 12) t = y + "-" + b2 + "-" + a; /* 15/12/2026 → 일/월/연 */
+      else if (a <= 12 && b2 > 12) t = y + "-" + a + "-" + b2; /* 12/15/2026 → 월/일/연 */
+    }
+    const d = parseDateTxt(t);
+    return d && d.iso ? d.iso : "";
+  }
+  /* CSV는 UTF-8이 아니면(엑셀에서 저장한 경우가 많습니다) EUC-KR로 다시 읽습니다. */
+  function decodeBytes(buf) {
+    const bytes = new Uint8Array(buf);
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/, "");
+    } catch (e) {
+      try {
+        return new TextDecoder("euc-kr").decode(bytes).replace(/^\uFEFF/, "");
+      } catch (e2) {
+        return new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
+      }
+    }
+  }
+  async function impIoRead(file) {
+    const I = ioState();
+    let rows;
+    try {
+      const X = window.XLSX;
+      const buf = await file.arrayBuffer();
+      const isText = /\.(csv|txt)$/i.test(file.name || "");
+      const wb = isText ? X.read(decodeBytes(buf), { type: "string", raw: true }) : X.read(buf, { type: "array" });
+      const want = I.mode === "out" ? "출고" : "입고";
+      const sn = wb.SheetNames.find((n) => S(n) === want) || wb.SheetNames[0];
+      rows = X.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "", raw: false });
+    } catch (e) {
+      I.recs = [];
+      I.err = "엑셀 파일을 읽지 못했습니다. 내려받은 양식을 사용해 주세요.";
+      renderImpIo();
+      return;
+    }
+    I.file = file.name || "";
+    I.err = "";
+    I.recs = parseIoRows(I.mode, rows);
+    if (!I.recs.length && !I.err) I.err = "등록할 줄을 찾지 못했습니다. 양식의 제목 줄 아래에 내용을 채워 주세요.";
+    renderImpIo();
+  }
+  function parseIoRows(mode, rows) {
+    const isIn = mode !== "out";
+    const I = ioState();
+    const hi = rows.findIndex((r) => Array.isArray(r) && r.some((c) => S(c) === "품목명"));
+    if (hi < 0) {
+      I.err = '"품목명" 제목 줄을 찾지 못했습니다. 내려받은 양식의 첫 줄을 그대로 두고 채워 주세요.';
+      return [];
+    }
+    const H = rows[hi].map((c) => S(c));
+    const get = (r, n) => {
+      const j = H.indexOf(n);
+      return j < 0 ? "" : S(r[j]);
+    };
+    const out = [];
+    for (let i = hi + 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!Array.isArray(r) || r.every((c) => S(c) === "")) continue;
+      const nt = get(r, "비고");
+      if (nt.indexOf("예시 줄입니다") === 0) continue;
+      const rec = { row: i + 1, errs: [], nt: nt, to: get(r, "출고처"), pr: get(r, "생산품목·용도") };
+      if (isIn) {
+        const code = get(r, "품목코드");
+        const name = get(r, "품목명");
+        const cLabel = get(r, "구분");
+        const c = cLabel ? Object.keys(CATN).find((k) => CATN[k] === cLabel) : "";
+        let it = itemByCode(code);
+        if (!it && name) {
+          const m = itemByName(name, c, "", get(r, "원산지"), get(r, "업체"), get(r, "브랜드"));
+          if (m.many) rec.errs.push("같은 이름 품목이 여러 개입니다. 품목코드를 넣어 주세요: " + name);
+          it = m.item;
+        }
+        if (!it) {
+          /* 품목 목록에 없어도 구분이 있으면 그 이름으로 로트를 만듭니다(품목 없이 쌓인 기존 로트와 같은 방식). */
+          if (!name) rec.errs.push("품목명이 비어 있습니다");
+          else if (!c) rec.errs.push("품목을 찾을 수 없습니다. 구분(원료육·완제품·부재료·부자재)을 넣으면 이름으로 등록합니다: " + name);
+          else {
+            const ml = get(r, "육류");
+            let t = "";
+            if (ml) {
+              const mm = MEATS.find((x) => x.label === ml || x.k === ml || x.old === ml);
+              if (!mm) rec.errs.push("육류를 확인하세요: " + ml);
+              else t = mm.k;
+            }
+            const uRow = get(r, "단위") || DEF_UNIT[c] || "kg";
+            if (!UNITS.includes(uRow)) rec.errs.push("단위를 확인하세요: " + uRow);
+            const wl = get(r, "보관방법") || get(r, "기본창고");
+            let w = c === "M" ? "F" : DEF_WH[c] || "F";
+            if (wl) {
+              const ww = WHS.find((x) => ROOM[x] === wl || WHN[x] === wl || (x === "A" && /^(실온|상온)/.test(wl)));
+              if (!ww) rec.errs.push("보관방법을 확인하세요: " + wl);
+              else if (c === "M" && ww === "A") rec.errs.push("원료육의 보관방법은 냉동 또는 냉장입니다");
+              else w = ww;
+            }
+            if (!rec.errs.length) {
+              rec.noItem = true;
+              rec.name = name;
+              rec.c = c;
+              rec.t = c === "M" ? t : "";
+              rec.u = uRow;
+              rec.o = get(r, "원산지");
+              rec.v = get(r, "업체");
+              rec.b = get(r, "브랜드");
+              rec.w = w;
+            }
+          }
+        } else {
+          rec.item = it.id;
+          rec.name = it.n;
+          rec.c = it.c;
+          rec.u = itemUnit(it);
+          rec.o = get(r, "원산지") || it.o || "";
+          rec.v = get(r, "업체") || it.v || "";
+          rec.b = get(r, "브랜드") || it.b || "";
+          rec.w = itemWh(it);
+          if (get(r, "보관방법") === "냉장고" || get(r, "보관방법") === "냉장") rec.w = "R";
+        }
+        const dRaw = get(r, "입고일");
+        if (!dRaw) rec.errs.push("입고일이 비어 있습니다");
+        else if (!ymd(dRaw)) rec.errs.push("입고일을 확인하세요: " + dRaw);
+        else rec.date = ymd(dRaw);
+        const er = get(r, "소비기한");
+        if (er) {
+          if (!ymd(er)) rec.errs.push("소비기한을 확인하세요: " + er);
+          else rec.e = ymd(er);
+        }
+        if (rec.c && EXP_REQ[rec.c] && !rec.e) rec.errs.push(CATN[rec.c] + "은 소비기한이 필요합니다");
+        const mgRaw = get(r, "제조일");
+        if (mgRaw) {
+          if (!ymd(mgRaw)) rec.errs.push("제조일을 확인하세요: " + mgRaw);
+          else if (rec.e && ymd(mgRaw) > rec.e) rec.errs.push("제조일이 소비기한보다 늦습니다: " + mgRaw);
+          else rec.mg = ymd(mgRaw);
+        }
+        const q = evalExpr(get(r, "수량"));
+        if (q == null || !Number.isFinite(q) || !(q > 0)) rec.errs.push("수량을 확인하세요: " + (get(r, "수량") || "(비어 있음)"));
+        else rec.q = q;
+        const pRaw = get(r, "단가");
+        if (pRaw) {
+          const p = evalExpr(pRaw);
+          if (p == null || isNaN(p) || p < 0) rec.errs.push("단가를 확인하세요: " + pRaw);
+          else rec.p = p;
+        }
+      } else {
+        const lotId = get(r, "로트ID");
+        const name = get(r, "품목명");
+        let L = lotId ? st.lots.get(lotId) : null;
+        if (lotId && !L) rec.errs.push("로트ID를 찾을 수 없습니다: " + lotId);
+        if (!L && !lotId) {
+          const cands = [...st.lots.values()]
+            .filter(
+              (x) =>
+                !x._missing &&
+                totOf(x.id) > 0.004 &&
+                S(x.n) === name &&
+                (!get(r, "원산지") || S(x.o) === get(r, "원산지")) &&
+                (!get(r, "업체") || S(x.v) === get(r, "업체")) &&
+                (!get(r, "브랜드") || S(x.b) === get(r, "브랜드")) &&
+                (!get(r, "소비기한") || ymd(get(r, "소비기한")) === S(x.e || ""))
+            )
+            .sort((a, b) => (String(a.e || "9999") < String(b.e || "9999") ? -1 : 1));
+          if (name && !cands.length) rec.errs.push("재고가 있는 로트를 찾을 수 없습니다: " + name);
+          L = cands[0] || null;
+        }
+        if (!name && !lotId) rec.errs.push("품목명이 비어 있습니다");
+        if (L) {
+          rec.lot = L.id;
+          rec.name = L.n;
+          rec.c = catOf(L);
+          rec.u = unitOf(L);
+          rec.w = lotWh(L);
+        }
+        const dRaw = get(r, "출고일");
+        if (!dRaw) rec.date = T();
+        else if (!ymd(dRaw)) rec.errs.push("출고일을 확인하세요: " + dRaw);
+        else rec.date = ymd(dRaw);
+        const q = evalExpr(get(r, "수량"));
+        if (q == null || !Number.isFinite(q) || !(q > 0)) rec.errs.push("수량을 확인하세요: " + (get(r, "수량") || "(비어 있음)"));
+        else rec.q = q;
+      }
+      if (rec.date && locked(rec.date)) rec.errs.push(ymLabel(ymOf(rec.date)) + "은 마감된 달입니다");
+      out.push(rec);
+    }
+    return out;
+  }
+  function ioPlan() {
+    const I = ioState();
+    const rows = I.recs || [];
+    const bad = rows.filter((r) => r.errs.length);
+    const ok = rows.filter((r) => !r.errs.length && (r.q || 0) > 0);
+    if (I.mode !== "out") return { ok: ok, bad: bad };
+    const used = new Map();
+    const keep = [];
+    for (const r of ok) {
+      const L = st.lots.get(r.lot);
+      const avail = L ? totOf(L.id) : 0;
+      const prev = used.get(r.lot) || 0;
+      if (prev + r.q > avail + 0.001) {
+        r.errs.push("재고(" + fq(avail, r.u) + ")보다 많이 출고합니다. 같은 로트 합계 " + fq(prev + r.q, r.u));
+        bad.push(r);
+        continue;
+      }
+      used.set(r.lot, prev + r.q);
+      keep.push(r);
+    }
+    return { ok: keep, bad: bad };
+  }
+  function renderImpIo() {
+    const I = ioState();
+    const isIn = I.mode !== "out";
+    const pl = ioPlan();
+    const rowsHtml = pl.ok
+      .slice(0, 120)
+      .map(
+        (r) =>
+          '<tr><td><span class="pos">등록</span></td><td>' + esc(r.date || "-") + "</td><td>" + esc(r.name || "-") + "</td><td>" +
+          esc([r.o, r.v, r.b].filter(Boolean).join(" · ")) + "</td><td>" + esc(r.e ? fd(r.e) : "") + "</td><td>" +
+          esc(kg(r.q)) + " " + esc(r.u || "") + "</td><td>" + esc(isIn ? (r.p ? won.format(r.p) : "") : r.to || "") + "</td></tr>"
+      )
+      .join("");
+    const errHtml = pl.bad.length
+      ? '<ul class="imp-err">' +
+        pl.bad.slice(0, 30).map((r) => "<li><b>" + r.row + "행</b> " + esc(r.errs.join(", ")) + "</li>").join("") +
+        (pl.bad.length > 30 ? "<li>외 " + (pl.bad.length - 30) + "건</li>" : "") +
+        "</ul>"
+      : "";
+    const sum = I.recs.length
+      ? '<div class="imp-sum"><div><b class="pos">' + pl.ok.length + "</b><span>등록할 줄</span></div><div><b" +
+        (pl.bad.length ? ' class="neg"' : "") + ">" + pl.bad.length + "</b><span>오류, 건너뜀</span></div><div><b>" +
+        (isIn ? "입고" : "출고") + "</b><span>종류</span></div>" + '<div class="iofile"><b>' + esc(I.file || "-") + "</b><span>파일</span></div></div>"
+      : "";
+    const table = rowsHtml
+      ? '<div class="tbl-wrap" style="max-height:38vh"><table class="tbl"><thead><tr><th>처리</th><th>날짜</th><th>품목</th><th>원산지·업체</th><th>소비기한</th><th>수량</th><th>' +
+        (isIn ? "단가" : "출고처") + "</th></tr></thead><tbody>" + rowsHtml + "</tbody></table></div>"
+      : '<div class="empty">' + (I.recs.length ? "등록할 줄이 없습니다." : "아직 올린 파일이 없습니다. 양식을 내려받아 채운 뒤 올려 주세요.") + "</div>";
+    const noItem = pl.ok.filter((r) => r.noItem).length;
+    const note = noItem
+      ? '<p class="io-note">품목관리에 없는 이름 ' + noItem + "줄은 그 이름으로 새 로트를 만들어 등록합니다. 같은 이름이 여러 개면 품목코드를 넣어 주세요.</p>"
+      : "";
+
+    $("#pop").innerHTML =
+      '<div class="sheet modal fp io"><div class="bd" data-qact="close"></div><div class="panel" role="dialog" aria-modal="true" aria-label="입출고 엑셀 일괄등록">' +
+      '<div class="sh-h"><h2>입출고 엑셀 일괄등록<small>양식을 채워 올리면 미리보기 후 한 번에 등록합니다</small></h2>' +
+      '<button type="button" class="x" data-qact="close" aria-label="닫기">✕</button></div>' +
+      '<div class="seg2 io-seg" role="group" aria-label="입고/출고">' +
+      '<button type="button" data-qact="mode" data-v="in" aria-pressed="' + isIn + '">입고</button>' +
+      '<button type="button" data-qact="mode" data-v="out" aria-pressed="' + !isIn + '">출고</button></div>' +
+      '<div class="row io-tools"><button type="button" class="btn" data-qact="tpl" data-v="in">' + IC2.dl + "입고 양식 내려받기</button>" +
+      '<button type="button" class="btn" data-qact="tpl" data-v="out">' + IC2.dl + "출고 양식 내려받기</button>" +
+      '<span class="grow"></span><button type="button" class="btn primary" data-qact="pick">' + IC2.up + "엑셀 파일 올리기</button></div>" +
+      (I.err ? '<p class="io-err" role="alert">' + esc(I.err) + "</p>" : "") +
+      sum + errHtml + table + note +
+      '<div class="row io-foot"><button type="button" class="btn" data-qact="close">취소</button><span class="grow"></span>' +
+      '<button type="button" class="btn primary" data-qact="run"' + (pl.ok.length && !I.busy ? "" : " disabled") + ">" +
+      (I.busy ? "등록하는 중" : pl.ok.length + "줄 등록하기") + "</button></div></div></div>";
+  }
+  async function impIoRun() {
+    const I = ioState();
+    if (!st.db || I.busy) return;
+    const pl = ioPlan();
+    if (!pl.ok.length) return;
+    I.busy = true;
+    renderImpIo();
+    const isIn = I.mode !== "out";
+    const by = byMe();
+    const at = nowIso();
+    const recs = [];
+    const lotWrites = new Map();
+    const pending = new Map();
+    const keyOf = (r) => [r.c, r.name, r.o, r.v, r.b, r.date, r.e || "", r.u].join("|");
+    try {
+      for (const r of pl.ok) {
+        if (isIn) {
+          const it = r.item ? st.items.get(r.item) : null;
+          const key = {
+            it: it ? it.id : undefined,
+            c: r.c,
+            t: r.c === "M" ? (it ? it.t || "" : r.t || "") : "",
+            n: r.name,
+            o: r.o,
+            v: r.v,
+            b: r.b,
+            i: r.date,
+            e: r.e || "",
+            m: "",
+            u: r.u,
+          };
+          const L = findLot(key);
+          let lid = L ? L.id : pending.get(keyOf(r));
+          const w = r.w || (r.c === "M" ? "F" : DEF_WH[r.c] || "F");
+          if (!lid) {
+            lid = uid("L");
+            const doc = ymOf(T());
+            const rec = Object.assign(
+              { c: r.c, t: key.t || "", n: r.name, o: r.o, v: r.v, b: r.b, i: r.date, e: r.e || "", mg: r.mg || "", u: r.u, p: r.p == null ? null : r.p, src: "등록", by: by, at: at },
+              it ? { it: it.id } : {},
+              r.c === "M" ? {} : { s: w }
+            );
+            if (!lotWrites.has(doc)) lotWrites.set(doc, {});
+            lotWrites.get(doc)[lid] = rec;
+            pending.set(keyOf(r), lid);
+          } else if (r.p != null || r.mg) {
+            const cur = L || null;
+            const upd = {};
+            if (r.p != null && (!cur || cur.p !== r.p)) upd.p = r.p;
+            if (r.mg && (!cur || cur.mg !== r.mg)) upd.mg = r.mg;
+            if (Object.keys(upd).length) {
+              const doc = cur ? cur._doc : ymOf(T());
+              if (!lotWrites.has(doc)) lotWrites.set(doc, {});
+              lotWrites.get(doc)[lid] = Object.assign({}, lotWrites.get(doc)[lid] || {}, upd);
+            }
+          }
+          recs.push({ _id: uid("t"), d: r.date, to: "", pr: "", nt: r.nt, by: by, at: at, l: lid, w: w, q: r.q, k: "입고" });
+        } else {
+          const L = st.lots.get(r.lot);
+          if (!L) continue;
+          recs.push({ _id: uid("t"), d: r.date, to: r.to, pr: r.pr, nt: r.nt, by: by, at: at, l: L.id, w: r.w || lotWh(L), q: -r.q, k: "출고" });
+        }
+      }
+      for (const [doc, lots] of lotWrites) {
+        if (st.lotDocs.has(doc)) await st.db.doc("lots/" + doc).update({ lots: lots });
+        else await st.db.doc("lots/" + doc).set({ lots: lots });
+        const cur = st.lotDocs.get(doc) || {};
+        const merged = Object.assign({}, cur.lots || {});
+        for (const id in lots) merged[id] = Object.assign({}, merged[id] || {}, lots[id]);
+        st.lotDocs.set(doc, Object.assign({}, cur, { lots: merged }));
+      }
+      const groups = new Map();
+      for (const rec of recs) {
+        const k = rec.w + "|" + ymOf(rec.d);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(rec);
+      }
+      for (const list of groups.values()) await addTx(list);
+      recompute();
+      const n = recs.length;
+      const done = isIn ? "입고" : "출고";
+      st.io = null;
+      $("#pop").innerHTML = "";
+      toast(done + " " + n + "건을 등록했습니다");
+      refreshAfterWrite();
+    } catch (e) {
+      I.busy = false;
+      I.err = errMsg(e);
+      renderImpIo();
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     연결
+     ------------------------------------------------------------------ */
+  document.addEventListener("click", function (ev) {
+    const el = ev.target.closest("[data-qact]");
+    if (!el) return;
+    const act = el.dataset.qact;
+    const q = st.qe,
+      I = st.io;
+    if (act === "close") {
+      st.qe = null;
+      st.io = null;
+      $("#pop").innerHTML = "";
+      return;
+    }
+    if (act === "item") {
+      if (!q) return;
+      q.item = el.dataset.id;
+      q.pk = "";
+      q.picking = false;
+      q.ipq = "";
+      const it = st.items.get(q.item);
+      if (it) {
+        q.ctx = { c: it.c, t: it.c === "M" ? it.t || "" : "", n: it.n, o: it.o || "", v: it.v || "", b: it.b || "", u: itemUnit(it), w: itemWh(it) };
+        const lp = itemLastPrice(it);
+        if (lp != null && !q.p) q.p = String(lp);
+        if (it.c === "M") q.wh = itemWh(it) === "R" ? "R" : "F";
+      }
+      q.err = "";
+      renderQuick();
+      return;
+    }
+    if (act === "pout") {
+      /* v18: 출고 창에서 고른 품목(상품) -- 소비기한이 가장 빠른 로트를 기본으로 잡습니다. */
+      if (!q) return;
+      const r = stockRows();
+      const prod = groupProds(r.arr, r.val, r.ws).find((x) => x.k === el.dataset.v);
+      if (!prod) return;
+      const lots = prod.lots
+        .filter((L) => totOf(L.id) > 0.004)
+        .sort((a, b) => String(a.e || "9999").localeCompare(String(b.e || "9999")));
+      q.pk = el.dataset.v;
+      q.item = "";
+      q.ctx = null;
+      q.ctxKey = "";
+      q.ipq = "";
+      q.p = "";
+      q.picking = false;
+      q.lot = lots.length ? lots[0].id : "";
+      q.err = "";
+      renderQuick();
+      return;
+    }
+    if (act === "clearItem") {
+      if (!q) return;
+      q.item = "";
+      q.ipq = "";
+      q.p = "";
+      renderQuick();
+      return;
+    }
+    if (act === "pickItem") {
+      /* v12: 빈 품목 칸이나 [다른 품목]을 누르면 검색·선택 화면을 엽니다. */
+      if (!q) return;
+      q.item = "";
+      q.pk = "";
+      q.ctx = null;
+      q.ipq = "";
+      q.p = "";
+      q.picking = true;
+      q.err = "";
+      renderQuick();
+      const box = document.querySelector('#pop input[data-qf="ipq"]');
+      if (box) { try { box.focus(); } catch (e) {} }
+      return;
+    }
+    if (act === "pickAll") {
+      if (!q) return;
+      q.pall = !q.pall;
+      renderQuick();
+      return;
+    }
+    if (act === "to") {
+      if (!q) return;
+      q.to = el.dataset.v;
+      const inp = document.querySelector("#pop [data-qf='to']");
+      if (inp) inp.value = q.to;
+      document.querySelectorAll("#pop .qchips button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === q.to)));
+      return;
+    }
+    if (act === "wh") {
+      if (!q) return;
+      q.wh = el.dataset.v === "R" ? "R" : "F";
+      renderQuick();
+      return;
+    }
+    if (act === "save") {
+      quickSave();
+      return;
+    }
+    if (act === "kind") {
+      const u = st.ui.ledger;
+      const v = el.dataset.v;
+      u.f = u.f || {};
+      if (!v) delete u.f.k;
+      else if (v === "이동") u.f.k = ["해동", "재냉동"];
+      else u.f.k = [v];
+      u.limit = 150;
+      updateLedger();
+      return;
+    }
+    if (act === "mode") {
+      if (!I) return;
+      I.mode = el.dataset.v === "out" ? "out" : "in";
+      I.recs = [];
+      I.err = "";
+      I.file = "";
+      renderImpIo();
+      return;
+    }
+    if (act === "tpl") {
+      impIoTpl(el.dataset.v);
+      return;
+    }
+    if (act === "pick") {
+      ioPick();
+      return;
+    }
+    if (act === "run") {
+      impIoRun();
+      return;
+    }
+  });
+
+  document.addEventListener("input", function (ev) {
+    const f = ev.target.closest("[data-qf]");
+    if (!f || !st.qe) return;
+    const k = f.dataset.qf;
+    st.qe[k] = f.value;
+    if (k === "q" || k === "p" || k === "e" || k === "date") {
+      const pv = $("#qePrev");
+      if (pv) pv.textContent = qePreview();
+      if (k === "date" || k === "e" || k === "mg") qeDateHints();
+      if (st.qe.err) {
+        st.qe.err = "";
+        const box = document.querySelector("#pop .err");
+        if (box) box.remove();
+      }
+    } else if (k === "ctxKey" || k === "lot") {
+      st.qe.err = "";
+      renderQuick();
+    } else if (k === "ipq") {
+      const list = document.querySelector("#pop .qe-iplist");
+      if (!list) return;
+      if (st.qe.mode === "out") { list.innerHTML = outPickListHtml(f.value || ""); return; }
+      const r = qePickItems(f.value || "", 40);
+      list.innerHTML = r.list.length
+        ? r.list
+            .map((x) => {
+              const w = itemWh(x);
+              const lp = itemLastPrice(x);
+              return (
+                '<button type="button" class="ip" data-qact="item" data-id="' + esc(x.id) + '">' + tileOf(x.c, x.t) +
+                "<span><b>" + esc(x.n) + "</b><small>" + esc(itemDesc(x) || CATN[x.c]) + '</small></span><em><span class="whp ' + w + '">' +
+                WHN[w] + "</span>" + esc(itemUnit(x)) + (lp ? " · " + won.format(lp) + "원" : "") + "</em></button>"
+              );
+            })
+            .join("")
+        : '<p class="dempty">조건에 맞는 품목이 없습니다.</p>';
+    }
+  });
+  document.addEventListener("change", function (ev) {
+    const ps = ev.target.closest("[data-led-period]");
+    if (ps) {
+      const u = st.ui.ledger,
+        v = ps.value;
+      if (v === "cur") return;
+      if (v === "pick") {
+        ps.value = "cur";
+        openPeriod();
+        return;
+      }
+      const p = perRanges().find((x) => x.k === v);
+      if (!p) return;
+      u.from = p.f;
+      u.to = p.t;
+      u.limit = 150;
+      u.sel = null;
+      updateLedger();
+      return;
+    }
+    const f = ev.target.closest("[data-qf]");
+    if (!f || !st.qe) return;
+    const k = f.dataset.qf;
+    st.qe[k] = f.value;
+    if (k === "ctxKey" || k === "lot") {
+      st.qe.err = "";
+      renderQuick();
+    }
+  });
+
+  /* 메인 스크립트 동작표에 없는 새 동작 */
+  document.addEventListener(
+    "click",
+    function (ev) {
+      const a = ev.target.closest("[data-act]");
+      if (!a) return;
+      const act = a.dataset.act;
+      if (act === "qin" || act === "qout") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (a.dataset.item) openQuick({ mode: "in", item: a.dataset.item });
+        else if (a.dataset.lot) {
+          const L = st.lots.get(a.dataset.lot);
+          openQuick({ mode: "in", ctx: L ? ctxOfLot(L) : null });
+        } else openQuick({ mode: act === "qout" ? "out" : "in", pk: a.dataset.v });
+        return;
+      }
+      if (act === "newIn") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openQuick({ mode: "in" });
+        return;
+      }
+      if (act === "impIo") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try { moreMenu(false); } catch (e) {}
+        const v = a.dataset.v;
+        impIoOpen(v === "out" ? "out" : "in");
+        return;
+      }
+      if (act === "popClose") {
+        st.qe = null;
+        st.io = null;
+      }
+    },
+    true
+  );
+
+  /* 업로드용 파일 입력은 미리 만들어 둡니다(테스트·자동화에서도 바로 쓸 수 있게). */
+  ioFileEl();
+
+  /* 미리보기를 단독 HTML로 열면 저장 도구(st.dl)가 없어 엑셀 내려받기가 막힙니다.
+     그때는 브라우저 기본 내려받기로 대신합니다(원격 저장소·DB와 무관). */
+  const _saveXlsx = window.saveXlsx;
+  window.saveXlsx = function (filename, sheets) {
+    if (st.dl) return _saveXlsx(filename, sheets);
+    return saveXlsx2(filename, sheets);
+  };
+
+  /* v18: 실제 휴대폰(≤759px)에서는 erp-v2 의 입출고내역 레이아웃을 쓰지 않고
+     원래 화면(main 스크립트의 renderLedger)을 그대로 그립니다. */
+  const baseRenderLedgerV2 = window.renderLedger,
+    baseUpdateLedgerV2 = window.updateLedger;
+  const wideLedgerNow = () => window.matchMedia("(min-width:760px)").matches;
+  window.renderLedger = function () {
+    if (!wideLedgerNow()) return baseRenderLedgerV2.apply(this, arguments);
+    return renderLedger.apply(this, arguments);
+  };
+  window.updateLedger = function () {
+    if (!wideLedgerNow()) return baseUpdateLedgerV2.apply(this, arguments);
+    return updateLedger.apply(this, arguments);
+  };
+  window.ledgerWide = ledgerWide;
+  window.ledDetailCard = ledDetailCard;
+  window.ledDetailEmpty = ledDetailEmpty;
+})();

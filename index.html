@@ -556,6 +556,40 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 <link rel="stylesheet" href="css/erp-nav.css?v=prod1220e">
 <link rel="stylesheet" href="css/erp-cats.css?v=prod1220e">
 <link rel="stylesheet" href="css/erp-v7.css?v=prod1220e">
+<style id="stock-in-pc-alignment">
+/* Keep the two-panel stock and inbound views on the same PC grid.
+   The spreadsheet stock view and narrow/mobile layouts are not affected. */
+.in-pc-context,.in-pc-search-help{display:none}
+@media (min-width:951px){
+  #main:has(> .eg3.ein) > .in-pc-context{
+    display:flex;align-items:center;flex:none;box-sizing:border-box;
+    height:39px;margin:0 0 10px;padding:0 12px;
+    color:#53647A;font-size:13px;
+  }
+  #main .eg3.ein .side-tools#ipBox{
+    display:grid;grid-template-rows:34px 34px;gap:8px;
+    height:97px;min-height:97px;padding:10px 12px 11px;
+  }
+  #main .eg3.ein #ipBox>.srch,
+  #main .eg3.ein #ipBox>.srch input,
+  #main .eg3.ein .r-tools>.srch,
+  #main .eg3.ein .r-tools>.srch input{
+    height:34px;min-height:34px;max-height:34px;
+  }
+  #main .eg3.ein #ipBox>.srch .i2,
+  #main .eg3.ein .r-tools>.srch .i2{top:8px}
+  #main .eg3.ein .in-pc-search-help{
+    display:flex;align-items:center;
+    color:#53647A;font-size:12px;
+  }
+  #main .eg3.ein #itemPick{padding-top:0}
+  #main .eg3.ein #itemPick>.iph:first-child{
+    display:flex;align-items:center;flex:none;
+    height:42px;box-sizing:border-box;
+    padding:7px 13px;color:#4C5869;font-size:12px;font-weight:500;
+  }
+}
+</style>
 <script src="js/erp-nav.js?v=prod1220e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/backend.js?v=prod1220e"></script>
@@ -2679,10 +2713,11 @@ function renderEntry(){
   if(st.canWrite===false){m.innerHTML=h+'<section class="dc"><p class="dempty">보기 전용 권한이라 등록할 수 없습니다.</p></section>';return}
   /* 등록 종류 전환: PC는 왼쪽 사이드바가, 모바일은 상단 4칸 탭(.e-modes)이 맡습니다. */
   h+='<div class="e-modes" role="group" aria-label="등록 종류">'+[['in','입고'],['out','출고'],['thaw','이동'],['adj','조정']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0]||(o[0]==='thaw'&&moving))+'">'+o[1]+'</button>').join('')+'</div>';
+  if(e.mode==='in')h+='<div class="in-pc-context">품목을 선택한 뒤 오른쪽에 입고 정보를 입력하세요.</div>';
   let left;
   if(e.mode==='in'){
     left='<aside class="e-side" aria-label="품목 선택"><div class="es-h"><h2>품목 선택</h2></div>'+
-      '<div class="side-tools" id="ipBox"><label class="srch">'+IC2.search+'<input type="search" data-f="entry.ipq" value="'+esc(e.ipq||'')+'" placeholder="품목명, 원산지, 업체, 브랜드 (초성도 됩니다)" aria-label="품목 검색" enterkeyhint="search"></label></div>'+
+      '<div class="side-tools" id="ipBox"><label class="srch">'+IC2.search+'<input type="search" data-f="entry.ipq" value="'+esc(e.ipq||'')+'" placeholder="품목명, 원산지, 업체, 브랜드 (초성도 됩니다)" aria-label="품목 검색" enterkeyhint="search"></label><span class="in-pc-search-help">초성으로도 찾을 수 있습니다. 예: ㄷㅎㅈ → 돈후지</span></div>'+
       '<div class="iplist" id="itemPick"></div></aside>';
   }else{
     const segMove=moving?'<div class="side-row"><div class="mv-dir" role="group" aria-label="이동 방향">'+[['thaw','해동','냉동→냉장'],['refreeze','재냉동','냉장→냉동']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0])+'"><b>'+o[1]+'</b><span>'+o[2]+'</span></button>').join('')+'</div></div>':'';

@@ -1255,3 +1255,137 @@
 @media (min-width:760px) and (max-width:899px){
   #main .v7tools .seg2.led-kseg button[data-v7kind="폐기"]{display:none}
 }
+
+
+/* ===== v21: PC(≥951px) 전체 화면 상단 높이·Y좌표 통일 ===== */
+/* 화면(캘린더·재고현황 데스크탑/모바일·입출고내역 데스크탑/모바일·입고/출고/이동/조정·
+   분석·마감·품목관리·거래처관리)을 오갈 때 상단 머리글(.ph)·분류 탭·툴바·첫 블록의
+   높이와 Y좌표가 1px도 어긋나지 않게 하나의 규격으로 맞춥니다.
+   - 실제 휴대폰 화면(≤759px)과 760~950px 기본 셸은 바꾸지 않습니다(모두 ≥951px 규칙). */
+@media (min-width:951px){
+
+  /* 1) 분석·마감: 다른 화면과 같은 전체 폭 셸(좌우 22px · 위 18px) */
+  #main:has(> .closebox){
+    max-width:none;width:100%;min-width:0;
+    padding:18px 22px 48px;
+    background:#FFFFFF;box-sizing:border-box;
+  }
+
+  /* 2) 페이지 머리글(.ph): 모든 ERP 화면 공통 — 위 18px·높이 57.09px(내용 46.09+아래 10+선 1)·아래 여백 10px */
+  #main.v7desk > .ph,
+  #main:has(.pcstock) > .ph,
+  #main:has(#stockBody) > .ph,
+  #main:has(#ledgerBody) > .ph,
+  #main:has(.eg3) > .ph,
+  #main:has(#ledBody) > .ph,
+  #main:has(#masterBody) > .ph,
+  #main:has(> .closebox) > .ph{
+    height:auto;min-height:56px;max-height:none;
+    margin:0 0 10px;padding:0 0 10px;
+    display:flex;align-items:center;overflow:visible;
+    border-bottom:1px solid #E2E7EF;box-sizing:border-box;
+  }
+  #main.v7desk > .ph > .ph-row,
+  #main:has(.pcstock) > .ph > .ph-row,
+  #main:has(#stockBody) > .ph > .ph-row,
+  #main:has(#ledgerBody) > .ph > .ph-row,
+  #main:has(.eg3) > .ph > .ph-row,
+  #main:has(#ledBody) > .ph > .ph-row,
+  #main:has(#masterBody) > .ph > .ph-row,
+  #main:has(> .closebox) > .ph > .ph-row{
+    width:100%;align-items:center;flex-wrap:nowrap;gap:8px 16px;
+  }
+  #main.v7desk > .ph > .ph-row > .ph-t,
+  #main:has(.pcstock) > .ph > .ph-row > .ph-t,
+  #main:has(#stockBody) > .ph > .ph-row > .ph-t,
+  #main:has(#ledgerBody) > .ph > .ph-row > .ph-t,
+  #main:has(.eg3) > .ph > .ph-row > .ph-t,
+  #main:has(#ledBody) > .ph > .ph-row > .ph-t,
+  #main:has(#masterBody) > .ph > .ph-row > .ph-t,
+  #main:has(> .closebox) > .ph > .ph-row > .ph-t{
+    min-width:0;overflow:hidden;
+  }
+  #main.v7desk > .ph > .ph-row > .ph-a,
+  #main:has(.pcstock) > .ph > .ph-row > .ph-a,
+  #main:has(#stockBody) > .ph > .ph-row > .ph-a,
+  #main:has(#ledgerBody) > .ph > .ph-row > .ph-a,
+  #main:has(.eg3) > .ph > .ph-row > .ph-a,
+  #main:has(#ledBody) > .ph > .ph-row > .ph-a,
+  #main:has(#masterBody) > .ph > .ph-row > .ph-a{
+    flex:0 0 auto;flex-wrap:nowrap;
+  }
+  #main.v7desk > .ph h1,
+  #main:has(.pcstock) > .ph h1,
+  #main:has(#stockBody) > .ph h1,
+  #main:has(#ledgerBody) > .ph h1,
+  #main:has(.eg3) > .ph h1,
+  #main:has(#ledBody) > .ph h1,
+  #main:has(#masterBody) > .ph h1,
+  #main:has(> .closebox) > .ph h1{
+    font-size:22px;line-height:1.25;white-space:nowrap;
+  }
+  #main.v7desk > .ph p,
+  #main:has(.pcstock) > .ph p,
+  #main:has(#stockBody) > .ph p,
+  #main:has(#ledgerBody) > .ph p,
+  #main:has(.eg3) > .ph p,
+  #main:has(#ledBody) > .ph p,
+  #main:has(#masterBody) > .ph p,
+  #main:has(> .closebox) > .ph p{
+    font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  /* 3) 분류 탭(.ctabs): 품목관리·거래처관리·분석·마감도 재고현황 탭과 같은 39px·아래 여백 10px */
+  #main > .ctabs{
+    margin:0 0 10px;
+    border-bottom:1px solid #DCE2EA;
+  }
+  #main > .ctabs button{
+    height:38px;min-height:38px;max-height:38px;
+    margin-bottom:0;box-sizing:border-box;
+  }
+
+  /* 4) 캘린더(PC): 머리글 바를 같은 셸(위 18px) 안에 넣어 머리글 끝 75.09px·본문 시작 85.09px로 맞춤 */
+  body.sampc-on #main{
+    padding:18px 22px 14px !important;
+    height:100vh !important;height:100dvh !important;
+    max-width:none !important;margin:0 !important;
+    display:flex;flex-direction:column;
+    box-sizing:border-box;background:#FFFFFF;
+  }
+  body.sampc-on #main > .sampc{flex:1 1 0;min-height:0;height:auto;}
+  body.sampc-on #main > .sampc > .sp-header{
+    height:57.09375px;min-height:57.09375px;max-height:57.09375px;
+    flex:none;box-sizing:border-box;margin:0 0 10px;
+    border-bottom:1px solid #E2E7EF;
+  }
+  body.sampc-on #main > .sampc > .sp-body{flex:1 1 0;min-height:0;}
+}
+
+/* 5) 툴바 띠(52px): 1200px 이상에서 재고현황·입출고내역·품목관리·거래처관리·분석·마감이 같은 툴바 높이(134.09→186.09) */
+@media (min-width:1200px){
+  #main:has(#masterBody) > .tb1,
+  #main:has(> .closebox) > .toolbar{
+    height:52px;min-height:52px;max-height:52px;
+    box-sizing:border-box;
+    padding:8px 10px;
+    margin:0 0 10px !important;
+    flex-wrap:nowrap;align-items:center;gap:8px;
+    background:#F6F8FB;border:1px solid #E2E7EF;border-radius:2px;
+    overflow-x:auto;scrollbar-width:none;
+  }
+  #main:has(#masterBody) > .tb1::-webkit-scrollbar,
+  #main:has(> .closebox) > .toolbar::-webkit-scrollbar{display:none;}
+  #main:has(#masterBody) > .tb1 > .chiprow{flex:0 0 auto;flex-wrap:nowrap;}
+  #main:has(#masterBody) > .tb1 > .srch{flex:0 1 340px;min-width:180px;width:auto;height:34px;}
+  #main:has(#masterBody) > .tb1 > .chk2{flex:none;}
+  #main:has(#masterBody) > .mnote{margin:0 0 12px;}
+  #main:has(> .closebox) > .toolbar > select{
+    height:34px;min-height:34px;box-sizing:border-box;
+    font-size:13.5px;padding:0 24px 0 8px;
+  }
+  #main:has(> .closebox) > .toolbar .btn.sm{
+    height:34px;min-height:34px;padding:0 11px;box-sizing:border-box;
+  }
+  #main:has(> .closebox) > .toolbar .seg2{height:34px;}
+}

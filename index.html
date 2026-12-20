@@ -1269,7 +1269,7 @@ function entryQuantity(e=st.ui.entry,spec=activePack(e),qSrc){
  if(!Number.isFinite(n)||!Number.isFinite(b)||n<0||b<0||(!spec.box&&boxes))return NaN;
  if((spec.box||spec.kg)&&(!Number.isSafeInteger(n)||!Number.isSafeInteger(b)))return NaN;
  const q=n+b*spec.box;
- return Number.isFinite(q)&&q>0&&round2(q)>0&&(!(spec.box||spec.kg)||Number.isSafeInteger(q))?q:NaN;
+ return Number.isFinite(q)&&q>0&&(!(spec.box||spec.kg)||Number.isSafeInteger(q))?q:NaN;
 }
 function packText(q,spec){
  if(!Number.isFinite(q)||q<0)return '';
@@ -1341,6 +1341,9 @@ function updateQPrev(){
   if(e.mode==='in'&&v>0)parts.push(receiptPreview(v));
   p.textContent=blocks.concat(parts.filter(Boolean)).join(' · ');
 }
+const qtyDelta3=x=>Math.sign(x)*Math.round(Math.abs(x)*1000+1e-8)/1000;
+const adjNum=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:3});
+const adjQty=(v,u)=>adjNum.format(v)+' '+u;
 function updateAdjPrev(){
   const p=$('#adjPrev');if(!p)return;
   const e=st.ui.entry,L=st.lots.get(e.lot);
@@ -1354,7 +1357,8 @@ function updateAdjPrev(){
   const v=evalExpr(src);
   if(!L||v==null||isNaN(v)){p.textContent='';return}
   const cur=availOf(L);
-  p.textContent='장부 '+fq(cur,unitOf(L))+' → '+fq(v,unitOf(L))+', 차이 '+sgn(v-cur)+' '+unitOf(L);
+  const u=unitOf(L),diff=qtyDelta3(v-cur);
+  p.textContent='장부 '+adjQty(cur,u)+' → '+adjQty(cur+diff,u)+', 차이 '+(diff>0?'+':'')+adjQty(diff,u);
 }
 function entryKey(){const e=st.ui.entry,I=e.inl,it=st.items.get(e.item),S=x=>String(x||'').trim();if(!it)return {c:e.cat,t:'',n:'',o:'',v:'',b:'',i:e.date,e:I.e||'',m:I.m||'',u:DEF_UNIT[e.cat]};const c=it.c;return {it:it.id,c,t:c==='M'?(it.t||''):'',n:S(it.n),o:S(it.o),v:S(it.v),b:S(it.b),i:e.date,e:I.e||'',m:I.m||'',u:itemUnit(it)}}
 function findLot(k){const S=x=>String(x||'').trim(),it=st.items.get(k.it),spec=packSpec(it,k.u);for(const L of st.lots.values()){if(!L._missing&&catOf(L)===k.c&&S(L.n)===k.n&&S(L.o)===k.o&&S(L.v)===k.v&&S(L.b)===k.b&&(L.i||'')===k.i&&(L.e||'')===k.e&&(L.m||'')===k.m&&unitOf(L)===k.u&&(k.c!=='M'||(L.t||'')===k.t)&&(!L.it||!k.it||L.it===k.it)&&(!it||k.c==='M'||storeOf(L)===itemWh(it))&&samePack(packSpec(L,k.u),spec))return L}return null}
@@ -1468,6 +1472,7 @@ async function addTx(recs){
   try{
     if(st.ledDocs.has(docId)||(await ref.get()).exists)await ref.update({tx});else await ref.set({tx});
   }catch(err){
+    if(err&&err.code==='MST01')throw err;
     let saved;try{const snap=await ref.get();saved=snap.exists?snap.data():null}catch(_){}
     if(!saved||!Object.keys(tx).every(id=>saved.tx&&saved.tx[id]&&saved.tx[id].l===tx[id].l&&saved.tx[id].q===tx[id].q)){const uncertain=new Error('저장 결과 확인 불가');uncertain.code='entry_uncertain';throw uncertain}
   }
@@ -1477,6 +1482,7 @@ async function addTx(recs){
   const next={...doc,tx:merged};st.ledDocs.set(docId,next);st.ledSizes.set(docId,enc.encode(JSON.stringify(next)).length);try{recompute()}catch(err){console.warn('local inventory refresh',err);schedule()}
 }
 function errMsg(e){
+  if(e&&e.code==='MST01')return e.message||'저장 직전 재고가 변경됐습니다. 다시 확인하세요.';
   if(e&&e.code==='entry_uncertain')return '저장 결과를 확인할 수 없습니다. 입출고내역에서 등록 여부를 확인한 뒤 다시 시도하세요.';
   if(e&&e.code==='quota_exceeded')return '저장 공간이 가득 찼습니다. 관리자에게 알려 주세요.';
   if(e&&e.code==='invalid_argument')return '저장 권한이 없거나 입력값이 올바르지 않습니다.';
@@ -1506,6 +1512,9 @@ async function submitEntry(){
     if(er.err)return fieldErr(eIn,'소비기한을 확인하세요. 예: 11/20, 1120, 281120');
     if(EXP_REQ[c]&&er.empty)return fieldErr(eIn,'소비기한을 입력하세요.');
     I.e=er.iso||'';
+    if(I.e&&I.e<e.date)return fieldErr(eIn,'소비기한이 입고일보다 빠릅니다.');
+    if(I.m&&I.m>e.date)return fieldErr(mIn,'제조일이 입고일보다 늦습니다.');
+    if(I.m&&I.e&&I.m>I.e)return fieldErr(mIn,'제조일이 소비기한보다 늦습니다.');
     const q=entryQuantity(e);if(!(q>0))return fieldErr('[data-f="entry.q"]',e.q||e.boxes?'입고 수량·팩·박스 수를 확인하세요.':'입고 수량을 입력하세요.');
     const p=String(I.p||'').trim()===''?null:evalExpr(I.p);if(p!=null&&(isNaN(p)||p<0))return fieldErr('[data-f="entry.inl.p"]','단가를 숫자로 입력하세요.');
     const w=itemWh(it);
@@ -1520,9 +1529,9 @@ async function submitEntry(){
     const wh=entryWh(),isM=catOf(L)==='M',w=isM?wh:storeOf(L),cur=availOf(L),un=unitOf(L),where=isM?ROOM[wh]+' 재고':'재고';
     if(e.mode==='adj'){
       const a=evalExpr(e.actual);if(a==null||!Number.isFinite(a)||a<0||((activePack(e).box||activePack(e).kg)&&!Number.isSafeInteger(a)))return fieldErr('[data-f="entry.actual"]',e.actual?'실사 수량을 확인하세요.':'실사 수량을 입력하세요.');
-      const diff=round2(a-cur);if(!diff)return fieldErr('[data-f="entry.actual"]','장부 재고와 같아 조정할 차이가 없습니다.');
+      const diff=qtyDelta3(a-cur);if(!diff)return fieldErr('[data-f="entry.actual"]','장부 재고와 같아 조정할 차이가 없습니다.');
       if(!base.nt)return fieldErr('[data-f="entry.nt"]','조정 사유를 입력하세요.');
-      recs.push(Object.assign({},base,{_id:uid('t'),l:L.id,w,q:diff,k:'조정'}));okMsg=L.n+' 재고를 '+fq(a,un)+'로 맞췄습니다';
+      recs.push(Object.assign({},base,{_id:uid('t'),l:L.id,w,q:diff,k:'조정',adjFrom:cur}));okMsg=L.n+' 재고를 '+adjQty(a,un)+'로 맞췄습니다';
     }else{
       const q=entryQuantity(e);if(!(q>0))return fieldErr('[data-f="entry.q"]',e.q||e.boxes?'수량·팩·박스 수를 확인하세요.':'수량을 입력하세요.');
       if(e.mode==='out'){
@@ -1531,7 +1540,7 @@ async function submitEntry(){
         /* v20: 고른 창고에 재고가 없으면 냉동으로 바꾸지 않고 창고 재선택을 안내하며 막습니다. */
         if(isM&&cur<=0.004)return fieldErr('#entryForm [data-f="entry.q"]',whEmptyReason(wh));
       }
-      if(q>cur+0.001)return fieldErr('[data-f="entry.q"]',where+'('+fq(cur,un)+')보다 많이 뺄 수 없습니다.');
+      if(q>cur+1e-9)return fieldErr('[data-f="entry.q"]',where+'('+fq(cur,un)+')보다 많이 뺄 수 없습니다.');
       if(e.mode==='out'){
         recs.push(Object.assign({},base,{_id:uid('t'),l:L.id,w,q:-q,k:'출고',to:e.to.trim(),pr:e.pr.trim()}));okMsg=L.n+' '+fq(q,un)+' 출고했습니다'}
       else{
@@ -1634,7 +1643,7 @@ async function saveDisposal(){
   const isM=catOf(L)==='M',w=isM?(d.wh==='R'?'R':'F'):storeOf(L),cur=dpCur(L),un=unitOf(L);
   if(isM&&cur<=0.004)return dpErr(whEmptyReason(w));
   const v=evalExpr(d.q);if(v==null||!Number.isFinite(v)||!(v>0))return dpErr('폐기 수량을 확인하세요.');
-  if(v>cur+0.001)return dpErr((isM?ROOM[w]+' ':'')+'재고('+fq(cur,un)+')보다 많이 폐기할 수 없습니다.');
+  if(v>cur+1e-9)return dpErr((isM?ROOM[w]+' ':'')+'재고('+fq(cur,un)+')보다 많이 폐기할 수 없습니다.');
   const reason=String(d.reason||'').trim();if(!reason)return dpErr('폐기 사유를 입력하세요.');
   d.busy=true;d.err='';renderDisposal();
   const by=st.me||'',at=new Date().toISOString();
@@ -3025,7 +3034,7 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=prod1220e"></script>
+<script src="js/erp-v2.js?v=logic1220f"></script>
 <script src="js/erp-cats.js?v=prod1220e"></script>
 <script src="js/erp-nav7.js?v=prod1220e"></script>
 <script src="js/erp-v7.js?v=prod1220e"></script>

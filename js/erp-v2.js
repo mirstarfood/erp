@@ -802,7 +802,7 @@
       if (v == null || !Number.isFinite(v) || !(v > 0)) return warns.concat(["수량을 확인하세요."]).join(" · ");
       const where = isM ? ROOM[w] : "";
       if (isM && cur <= 0.004) return warns.join(" · ");
-      if (v > cur + 0.001) return warns.concat([(where ? where + " " : "") + "재고(" + fq(cur, un) + ")보다 많이 뺄 수 없습니다."]).join(" · ");
+      if (v > cur + 1e-9) return warns.concat([(where ? where + " " : "") + "재고(" + fq(cur, un) + ")보다 많이 뺄 수 없습니다."]).join(" · ");
       let out = (where ? where + " " : "재고 ") + fq(cur, un) + " → " + fq(cur - v, un);
       if (/[+\-*/()×xX÷]/.test(raw)) out = "= " + fq(v, un) + " · " + out;
       if (warns.length) out = warns.join(" · ") + " · " + out;
@@ -857,6 +857,7 @@
       const mr = parseDateTxt(q.mg);
       if (mr.err) return bad("제조일을 확인하세요. 예: 11/20, 1120, 281120");
       qMg = mr.iso || "";
+      if (qMg && qMg > qDate) return bad("제조일이 입고일보다 늦습니다.");
       if (qMg && qE && qMg > qE) return bad("제조일이 소비기한보다 늦습니다.");
     }
     const price = S(q.p) === "" ? null : evalExpr(q.p);
@@ -916,7 +917,7 @@
         if (expOutBlocked(L, qDate)) return bad(expOutReason(L));
         /* v20: 고른 창고에 재고가 없으면 냉동으로 바꾸지 않고 창고 재선택을 안내하며 막습니다. */
         if (isM && cur <= 0.004) return bad(whEmptyReason(ow));
-        if (v > cur + 0.001) return bad((isM ? ROOM[ow] : WHN[ow] || "") + " 재고(" + fq(cur, unitOf(L)) + ")보다 많이 뺄 수 없습니다.");
+        if (v > cur + 1e-9) return bad((isM ? ROOM[ow] : WHN[ow] || "") + " 재고(" + fq(cur, unitOf(L)) + ")보다 많이 뺄 수 없습니다.");
         recs.push({ _id: uid("t"), d: qDate, to: S(q.to), pr: S(q.pr), nt: S(q.nt), by: by, at: at, l: L.id, w: ow, q: -v, k: "출고" });
       }
       if (lotRec) {
@@ -1247,7 +1248,7 @@
      입출고 엑셀 일괄등록
      ------------------------------------------------------------------ */
   const IN_COLS = ["품목코드", "구분", "육류", "품목명", "원산지", "업체", "브랜드", "단위", "보관방법", "입고일", "제조일", "소비기한", "수량", "단가", "비고"];
-  const OUT_COLS = ["로트ID", "품목명", "원산지", "업체", "브랜드", "단위", "소비기한", "수량", "출고일", "출고처", "생산품목·용도", "비고"];
+  const OUT_COLS = ["로트ID", "품목명", "원산지", "업체", "브랜드", "단위", "소비기한", "창고", "수량", "출고일", "출고처", "생산품목·용도", "비고"];
 
   function ioState(mode) {
     if (!st.io) st.io = { mode: mode === "out" ? "out" : "in", recs: [], err: "", busy: false, file: "" };
@@ -1357,7 +1358,8 @@
         L.b || "",
         unitOf(L),
         L.e || "",
-        Math.min(10, round2(totOf(L.id))),
+        ROOM[lotWh(L)] || WHN[lotWh(L)],
+        Math.min(10, round2(stockOf(L.id)[lotWh(L)] || totOf(L.id))),
         T(),
         "가공실",
         "",
@@ -1373,7 +1375,7 @@
       rows.push(
         isIn
           ? ["0000000028", "원료육", "계육", "닭가슴살S/L", "국내산", "장수푸드", "", "kg", "냉동고", T(), "", "", 100, 5000, "예시 줄입니다. 지우고 쓰세요"]
-          : ["", "닭가슴살S/L", "국내산", "장수푸드", "", "kg", "", 10, T(), "가공실", "", "예시 줄입니다. 지우고 쓰세요"]
+          : ["", "닭가슴살S/L", "국내산", "장수푸드", "", "kg", "", "냉동고", 10, T(), "가공실", "", "예시 줄입니다. 지우고 쓰세요"]
       );
     const guide = isIn
       ? [
@@ -1393,7 +1395,8 @@
           ["항목", "넣는 값"],
           ["로트ID", "선택. 넣으면 그 로트에서 뺍니다"],
           ["품목명", "필수. 같은 이름 품목이 여럿이면 원산지·업체를 같이 넣어 주세요"],
-          ["소비기한", "넣으면 그 기한의 로트를 먼저 찾습니다"],
+          ["소비기한", "넣으면 그 기한의 로트를 찾습니다. 출고일에 만료된 로트는 제외합니다"],
+          ["창고", "냉동고·냉장고·실온. 여러 창고에 재고가 있으면 반드시 지정하세요"],
           ["수량", "재고보다 많으면 그 줄은 오류로 건너뜁니다"],
           ["출고일", "비우면 오늘로 등록합니다"],
           ["출고처", "예: 가공실, 택배"],
@@ -1540,6 +1543,9 @@
           rec.name = it.n;
           rec.c = it.c;
           rec.u = itemUnit(it);
+          const suppliedUnit = get(r, "단위");
+          if (suppliedUnit && suppliedUnit.toLowerCase() !== String(rec.u).toLowerCase())
+            rec.errs.push("엑셀 단위(" + suppliedUnit + ")와 품목 단위(" + rec.u + ")가 다릅니다. 품목 단위로 환산한 뒤 다시 올려 주세요.");
           rec.o = get(r, "원산지") || it.o || "";
           rec.v = get(r, "업체") || it.v || "";
           rec.b = get(r, "브랜드") || it.b || "";
@@ -1556,9 +1562,11 @@
           else rec.e = ymd(er);
         }
         if (rec.c && EXP_REQ[rec.c] && !rec.e) rec.errs.push(CATN[rec.c] + "은 소비기한이 필요합니다");
+        if (rec.e && rec.date && rec.e < rec.date) rec.errs.push("소비기한이 입고일보다 빠릅니다");
         const mgRaw = get(r, "제조일");
         if (mgRaw) {
           if (!ymd(mgRaw)) rec.errs.push("제조일을 확인하세요: " + mgRaw);
+          else if (rec.date && ymd(mgRaw) > rec.date) rec.errs.push("제조일이 입고일보다 늦습니다: " + mgRaw);
           else if (rec.e && ymd(mgRaw) > rec.e) rec.errs.push("제조일이 소비기한보다 늦습니다: " + mgRaw);
           else rec.mg = ymd(mgRaw);
         }
@@ -1574,32 +1582,6 @@
       } else {
         const lotId = get(r, "로트ID");
         const name = get(r, "품목명");
-        let L = lotId ? st.lots.get(lotId) : null;
-        if (lotId && !L) rec.errs.push("로트ID를 찾을 수 없습니다: " + lotId);
-        if (!L && !lotId) {
-          const cands = [...st.lots.values()]
-            .filter(
-              (x) =>
-                !x._missing &&
-                totOf(x.id) > 0.004 &&
-                S(x.n) === name &&
-                (!get(r, "원산지") || S(x.o) === get(r, "원산지")) &&
-                (!get(r, "업체") || S(x.v) === get(r, "업체")) &&
-                (!get(r, "브랜드") || S(x.b) === get(r, "브랜드")) &&
-                (!get(r, "소비기한") || ymd(get(r, "소비기한")) === S(x.e || ""))
-            )
-            .sort((a, b) => (String(a.e || "9999") < String(b.e || "9999") ? -1 : 1));
-          if (name && !cands.length) rec.errs.push("재고가 있는 로트를 찾을 수 없습니다: " + name);
-          L = cands[0] || null;
-        }
-        if (!name && !lotId) rec.errs.push("품목명이 비어 있습니다");
-        if (L) {
-          rec.lot = L.id;
-          rec.name = L.n;
-          rec.c = catOf(L);
-          rec.u = unitOf(L);
-          rec.w = lotWh(L);
-        }
         const dRaw = get(r, "출고일");
         if (!dRaw) rec.date = T();
         else if (!ymd(dRaw)) rec.errs.push("출고일을 확인하세요: " + dRaw);
@@ -1607,8 +1589,58 @@
         const q = evalExpr(get(r, "수량"));
         if (q == null || !Number.isFinite(q) || !(q > 0)) rec.errs.push("수량을 확인하세요: " + (get(r, "수량") || "(비어 있음)"));
         else rec.q = q;
-        /* v20: 엑셀 미리보기 단계에서 만료 로트를 일반 출고 불가로 표시합니다. */
-        if (L && L.e && rec.date && L.e < rec.date) rec.errs.push(expOutReason(L));
+        const rawWh = get(r, "창고") || get(r, "출고창고") || get(r, "보관방법");
+        const requestedWh = rawWh && WHS.find((w) => rawWh === w || rawWh === ROOM[w] || rawWh === WHN[w] || (w === "A" && (rawWh === "실온" || rawWh === "상온")));
+        if (rawWh && !requestedWh) rec.errs.push("창고를 확인하세요: " + rawWh);
+        const expiryRaw = get(r, "소비기한");
+        const expiry = expiryRaw && ymd(expiryRaw);
+        if (expiryRaw && !expiry) rec.errs.push("소비기한을 확인하세요: " + expiryRaw);
+        const choices = (x) => catOf(x) === "M" ? ["F","R"].filter((w) => stockOf(x.id)[w] > 1e-9) : totOf(x.id) > 1e-9 ? [storeOf(x)] : [];
+        let L = lotId ? st.lots.get(lotId) : null;
+        if (lotId && (!L || L._missing)) { rec.errs.push("로트ID를 찾을 수 없습니다: " + lotId); L = null; }
+        if (!name && !lotId) rec.errs.push("품목명이 비어 있습니다");
+        if (!lotId && name) {
+          const cands = [...st.lots.values()].filter((x) => !x._missing && S(x.n) === name && choices(x).length &&
+            (!get(r, "원산지") || S(x.o) === get(r, "원산지")) &&
+            (!get(r, "업체") || S(x.v) === get(r, "업체")) &&
+            (!get(r, "브랜드") || S(x.b) === get(r, "브랜드")) &&
+            (!expiry || expiry === S(x.e || "")));
+          const valid = cands.filter((x) => !expOutBlocked(x, rec.date));
+          const matching = valid.filter((x) => !requestedWh || choices(x).includes(requestedWh));
+          if (!cands.length) rec.errs.push("재고가 있는 로트를 찾을 수 없습니다: " + name);
+          else if (!valid.length) rec.errs.push("출고 가능한 로트가 없습니다. 일치하는 로트의 소비기한이 지났습니다: " + name);
+          else if (!matching.length) rec.errs.push("지정한 창고에 출고 가능한 로트가 없습니다: " + rawWh);
+          else if (!requestedWh && new Set(matching.flatMap(choices)).size > 1) rec.errs.push("여러 창고에 재고가 있습니다. 엑셀의 창고 칸을 지정하세요.");
+          else {
+            const lots = matching.sort((x,y) => String(x.e || "9999").localeCompare(String(y.e || "9999")) ||
+              String(x.i || "").localeCompare(String(y.i || "")) || String(x.id).localeCompare(String(y.id)));
+            const canFill = (x) => {
+              const w = requestedWh || choices(x)[0];
+              return rec.q <= (catOf(x) === "M" ? stockOf(x.id)[w] : totOf(x.id)) + 1e-9;
+            };
+            L = lots.find(canFill) || lots[0];
+          }
+        }
+        if (L) {
+          rec.lot = L.id;
+          rec.name = L.n;
+          rec.c = catOf(L);
+          rec.u = unitOf(L);
+          rec.o = L.o || "";
+          rec.v = L.v || "";
+          rec.b = L.b || "";
+          rec.e = L.e || "";
+          const places = choices(L);
+          if (name && S(L.n) !== name) rec.errs.push("로트ID와 품목명이 다릅니다.");
+          if (expiry && expiry !== rec.e) rec.errs.push("입력한 소비기한과 로트의 소비기한이 다릅니다.");
+          const suppliedUnit = get(r, "단위");
+          if (suppliedUnit && suppliedUnit.toLowerCase() !== String(rec.u).toLowerCase())
+            rec.errs.push("엑셀 단위(" + suppliedUnit + ")와 로트 단위(" + rec.u + ")가 다릅니다.");
+          if (!requestedWh && places.length > 1) rec.errs.push("같은 로트에 냉동·냉장 재고가 있습니다. 엑셀의 창고 칸을 지정하세요.");
+          if (requestedWh && !places.includes(requestedWh)) rec.errs.push("선택한 창고에 이 로트의 재고가 없습니다: " + rawWh);
+          if (rec.date && expOutBlocked(L, rec.date)) rec.errs.push(expOutReason(L));
+          rec.w = requestedWh || (places.length === 1 ? places[0] : "");
+        }
       }
       if (rec.date && locked(rec.date)) rec.errs.push(ymLabel(ymOf(rec.date)) + "은 마감된 달입니다");
       out.push(rec);
@@ -1627,20 +1659,25 @@
     for (const r of ok) {
       const L = st.lots.get(r.lot);
       const isM = !!L && catOf(L) === "M";
-      const w = L ? (isM ? r.w || lotWh(L) : storeOf(L)) : "";
-      if (L) r.w = w;
+      const w = r.w;
+      if (!L || L._missing || !w || (isM ? !["F","R"].includes(w) : w !== storeOf(L))) {
+        bad.push({...r,errs:["로트 또는 창고가 바뀌었습니다. 엑셀을 다시 올려 주세요."]});
+        continue;
+      }
+      if (locked(r.date)) {
+        bad.push({...r,errs:[ymLabel(ymOf(r.date)) + "은 마감된 달입니다"]});
+        continue;
+      }
       /* v20: 일괄 출고에서도 소비기한이 출고일보다 지난 로트는 일반 출고 불가로 막습니다. */
       if (L && L.e && r.date && L.e < r.date) {
-        r.errs.push(expOutReason(L));
-        bad.push(r);
+        bad.push({...r,errs:[expOutReason(L)]});
         continue;
       }
       const avail = L ? (isM ? stockOf(L.id)[w] : totOf(L.id)) : 0;
       const k = r.lot + "|" + w;
       const prev = used.get(k) || 0;
-      if (prev + r.q > avail + 0.001) {
-        r.errs.push((isM ? ROOM[w] + " " : "") + "재고(" + fq(avail, r.u) + ")보다 많이 출고합니다. 같은 로트·창고 합계 " + fq(prev + r.q, r.u));
-        bad.push(r);
+      if (prev + r.q > avail + 1e-9) {
+        bad.push({...r,errs:[(isM ? ROOM[w] + " " : "") + "재고(" + fq(avail, r.u) + ")보다 많이 출고합니다. 같은 로트·창고 합계 " + fq(prev + r.q, r.u)]});
         continue;
       }
       used.set(k, prev + r.q);
@@ -1653,11 +1690,11 @@
     const isIn = I.mode !== "out";
     const pl = ioPlan();
     const rowsHtml = pl.ok
-      .slice(0, 120)
       .map(
         (r) =>
           '<tr><td><span class="pos">등록</span></td><td>' + esc(r.date || "-") + "</td><td>" + esc(r.name || "-") + "</td><td>" +
-          esc([r.o, r.v, r.b].filter(Boolean).join(" · ")) + "</td><td>" + esc(r.e ? fd(r.e) : "") + "</td><td>" +
+          esc([r.o, r.v, r.b].filter(Boolean).join(" · ")) + "</td><td>" + esc(r.e ? fd(r.e) : "") + "</td>" +
+          (isIn ? "" : "<td>" + esc(r.lot) + "</td><td>" + esc(ROOM[r.w] || WHN[r.w] || r.w) + "</td>") + "<td>" +
           esc(kg(r.q)) + " " + esc(r.u || "") + "</td><td>" + esc(isIn ? (r.p ? won.format(r.p) : "") : r.to || "") + "</td></tr>"
       )
       .join("");
@@ -1673,7 +1710,7 @@
         (isIn ? "입고" : "출고") + "</b><span>종류</span></div>" + '<div class="iofile"><b>' + esc(I.file || "-") + "</b><span>파일</span></div></div>"
       : "";
     const table = rowsHtml
-      ? '<div class="tbl-wrap" style="max-height:38vh"><table class="tbl"><thead><tr><th>처리</th><th>날짜</th><th>품목</th><th>원산지·업체</th><th>소비기한</th><th>수량</th><th>' +
+      ? '<div class="tbl-wrap" style="max-height:38vh"><table class="tbl"><thead><tr><th>처리</th><th>날짜</th><th>품목</th><th>원산지·업체</th><th>소비기한</th>' + (isIn ? "" : "<th>로트ID</th><th>창고</th>") + '<th>수량</th><th>' +
         (isIn ? "단가" : "출고처") + "</th></tr></thead><tbody>" + rowsHtml + "</tbody></table></div>"
       : '<div class="empty">' + (I.recs.length ? "등록할 줄이 없습니다." : "아직 올린 파일이 없습니다. 양식을 내려받아 채운 뒤 올려 주세요.") + "</div>";
     const noItem = pl.ok.filter((r) => r.noItem).length;
@@ -1772,7 +1809,7 @@
           const L = st.lots.get(r.lot);
           if (!L) continue;
           const isM = catOf(L) === "M";
-          const w = isM ? r.w || lotWh(L) : storeOf(L);
+          const w = r.w;
           recs.push({ _id: uid("t"), d: r.date, to: r.to, pr: r.pr, nt: r.nt, by: by, at: at, l: L.id, w: w, q: -r.q, k: "출고" });
           recRows.push(r);
         }

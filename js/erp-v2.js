@@ -850,6 +850,8 @@
       try{await finishQuickSave(scope,sig)}catch(err){bad(errMsg(err))}
       return;
     }
+    const future = futureInventoryDate(qDate);
+    if (future) return bad(future);
     if (locked(qDate)) return bad(ymLabel(ymOf(qDate)) + "은 마감된 달입니다.");
     const v = evalExpr(q.q);
     if (v == null || !Number.isFinite(v) || !(v > 0)) return bad("수량을 확인하세요.");
@@ -858,13 +860,11 @@
       const er = parseDateTxt(q.e);
       if (er.err) return bad("소비기한을 확인하세요. 예: 11/20, 1120, 281120");
       qE = er.iso || "";
-      if (EXP_REQ[ctx.c] && !qE) return bad("소비기한을 입력하세요.");
-      if (qE && qE < qDate) return bad("소비기한이 입고일보다 빠릅니다.");
       const mr = parseDateTxt(q.mg);
       if (mr.err) return bad("제조일을 확인하세요. 예: 11/20, 1120, 281120");
       qMg = mr.iso || "";
-      if (qMg && qMg > qDate) return bad("제조일이 입고일보다 늦습니다.");
-      if (qMg && qE && qMg > qE) return bad("제조일이 소비기한보다 늦습니다.");
+      const issue = lotDateIssue(ctx.c, qDate, qMg, qE);
+      if (issue) return bad(issue[1]);
     }
     const price = S(q.p) === "" ? null : evalExpr(q.p);
     if (price != null && (isNaN(price) || price < 0)) return bad("단가를 숫자로 입력하세요.");
@@ -1104,7 +1104,7 @@
     const un = unitOf(L);
     const k = kindOf(t);
     const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
-    const pv = priceOf(L);
+    const pv = txPrice(t);
     const a = t.k === "입고" || t.k === "출고" ? amtOf(t) : 0;
     const canVoid = !t.vd && t.k !== "기초" && !locked(t.d) && st.db && st.canWrite !== false;
     const f = (lab, val, wide) => '<div' + (wide ? ' class="wide"' : "") + "><span>" + lab + "</span><b>" + val + "</b></div>";
@@ -1576,14 +1576,14 @@
           if (!ymd(er)) rec.errs.push("소비기한을 확인하세요: " + er);
           else rec.e = ymd(er);
         }
-        if (rec.c && EXP_REQ[rec.c] && !rec.e) rec.errs.push(CATN[rec.c] + "은 소비기한이 필요합니다");
-        if (rec.e && rec.date && rec.e < rec.date) rec.errs.push("소비기한이 입고일보다 빠릅니다");
         const mgRaw = get(r, "제조일");
         if (mgRaw) {
           if (!ymd(mgRaw)) rec.errs.push("제조일을 확인하세요: " + mgRaw);
-          else if (rec.date && ymd(mgRaw) > rec.date) rec.errs.push("제조일이 입고일보다 늦습니다: " + mgRaw);
-          else if (rec.e && ymd(mgRaw) > rec.e) rec.errs.push("제조일이 소비기한보다 늦습니다: " + mgRaw);
           else rec.mg = ymd(mgRaw);
+        }
+        if (rec.date) {
+          const issue = lotDateIssue(rec.c, rec.date, rec.mg, rec.e);
+          if (issue && !rec.errs.includes(issue[1])) rec.errs.push(issue[1]);
         }
         const q = evalExpr(get(r, "수량"));
         if (q == null || !Number.isFinite(q) || !(q > 0)) rec.errs.push("수량을 확인하세요: " + (get(r, "수량") || "(비어 있음)"));
@@ -1660,6 +1660,8 @@
           rec.w = requestedWh || (places.length === 1 ? places[0] : "");
         }
       }
+      const future = rec.date && futureInventoryDate(rec.date);
+      if (future) rec.errs.push(future);
       if (rec.date && locked(rec.date)) rec.errs.push(ymLabel(ymOf(rec.date)) + "은 마감된 달입니다");
       if (!isIn && !rec.errs.length && rec.lot && rec.w && rec.q > 0) {
         const lot = st.lots.get(rec.lot);

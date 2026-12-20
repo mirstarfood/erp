@@ -548,22 +548,22 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1220b">
-<link rel="stylesheet" href="css/cal.css?v=prod1220b">
-<link rel="stylesheet" href="css/samcal.css?v=prod1220b">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1220b">
-<link rel="stylesheet" href="css/samtask.css?v=prod1220b">
-<link rel="stylesheet" href="css/erp-nav.css?v=prod1220b">
-<link rel="stylesheet" href="css/erp-cats.css?v=prod1220b">
-<link rel="stylesheet" href="css/erp-v7.css?v=prod1220b">
-<script src="js/erp-nav.js?v=prod1220b"></script>
+<link rel="stylesheet" href="css/erp.css?v=prod1220c">
+<link rel="stylesheet" href="css/cal.css?v=prod1220c">
+<link rel="stylesheet" href="css/samcal.css?v=prod1220c">
+<link rel="stylesheet" href="css/samcalpc.css?v=prod1220c">
+<link rel="stylesheet" href="css/samtask.css?v=prod1220c">
+<link rel="stylesheet" href="css/erp-nav.css?v=prod1220c">
+<link rel="stylesheet" href="css/erp-cats.css?v=prod1220c">
+<link rel="stylesheet" href="css/erp-v7.css?v=prod1220c">
+<script src="js/erp-nav.js?v=prod1220c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=prod1220b"></script>
-<script src="js/cal.js?v=prod1220b"></script>
-<script src="js/calui.js?v=prod1220b"></script>
-<script src="js/samcal.js?v=prod1220b"></script>
-<script src="js/samcalpc.js?v=prod1220b"></script>
-<script src="js/samtask.js?v=prod1220b"></script>
+<script src="js/backend.js?v=prod1220c"></script>
+<script src="js/cal.js?v=prod1220c"></script>
+<script src="js/calui.js?v=prod1220c"></script>
+<script src="js/samcal.js?v=prod1220c"></script>
+<script src="js/samcalpc.js?v=prod1220c"></script>
+<script src="js/samtask.js?v=prod1220c"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -677,6 +677,15 @@ function evalExpr(src){
   const term=()=>{let v=fac();for(;;){ws();if(s[i]==='*'){i++;v*=fac()}else if(s[i]==='/'){i++;const d=fac();if(d===0)throw 0;v/=d}else return v}};
   const ex=()=>{let v=term();for(;;){ws();if(s[i]==='+'){i++;v+=term()}else if(s[i]==='-'){i++;v-=term()}else return v}};
   try{const v=ex();ws();if(i!==s.length||!Number.isFinite(v)||!Number.isFinite(v*1000))return NaN;return Math.round(v*1000)/1000}catch(e){return NaN}
+}
+/* PC 예상 결과: 입력 중인 식 끝의 미완성 연산자·괄호·소수점을 잠시 떼어 직전 값으로 계산합니다. (예: 27* → 27) */
+function previewExpr(src){
+  let s=String(src==null?'':src).trim();
+  for(let i=0;i<12&&s;i++){
+    if(!/[+\-*/(.]$/.test(s))break;
+    s=s.slice(0,-1).trimEnd();
+  }
+  return s;
 }
 /* search: spaces and punctuation ignored, every word must appear, choseong (ㅅㄱㅈㅇ) works */
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -1190,8 +1199,8 @@ function openEntryLot1(L,mode,ws){
  const e=st.ui.entry.mode===mode?st.ui.entry:entryDrafts.get(mode);if(e&&e.lot!==L.id)e.boxes='';
  return erpOpenEntryLot(L,mode,ws);
 }
-function entryQuantity(e=st.ui.entry,spec=activePack(e)){
- const raw=String(e.q??'').trim(),boxes=String(e.boxes??'').trim();
+function entryQuantity(e=st.ui.entry,spec=activePack(e),qSrc){
+ const raw=String((qSrc!==undefined?qSrc:e.q)??'').trim(),boxes=String(e.boxes??'').trim();
  const n=raw?evalExpr(raw):0,b=spec.box&&boxes?evalExpr(boxes):0;
  if(!Number.isFinite(n)||!Number.isFinite(b)||n<0||b<0||(!spec.box&&boxes))return NaN;
  if((spec.box||spec.kg)&&(!Number.isSafeInteger(n)||!Number.isSafeInteger(b)))return NaN;
@@ -1206,10 +1215,16 @@ function packText(q,spec){
  return bits.join(' · ');
 }
 function packSignature(e=st.ui.entry){const s=activePack(e);return entryUnit()+'|'+s.box+'|'+s.kg}
+function resultBoxHtml(mode){
+  return '<section class="e-result" aria-label="등록 전 예상 결과"><h3>등록 전 예상 결과</h3><div class="preview" id="'+(mode==='adj'?'adjPrev':'qPrev')+'" aria-live="polite"></div></section>';
+}
 function qtyField(label,full){
   const e=st.ui.entry,spec=activePack(e);
+  const hint='<div class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</div>';
+  /* PC(≥760px)에서는 안내문구 오른쪽에 예상 결과 배지를 함께 둡니다. 모바일은 기존 그대로입니다. */
+  const hintRow=PC_W()?'<div class="e-example-row">'+hint+resultBoxHtml(e.mode)+'</div>':hint;
   return '<div class="f"><label class="fl" for="erpQty">'+label+' (<span class="uu">'+esc(entryUnit())+'</span>)</label><div class="row nowrap"><input id="erpQty" data-pack-sig="'+esc(packSignature(e))+'" type="text" inputmode="decimal" data-f="entry.q" value="'+esc(e.q)+'" placeholder="'+(spec.box?'낱팩 수':'예: 340.5')+'">'+
-    (full?'<button type="button" class="btn" data-act="all">전량</button>':'')+'</div>'+(spec.box?'<label class="fl" for="erpBoxes">박스 수 (1박스 = '+spec.box+'팩)</label><input id="erpBoxes" type="text" inputmode="numeric" data-f="entry.boxes" value="'+esc(e.boxes||'')+'" placeholder="박스 수 (선택)">':'')+'<div class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</div></div>';
+    (full?'<button type="button" class="btn" data-act="all">전량</button>':'')+'</div>'+(spec.box?'<label class="fl" for="erpBoxes">박스 수 (1박스 = '+spec.box+'팩)</label><input id="erpBoxes" type="text" inputmode="numeric" data-f="entry.boxes" value="'+esc(e.boxes||'')+'" placeholder="박스 수 (선택)">':'')+hintRow+'</div>';
 }
 function lotMatch(L,q){return qMatch([L.n,L.v,L.b,L.o],q)}
 function pickable(L){const e=st.ui.entry;if(!L||L._missing)return false;if(e.mode==='thaw'||e.mode==='refreeze')return catOf(L)==='M';return catOf(L)===e.cat}
@@ -1233,8 +1248,17 @@ function updateEntry(){
   updateQPrev();updateAdjPrev();
 }
 function updateQPrev(){
-  const p=$('#qPrev');if(!p)return;const e=st.ui.entry,s=e.q,spec=activePack(e),v=entryQuantity(e,spec);const parts=[];if(spec.box||spec.kg){if(Number.isFinite(v))parts.push('합계 '+fq(v,entryUnit())+' · '+packText(v,spec));else if(e.q||e.boxes)parts.push('팩·박스 수는 0 이상의 정수로 입력하세요.');}
-  if(s&&/[+\-*/()×xX]/.test(s.replace(/^-/,'')))parts.push(isNaN(v)||v==null?'계산식을 확인하세요':'= '+fq(v,entryUnit()));
+  const p=$('#qPrev');if(!p)return;const e=st.ui.entry,spec=activePack(e),pc=PC_W();
+  let s=e.q,v;
+  if(pc){
+    const qRaw=String(e.q??'').trim(),bRaw=String(e.boxes??'').trim();
+    if(!qRaw&&!bRaw){p.textContent='';return}
+    s=qRaw?previewExpr(qRaw):'';
+    if(qRaw&&!s){p.textContent='';return}
+    v=entryQuantity(e,spec,s);
+  }else v=entryQuantity(e,spec);
+  const parts=[];if(spec.box||spec.kg){if(Number.isFinite(v))parts.push('합계 '+fq(v,entryUnit())+' · '+packText(v,spec));else if(e.q||e.boxes)parts.push('팩·박스 수는 0 이상의 정수로 입력하세요.');}
+  if(s&&/[+\-*/()×xX]/.test(String(s).replace(/^-/,'')))parts.push(isNaN(v)||v==null?'계산식을 확인하세요':'= '+fq(v,entryUnit()));
   if(v>0){const pr=e.mode==='in'?evalExpr(e.inl.p):(e.mode==='out'?priceOf(st.lots.get(e.lot)):0);if(pr>0)parts.push((e.mode==='in'?'입고금액':'출고금액')+' 약 '+wonT(v*pr))}
   const L=st.lots.get(e.lot);
   if(L&&v>0&&e.mode!=='in'){
@@ -1248,7 +1272,21 @@ function updateQPrev(){
   if(e.mode==='in'&&v>0)parts.push(receiptPreview(v));
   p.textContent=parts.filter(Boolean).join(', ');
 }
-function updateAdjPrev(){const p=$('#adjPrev');if(!p)return;const e=st.ui.entry,L=st.lots.get(e.lot),v=evalExpr(e.actual);if(!L||v==null||isNaN(v)){p.textContent='';return}const cur=availOf(L);p.textContent='장부 '+fq(cur,unitOf(L))+' → '+fq(v,unitOf(L))+', 차이 '+sgn(v-cur)+' '+unitOf(L)}
+function updateAdjPrev(){
+  const p=$('#adjPrev');if(!p)return;
+  const e=st.ui.entry,L=st.lots.get(e.lot);
+  let src=e.actual;
+  if(PC_W()){
+    const raw=String(e.actual??'').trim();
+    if(!raw){p.textContent='';return}
+    src=previewExpr(raw);
+    if(!src){p.textContent='';return}
+  }
+  const v=evalExpr(src);
+  if(!L||v==null||isNaN(v)){p.textContent='';return}
+  const cur=availOf(L);
+  p.textContent='장부 '+fq(cur,unitOf(L))+' → '+fq(v,unitOf(L))+', 차이 '+sgn(v-cur)+' '+unitOf(L);
+}
 function entryKey(){const e=st.ui.entry,I=e.inl,it=st.items.get(e.item),S=x=>String(x||'').trim();if(!it)return {c:e.cat,t:'',n:'',o:'',v:'',b:'',i:e.date,e:I.e||'',m:I.m||'',u:DEF_UNIT[e.cat]};const c=it.c;return {it:it.id,c,t:c==='M'?(it.t||''):'',n:S(it.n),o:S(it.o),v:S(it.v),b:S(it.b),i:e.date,e:I.e||'',m:I.m||'',u:itemUnit(it)}}
 function findLot(k){const S=x=>String(x||'').trim(),it=st.items.get(k.it),spec=packSpec(it,k.u);for(const L of st.lots.values()){if(!L._missing&&catOf(L)===k.c&&S(L.n)===k.n&&S(L.o)===k.o&&S(L.v)===k.v&&S(L.b)===k.b&&(L.i||'')===k.i&&(L.e||'')===k.e&&(L.m||'')===k.m&&unitOf(L)===k.u&&(k.c!=='M'||(L.t||'')===k.t)&&(!L.it||!k.it||L.it===k.it)&&(!it||k.c==='M'||storeOf(L)===itemWh(it))&&samePack(packSpec(L,k.u),spec))return L}return null}
 function updateMatch(){const b=$('#matchNote');if(!b)return;const e=st.ui.entry;const k=entryKey();const L=k.n&&k.i?findLot(k):null;b.innerHTML=L?'<div class="note match">같은 품목·입고일·제조일·소비기한의 로트가 이미 있어 그 로트에 더합니다. 현재 '+(e.cat==='M'?ROOM[entryWh()]+' 재고 '+fq(stockOf(L.id)[entryWh()],unitOf(L)):'재고 '+fq(totOf(L.id),unitOf(L)))+'</div>':''}
@@ -2575,7 +2613,9 @@ function renderEntry(){
   }else{
     f+='<div class="full e-selection" id="selBox"></div>'+dateField('날짜','entry.date');
     if(e.mode==='adj'){
-      f+='<label class="f">실사 수량 (<span class="uu">'+esc(entryUnit())+'</span>)<input type="text" inputmode="decimal" data-f="entry.actual" value="'+esc(e.actual)+'" placeholder="실제로 잰 양"><span class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</span></label>'+
+      if(PC_W()) f+='<div class="f"><label class="fl" for="erpActual">실사 수량 (<span class="uu">'+esc(entryUnit())+'</span>)</label><input id="erpActual" type="text" inputmode="decimal" data-f="entry.actual" value="'+esc(e.actual)+'" placeholder="실제로 잰 양"><div class="e-example-row"><div class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</div>'+resultBoxHtml('adj')+'</div></div>'+
+        '<label class="f full">조정 사유<input type="text" data-f="entry.nt" value="'+esc(e.nt)+'" placeholder="예: 월말 실사, 해동 감량"></label>';
+      else f+='<label class="f">실사 수량 (<span class="uu">'+esc(entryUnit())+'</span>)<input type="text" inputmode="decimal" data-f="entry.actual" value="'+esc(e.actual)+'" placeholder="실제로 잰 양"><span class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</span></label>'+
         '<label class="f full">조정 사유<input type="text" data-f="entry.nt" value="'+esc(e.nt)+'" placeholder="예: 월말 실사, 해동 감량"></label>';
     }else{
       f+=qtyField(e.mode==='out'?'출고 수량':'옮길 수량',true);
@@ -2590,11 +2630,11 @@ function renderEntry(){
   }
   const label={in:'입고등록',out:'출고등록',thaw:'해동 등록',refreeze:'재냉동 등록',adj:'조정 등록'}[e.mode];
   /* 등록 전 예상 결과: 모바일(≤759px)은 기존처럼 비고 아래(e-formbody 안)에 두고,
-     PC(≥760px)에서는 하단 [초기화] [등록] 버튼 바로 왼쪽(e-btns 안)에 둡니다. */
-  const resultBox='<section class="e-result" aria-label="등록 전 예상 결과"><h3>등록 전 예상 결과</h3><div class="preview" id="'+(e.mode==='adj'?'adjPrev':'qPrev')+'" aria-live="polite"></div></section>';
+     PC(≥760px)에서는 수량 칸 안내문구 오른쪽(e-example-row 안)에 둡니다. */
+  const resultBox=resultBoxHtml(e.mode);
   const btnReset='<button type="button" class="b1" data-act="ereset">초기화</button>';
   const btnSubmit='<button type="submit" class="b1 p" id="submitBtn"'+(e.busy||st.entrySaving?' disabled':'')+'>'+label+'</button>';
-  if(PC_W()) f+='</div><div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns">'+resultBox+btnReset+btnSubmit+'</div></form></section>';
+  if(PC_W()) f+='</div><div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span>'+btnReset+btnSubmit+'</div></form></section>';
   else f+='</div>'+resultBox+'<div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span>'+btnReset+btnSubmit+'</div></form></section>';
   m.innerHTML=h+'<div class="eg3'+(moving?' mv':'')+(e.mode==='in'?' ein':'')+'">'+left+f+'</div>'+(e.mode==='in'?'':datalists(''));
   document.querySelectorAll('#entryForm .dt').forEach(dtHint);
@@ -2822,9 +2862,9 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=prod1220b"></script>
-<script src="js/erp-cats.js?v=prod1220b"></script>
-<script src="js/erp-nav7.js?v=prod1220b"></script>
-<script src="js/erp-v7.js?v=prod1220b"></script>
+<script src="js/erp-v2.js?v=prod1220c"></script>
+<script src="js/erp-cats.js?v=prod1220c"></script>
+<script src="js/erp-nav7.js?v=prod1220c"></script>
+<script src="js/erp-v7.js?v=prod1220c"></script>
 </body>
 </html>

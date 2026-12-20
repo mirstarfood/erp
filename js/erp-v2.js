@@ -1146,6 +1146,7 @@
     const rows = ledgerRows();
     st.ledRows = rows;
     const u = st.ui.ledger;
+    if (ledgerWide() && !rows.slice(0, u.limit).some(t => t.id === u.sel)) u.sel = null;
     if (!rows.length) return { html: '<p class="pc-note">이 조건의 기록이 없습니다.</p>', total: 0 };
     const shown = rows.slice(0, u.limit);
     const cnt = {};
@@ -1198,7 +1199,7 @@
         '<div class="chips pc-chips" id="ledChips"></div>' +
         '<div class="pc-listhead"><span>품목 / 업체·비고</span><span>날짜</span><span>수량</span></div>' +
         '<div class="pc-list" id="ledList"></div></section>' +
-        '<section class="pc-right" aria-label="기록 상세정보"><div class="pc-panelhead"><h2>기록 상세정보</h2></div>' +
+        '<section class="pc-right" aria-label="기록 상세정보"><div class="pc-panelhead"><h2>기록 상세정보</h2><button type="button" class="b1 sm" data-act="tclose" hidden>선택 해제</button></div>' +
         '<div class="pc-detail" id="ledDetail"></div></section></div></div>';
     } else {
       $("#main").innerHTML =
@@ -1225,9 +1226,11 @@
     const cnt = $("#ledCount");
     const nd = noData();
     const det = $("#ledDetail");
+    const clear = det?.parentElement.querySelector('[data-act="tclose"]');
     if (nd) {
       list.innerHTML = nd;
       if (det) det.innerHTML = "";
+      if (clear) clear.hidden = true;
       if (cnt) cnt.textContent = "";
       return;
     }
@@ -1240,8 +1243,8 @@
     if (cnt) cnt.textContent = body.total + "건";
     if (det) {
       const rows = st.ledRows || [];
-      if (rows.length && (u.sel == null || !rows.some((t) => t.id === u.sel))) u.sel = rows[0].id;
       const sel = rows.find((t) => t.id === u.sel);
+      if (clear) clear.hidden = !sel;
       det.innerHTML = sel ? ledDetailCard(sel) : ledDetailEmpty();
     }
   }

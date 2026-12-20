@@ -35,6 +35,7 @@ function switchDraft(mode){
     next={mode,cat:'M',wh:'F',date:todayStr(),lot:'',q:'',to:'',pr:'',nt:'',search:'',actual:'',busy:false,err:'',
       item:'',ipq:'',inl:{t:'돈',n:'',o:'',v:'',b:'',e:'',m:'',p:'',u:'kg'}};
   }
+  if(next.defaultDate===undefined)next.defaultDate=entryDrafts.has(mode)?T0:next.date;
   st.ui.entry=next;
   return next;
 }
@@ -201,7 +202,7 @@ function erpOpenEntryLot(L,mode,ws){
   closeSheet();
   const h=mode==='thaw'||mode==='refreeze'?'move':mode;
   if(mode==='out')erpPendingOutLot=L.id;
-  if(st.ui.route==='entry'&&location.hash==='#'+h){renderEntry();erpScrollToOutInfo()}else go(h);
+  if(st.ui.route==='entry'&&location.hash==='#'+h){renderEntry();erpScrollToOutInfo()}else if(PC_W())go(h,()=>{});else go(h);
   return true;
 }
 function erpPrioritizeLot(arr,e){const i=arr.findIndex(L=>L.id===e.lot);if(i>0)arr.unshift(arr.splice(i,1)[0]);return arr}

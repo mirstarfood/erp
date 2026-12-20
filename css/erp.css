@@ -1569,6 +1569,7 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 
 /* 패널 머리글은 h2 + 오른쪽 묶음(정렬·입고등록) */
 .pcstock .pc-panelhead h2{flex:none}
+#main .pcstock .pc-right .pc-panelhead > .b1[hidden]{display:none}
 
 /* 기록 목록: 재고현황 목록행과 같은 3열 리듬 */
 .led-row .pc-ptext b{display:block}

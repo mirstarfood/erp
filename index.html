@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1221c">
+<link rel="stylesheet" href="css/erp.css?v=menu1220a">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=prod1221c">
@@ -624,7 +624,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=prod1221e"></script>
+<script src="js/erp-nav.js?v=menu1220a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/backend.js?v=logic1221a"></script>
 <script src="js/cal.js?v=prod1221c"></script>
@@ -920,7 +920,45 @@ function syncMasterCounts(){
   const a=box.querySelector('[data-k="master.tab"][data-v="items"] span'),b=box.querySelector('[data-k="master.tab"][data-v="parts"] span');
   if(a)a.textContent=nI;if(b)b.textContent=nP;
 }
-function go(r){if(location.hash==='#'+r)route();else location.hash=r}
+let menuScreen='', menuIntent=null, lastMoveMode='thaw';
+function go(r,prepare){
+  menuIntent=prepare?{hash:r,prepare}:null;
+  if(location.hash==='#'+r)route();else location.hash=r;
+}
+function resetMenuView(key){
+  // These are visit-local controls, not saved view/layout preferences or transaction drafts.
+  const ui=st.ui,ym=ymOf(todayStr());
+  ui.cat='all';
+  if(key==='stock'){
+    freshStock();
+    Object.assign(ui.stock,{sort:'exp',reverseSort:false,sel:'',pcLot:null,pcHistory:true,pcCat:null,pg:1,mlim:50,opt:false});
+    ui.stock.open.clear();ui.stock.shut.clear();
+  }else if(key==='ledger'){
+    Object.assign(ui.ledger,{q:'',f:{},from:ym+'-01',to:lastDay(ym),limit:150,sel:null,showVoid:false});
+  }else if(key==='items'||key==='parts'){
+    Object.assign(ui.master,{q:'',off:false,pk:'all',unc:false});
+  }else if(key==='report'){
+    Object.assign(ui.report,{ym,wh:'all'});
+  }else if(key==='cal'&&window.ERPCal?.S){
+    Object.assign(ERPCal.S,{filt:'all',tq:'',tfilt:'open'});
+  }
+}
+function hasEntryDraft(e){
+  const I=e.inl;
+  return e.busy||[e.q,e.boxes,e.actual,e.to,e.pr,e.nt,I.e,I.m].some(v=>String(v??'').trim()!=='')||
+    e.date!==(e.defaultDate??T0)||
+    (!e.item&&[I.n,I.o,I.v,I.b,I.p].some(Boolean))||
+    (e.item&&I.p!==e.itemPriceDefault);
+}
+function resetEntryVisit(e,keepSelection){
+  if(keepSelection||e.busy||st.entrySaving)return;
+  e.search='';e.ipq='';e.err='';
+  if(!hasEntryDraft(e)){
+    e.lot='';e.item='';e.date=e.defaultDate=todayStr();
+    e.cat='M';e.wh='F';
+    Object.assign(e.inl,{t:'돈',n:'',o:'',v:'',b:'',e:'',m:'',p:'',u:'kg'});
+  }
+}
 function noData(){
   if(st.conn==='none')return '<div class="card empty">데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</div>';
   if(!st.seen.lots||!st.seen.led)return '<div class="card empty">데이터를 불러오는 중입니다.</div>';
@@ -1468,7 +1506,7 @@ function applyItem(it){
   const e=st.ui.entry,I=e.inl,c=it.c;
   if(e.item!==it.id){e.q='';e.boxes=''}e.item=it.id;e.cat=c;e.wh=itemWh(it);
   Object.assign(I,{t:c==='M'?(it.t||''):'',n:it.n||'',o:it.o||'',v:it.v||'',b:it.b||'',u:itemUnit(it)});
-  const lp=itemLastPrice(it);I.p=lp==null?'':String(lp);
+  const lp=itemLastPrice(it);I.p=e.itemPriceDefault=lp==null?'':String(lp);
   e.ipq='';e.err='';
 }
 function useItem(id){
@@ -2269,7 +2307,7 @@ document.addEventListener('click',ev=>{
   switch(act){
     case'set':{const k=a.dataset.k;if(k.startsWith('entry.')&&st.entrySaving)break;if(k==='entry.wh'&&e.wh!==v){e.q='';e.boxes='';e.actual=''}setPath(k,v);
       if(k.startsWith('report.'))renderReport();
-      else if(k.startsWith('master.')){if(k==='master.tab'){st.ui.master.q='';st.ui.master.unc=false}renderMaster()}
+      else if(k.startsWith('master.')){if(k==='master.tab'){if(PC_W()){go(v);break}st.ui.master.q='';st.ui.master.unc=false}renderMaster()}
       else if(k.startsWith('entry.')){const L=st.lots.get(e.lot);/* v20: 출고 창고를 바꿔 그 창고 재고가 없어도 로트를 지우거나 다른 창고로 튀지 않고 재선택 안내를 남깁니다. */if(e.mode!=='in'&&L&&(!pickable(L)||(e.mode!=='adj'&&e.mode!=='out'&&!(availOf(L)>1e-9))))e.lot='';e.err='';renderEntry()}
       break}
     case'cat':st.ui.cat=v;saveCat(v);st.ui.stock.limit=150;st.ui.ledger.limit=150;st.ui.stock.flag='';renderPage();break;
@@ -2278,30 +2316,31 @@ document.addEventListener('click',ev=>{
     case'tglOff':toggleOff(a.dataset.k,a.dataset.id,a);break;
     case'mode':if(st.entrySaving)break;e=switchDraft(v);e.err='';{const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(v!=='adj'&&v!=='in'&&v!=='out'&&!(availOf(L)>1e-9))))e.lot=''}renderEntry();break;
     case'ecat':if(st.entrySaving||e.cat===v)break;setEntryCat(v);e.err='';e.q='';e.boxes='';e.actual='';if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot='';renderEntry();break;
-    case'catStock':if(st.ui.cat===v){if(st.ui.route!=='stock')go('stock');break}st.ui.cat=v;saveCat(v);freshStock();saveRoom('all');go('stock');break;
+    case'catStock':if(PC_W()&&st.ui.route!=='stock'){go('stock',()=>{st.ui.cat=v;saveCat(v);saveRoom('all')});break}if(st.ui.cat===v){if(st.ui.route!=='stock')go('stock');break}st.ui.cat=v;saveCat(v);freshStock();saveRoom('all');go('stock');break;
     case'meat':e.inl.t=v;a.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===a)));break;
     case'pick':if(e.busy||st.entrySaving)break;if(e.lot!==a.dataset.id){e.q='';e.boxes='';e.actual=''}e.lot=a.dataset.id;e.err='';clearErrs($('#entryForm'));renderEntry();{const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');if(q&&PC_W())q.focus()}break;
     case'all':if(e.lot){e.q=String(availOf(st.lots.get(e.lot)));e.boxes='';const q=$('[data-f="entry.q"]'),b=$('[data-f="entry.boxes"]');if(q)q.value=e.q;if(b)b.value='';updateQPrev()}break;
     case'useItem':if(st.entrySaving)break;useItem(a.dataset.id);break;
     case'itemFromEntry':openItem(null,{c:e.cat,n:(e.ipq||'').trim(),u:DEF_UNIT[e.cat]},true);break;
     case'clearItem':if(st.entrySaving)break;clearItem();break;
-    case'flag':if(v)freshStock();st.ui.stock.flag=v||'';st.ui.stock.zero=false;st.ui.stock.limit=150;if(st.ui.route==='stock')renderStock();else go('stock');break;
-    case'noprice':freshStock();st.ui.stock.flag='noprice';st.ui.stock.zero=true;go('stock');break;
-    case'prodLots':freshStock();st.ui.stock.q=v;if(st.ui.route==='stock')renderStock();else go('stock');break;
+    case'flag':if(PC_W()&&st.ui.route!=='stock'){go('stock',()=>{st.ui.stock.flag=v||''});break}if(v)freshStock();st.ui.stock.flag=v||'';st.ui.stock.zero=false;st.ui.stock.limit=150;if(st.ui.route==='stock')renderStock();else go('stock');break;
+    case'noprice':if(PC_W()&&st.ui.route!=='stock'){go('stock',()=>{st.ui.stock.flag='noprice';st.ui.stock.zero=true});break}freshStock();st.ui.stock.flag='noprice';st.ui.stock.zero=true;go('stock');break;
+    case'prodLots':if(PC_W()&&st.ui.route!=='stock'){closeSheet();go('stock',()=>{st.ui.stock.q=v});break}freshStock();st.ui.stock.q=v;if(st.ui.route==='stock')renderStock();else go('stock');break;
     case'showZero':st.ui.stock.zero=true;renderStock();break;
     case'psel':{if(stockWide()){st.ui.stock.sel=v;st.ui.stock.pcLot=null;st.ui.stock.pcHistory=true;updateStock()}else{st.sheet={prod:v};renderSheet()}break}
     case'pcLot':{const L=st.lots.get(v);if(st.ui.route!=='stock'||!stockWide()||!L)break;st.ui.stock.sel=prodKey(L);st.ui.stock.pcLot=L.id;updateStock();break}
     case'pcLotClose':st.ui.stock.pcLot=null;updateStock();break;
+    case'pcStockClear':{const u=st.ui.stock;const prev=[...document.querySelectorAll('#pcList [aria-pressed="true"]')][0]?.dataset.v;u.sel='';u.pcLot=null;u.pcHistory=true;updateStock();focusPriorRow('#pcList',prev);break}
     case'pcHistory':st.ui.stock.pcHistory=st.ui.stock.pcHistory===false;updateStock();break;
     case'pcLotGo':{if(st.canWrite===false||a.disabled)break;const L=st.lots.get(a.dataset.id);if(L)openEntryLot1(L,v,stockWs());break}
     case'pcLotEdit':{if(st.canWrite===false)break;const L=st.lots.get(a.dataset.id);if(!L)break;st.sheet={id:L.id,editing:true,form:{c:catOf(L),t:L.t||'돈',n:L.n,o:L.o,v:L.v,b:L.b,i:L.i,m:L.m||'',e:L.e,u:unitOf(L),p:L.p,s:storeOf(L),packBox:L.packBox||'',packKg:L.packKg||''}};renderSheet();break}
     case'pout':{const r=stockRows(),p=groupProds(r.arr,r.val,r.ws).find(x=>x.k===v);if(!p)break;const L=p.lots.filter(x=>r.val(x)>1e-9).sort((a,b)=>String(a.e||'9999').localeCompare(String(b.e||'9999')))[0];if(L)openEntryLot1(L,'out',r.ws);else toast('출고할 재고가 없습니다.');break}
-    case'pledger':{const u=st.ui.ledger;u.q=v;u.f={};u.from='';u.to='';u.limit=150;closeSheet();go('ledger');break}
+    case'pledger':{const apply=()=>Object.assign(st.ui.ledger,{q:v,f:{},from:'',to:'',limit:150,sel:null});closeSheet();if(PC_W())go('ledger',apply);else{const u=st.ui.ledger;u.q=v;u.f={};u.from='';u.to='';u.limit=150;go('ledger')}break}
     case'ereset':if(e.busy||st.entrySaving)break;Object.assign(e,{q:'',boxes:'',nt:'',actual:'',to:'',pr:'',lot:'',err:'',search:''});e.item='';e.ipq='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''});renderEntry();break;
     case'eto':{e.to=v;const el=$('[data-f="entry.to"]');if(el)el.value=v;document.querySelectorAll('.qchips button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));break}
     case'moremenu':moreMenu(true);break;
     case'tsel':{if(ledgerWide()){st.ui.ledger.sel=v;updateLedger()}else openTx(v);break}
-    case'tclose':st.ui.ledger.sel=null;updateLedger();break;
+    case'tclose':{const prev=st.ui.ledger.sel;st.ui.ledger.sel=null;updateLedger();focusPriorRow('#ledList',prev);break}
     case'todaySheet':st.sheet={today:true};renderSheet();break;
     case'pshift':shiftPeriod(Number(v));break;
     case'moreclose':moreMenu(false);break;
@@ -2412,15 +2451,47 @@ function renderPage(){
   if(r==='home')renderHome();else if(r==='stock')renderStock();else if(r==='entry')renderEntry();else if(r==='ledger')renderLedger();else if(r==='master')renderMaster();else renderReport();
   document.querySelectorAll('#main .dt').forEach(dtHint);
 }
+function focusPriorRow(list,prev){
+  const node=$(list);
+  if(!node)return;
+  const row=prev&&[...node.querySelectorAll('button[data-v]')].find(b=>b.dataset.v===prev);
+  (row||node.closest('.pc-left')?.querySelector('input[type="search"]'))?.focus({preventScroll:true});
+}
 function route(){
   let hs=location.hash.replace(/^#/,'');let pp=hs.split('/');
   if(pp[0]==='tasks'){pp[0]='cal';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 옛 #tasks 링크·알림은 캘린더로 (일정은 그대로 열립니다) */
   if(pp[0]==='home'){pp[0]='stock';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 홈이 없어졌으므로 옛 #home 링크는 재고현황으로 */
   const h=hs.split('/')[0];let r=ROUTES.includes(h)?h:'stock';const al=ALIAS[h];
-  if(al){r=al[0];
-    if(r==='entry'){let e=st.ui.entry,m=al[1];if(!(m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze'))&&e.mode!==m){e=switchDraft(m);e.err='';const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>1e-9))))e.lot=''}}
-    else if(st.ui.master.tab!==al[1]){st.ui.master.tab=al[1];st.ui.master.q=''}}
-  const changed=r!==st.ui.route||!!al;st.ui.route=r;moreMenu(false);renderPage();if(changed)window.scrollTo(0,0);erpScrollToOutInfo();
+  if(al)r=al[0];
+  const e=st.ui.entry,m=r==='entry'?(al?.[1]||e.mode):'';
+  const key=r==='entry'?(m==='thaw'||m==='refreeze'?'move':m):r==='master'?(al?.[1]||st.ui.master.tab):r;
+  const changed=r!==st.ui.route||!!al;
+  const fresh=PC_W()&&key!==menuScreen;
+  const prepare=menuIntent?.hash===h?menuIntent.prepare:null;
+  menuIntent=null;
+  if(fresh){
+    if(menuScreen==='move'&&(e.mode==='thaw'||e.mode==='refreeze'))lastMoveMode=e.mode;
+    if(st.sheet&&!st.sheet.editing)closeSheet();
+    rClose();resetMenuView(key);
+  }
+  if(r==='entry'){
+    const move=m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze');
+    const nextMode=fresh&&key==='move'&&!prepare?
+      ([lastMoveMode,lastMoveMode==='thaw'?'refreeze':'thaw'].find(mode=>{
+        const draft=e.mode===mode?e:entryDrafts.get(mode);
+        return draft&&hasEntryDraft(draft);
+      })||'thaw'):(move?e.mode:m);
+    if(nextMode!==e.mode){
+      const next=switchDraft(nextMode),L=st.lots.get(next.lot);
+      next.err='';
+      if(!prepare&&!(fresh&&hasEntryDraft(next))&&L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>1e-9))))next.lot='';
+    }
+    if(fresh)resetEntryVisit(st.ui.entry,!!prepare);
+  }else if(r==='master'&&al&&st.ui.master.tab!==al[1]){
+    st.ui.master.tab=al[1];st.ui.master.q='';
+  }
+  if(prepare)prepare();
+  menuScreen=key;st.ui.route=r;moreMenu(false);renderPage();if(changed||fresh)window.scrollTo(0,0);erpScrollToOutInfo();
 }
 /* ---------- ERP layout ---------- */
 const i2=d=>'<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
@@ -2612,11 +2683,12 @@ function pcStockRender(box,arr,val,ws,notes){
    '<div class="chips pc-chips" id="stockChips"></div>'+
    '<div class="stk-notice" id="pcNotice"></div>'+
    '<div class="pc-listhead" id="pcListHead"></div><div class="pc-list" id="pcList"></div></section>'+
-   '<section class="pc-right" aria-label="상품 상세"><div class="pc-panelhead"><h2>상세정보</h2></div><div class="pc-detail" id="pcDetail"></div></section></div>';
+   '<section class="pc-right" aria-label="상품 상세"><div class="pc-panelhead"><h2>상세정보</h2><button type="button" class="b1 sm" data-act="pcStockClear" hidden>선택 해제</button></div><div class="pc-detail" id="pcDetail"></div></section></div>';
  }
  const ch=$('#stockChips');if(ch)ch.innerHTML=chipsHtml('stock');
  if(u.pcCat!==st.ui.cat){u.pcLot=null;u.pcHistory=true;u.pcCat=st.ui.cat}
- if(!byKey.has(u.sel))u.sel=prods[0]?.k||'';
+ const selectable=u.view==='prod'?prods.slice(0,u.limit).some(x=>x.k===u.sel):arr.slice(0,u.limit).some(x=>prodKey(x)===u.sel&&x.id===u.pcLot);
+ if(!selectable)u.sel='';
  const p=byKey.get(u.sel);
  if(u.pcLot&&!p?.lots.some(x=>x.id===u.pcLot))u.pcLot=null;
  const head=$('#pcListHead');
@@ -2631,6 +2703,7 @@ function pcStockRender(box,arr,val,ws,notes){
   list.innerHTML=(shown.length?shown.join(''):'<p class="pc-note">조건에 맞는 재고가 없습니다.</p>')+(total>shown.length?'<button type="button" class="more1" data-act="more" data-k="stock">'+(total-shown.length)+'개 더 보기</button>':'');
   list.scrollTop=keep;
  }
+ const clear=box.querySelector('[data-act="pcStockClear"]');if(clear)clear.hidden=!p;
  const det=$('#pcDetail');
  if(det){
   const keep=det.dataset.sel===u.sel?det.scrollTop:0;
@@ -2713,7 +2786,6 @@ function updateStock(){
   if(!arr.length){box.innerHTML=sum+'<div class="stk-body"><p class="dempty pad">'+(hid?'지금 재고가 있는 로트 중에는 없습니다.':(stockRoom()&&!u.q.trim()&&!u.flag&&!fCount('stock')?ROOM[stockRoom()]+'에 재고가 없습니다.':'조건에 맞는 재고가 없습니다.'))+'</p></div>';return}
   if(prods){
     const wide=stockWide();
-    if(wide&&!prods.some(p=>p.k===u.sel))u.sel=prods[0].k;
     const shown=prods.slice(0,u.limit),selP=wide?prods.find(p=>p.k===u.sel):null;
     box.innerHTML=sum+'<div class="stk-body"><div class="plist">'+shown.map(prodRow).join('')+
       (prods.length>shown.length?'<button type="button" class="more1" data-act="more" data-k="stock">'+(prods.length-shown.length)+'종 더 보기</button>':'')+'</div>'+
@@ -3045,7 +3117,7 @@ function updateLedger(){
     return;
   }
   const wide=ledgerWide(),shown=rows.slice(0,u.limit);
-  if(wide&&u.sel===undefined)u.sel=shown[0].id;
+  if(wide&&!shown.some(t=>t.id===u.sel))u.sel=null;
   const cnt={};for(const t of rows)cnt[t.d]=(cnt[t.d]||0)+1;
   const groups=[];let cur=null;for(const t of shown){if(!cur||cur.d!==t.d){cur={d:t.d,list:[]};groups.push(cur)}cur.list.push(t)}
   const head='<thead><tr><th style="width:8%">시각</th><th style="width:10%">종류</th><th>품목</th><th style="width:11%">보관</th><th class="r" style="width:13%">수량</th><th class="r" style="width:13%">금액(원)</th><th style="width:9%">작성자</th></tr></thead>';
@@ -3173,7 +3245,7 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=prod1221d"></script>
+<script src="js/erp-v2.js?v=menu1220a"></script>
 <script src="js/erp-cats.js?v=logic1221a"></script>
 <script src="js/erp-nav7.js?v=logic1221a"></script>
 <script src="js/erp-v7.js?v=logic1221a"></script>

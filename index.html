@@ -559,30 +559,57 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
-.in-pc-context,.in-pc-search-help{display:none}
+.in-pc-context,.in-pc-search-help,.entry-pc-context,.entry-pc-head{display:none}
 @media (min-width:951px){
-  #main:has(> .eg3.ein) > .in-pc-context{
+  #main:has(> .eg3.ein) > .in-pc-context,
+  #main:has(#entryLotTools) > .entry-pc-context{
     display:flex;align-items:center;flex:none;box-sizing:border-box;
     height:39px;margin:0 0 10px;padding:0 12px;
     color:#53647A;font-size:13px;
   }
-  #main .eg3.ein .side-tools#ipBox{
+  #main .eg3.ein .side-tools#ipBox,
+  #main .eg3 .side-tools#entryLotTools{
     display:grid;grid-template-rows:34px 34px;gap:8px;
     height:97px;min-height:97px;padding:10px 12px 11px;
   }
-  #main .eg3.ein #ipBox>.srch,
-  #main .eg3.ein #ipBox>.srch input,
-  #main .eg3.ein .r-tools>.srch,
-  #main .eg3.ein .r-tools>.srch input{
+  #main .eg3 #ipBox>.srch,
+  #main .eg3 #ipBox>.srch input,
+  #main .eg3 #entryLotTools>.srch,
+  #main .eg3 #entryLotTools>.srch input,
+  #main .eg3 .e-main:has(>#entryForm)>.r-tools>.srch,
+  #main .eg3 .e-main:has(>#entryForm)>.r-tools>.srch input{
     height:34px;min-height:34px;max-height:34px;
   }
-  #main .eg3.ein #ipBox>.srch .i2,
-  #main .eg3.ein .r-tools>.srch .i2{top:8px}
+  #main .eg3 #ipBox>.srch .i2,
+  #main .eg3 #entryLotTools>.srch .i2,
+  #main .eg3 .e-main:has(>#entryForm)>.r-tools>.srch .i2{top:8px}
   #main .eg3.ein .in-pc-search-help{
     display:flex;align-items:center;
     color:#53647A;font-size:12px;
   }
-  #main .eg3.ein #itemPick{padding-top:0}
+  #main .eg3.ein #itemPick,
+  #main .eg3:has(#entryLotTools) #pickWrap{padding-top:0;border-top:0}
+  #main:has(#entryLotTools) > .entry-pc-context:has(.entry-pc-cats){
+    gap:12px;padding:0;border-bottom:1px solid #DCE2EA;
+  }
+  #main .entry-pc-cats{display:flex;align-self:stretch;gap:3px;flex:none}
+  #main .entry-pc-cats button{
+    height:38px;padding:0 15px;border:0;border-bottom:2px solid transparent;
+    background:transparent;color:#53647A;font:inherit;white-space:nowrap;cursor:pointer;
+  }
+  #main .entry-pc-cats button[aria-pressed="true"]{
+    color:#2058BB;border-bottom-color:#3677EE;font-weight:650;
+  }
+  #main .entry-pc-context small{font-size:12px;color:#53647A}
+  #main #entryLotTools>.side-row:has(>.e-cats),
+  #main #entryLotTools>.es-note{display:none}
+  #main .eg3 .entry-pc-head{
+    display:flex;align-items:center;justify-content:space-between;flex:none;
+    position:sticky;top:0;z-index:1;
+    height:42px;box-sizing:border-box;padding:7px 13px;
+    border-bottom:1px solid #DFE4EB;background:#F4F6F9;
+    color:#4C5869;font-size:12px;font-weight:500;
+  }
   #main .eg3.ein #itemPick>.iph:first-child{
     display:flex;align-items:center;flex:none;
     height:42px;box-sizing:border-box;
@@ -2722,11 +2749,15 @@ function renderEntry(){
   }else{
     const segMove=moving?'<div class="side-row"><div class="mv-dir" role="group" aria-label="이동 방향">'+[['thaw','해동','냉동→냉장'],['refreeze','재냉동','냉장→냉동']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0])+'"><b>'+o[1]+'</b><span>'+o[2]+'</span></button>').join('')+'</div></div>':'';
     const segRoom=(!moving&&e.cat==='M')?'<div class="side-row"><div class="seg2" role="group" aria-label="창고">'+[['F','냉동고'],['R','냉장고']].map(o=>'<button type="button" data-act="set" data-k="entry.wh" data-v="'+o[0]+'" aria-pressed="'+(e.wh===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>':'';
-    const segCat=moving?'':'<div class="side-row"><div class="e-cats" role="group" aria-label="구분">'+CATS.map(x=>'<button type="button" data-act="ecat" data-v="'+x.k+'" aria-pressed="'+(e.cat===x.k)+'">'+x.label+'</button>').join('')+'</div></div>';
+    const catButtons=moving?'':CATS.map(x=>'<button type="button" data-act="ecat" data-v="'+x.k+'" aria-pressed="'+(e.cat===x.k)+'">'+x.label+'</button>').join('');
+    const segCat=moving?'':'<div class="side-row"><div class="e-cats" role="group" aria-label="구분">'+catButtons+'</div></div>';
+    h+=moving?'<div class="entry-pc-context">이동 방향을 확인하고 옮길 로트를 선택하세요.</div>':
+      '<div class="entry-pc-context"><div class="entry-pc-cats" role="group" aria-label="구분">'+catButtons+'</div>'+
+      (e.mode==='adj'?'<small>검색하면 재고가 0인 로트도 보입니다</small>':'')+'</div>';
     left='<aside class="e-side" aria-label="로트 선택"><div class="es-h"><h2>'+(moving?ROOM[entryWh()]+' 원료육 로트':'로트 선택')+'</h2><small>'+(moving?'원료육만 옮길 수 있습니다':'소비기한 빠른 순')+'</small></div>'+
-      '<div class="side-tools"><label class="srch">'+IC2.search+'<input type="search" data-f="entry.search" value="'+esc(e.search)+'" placeholder="품목명, 업체, 브랜드 검색" aria-label="로트 검색"></label>'+segMove+segRoom+segCat+
+      '<div class="side-tools" id="entryLotTools"><label class="srch">'+IC2.search+'<input type="search" data-f="entry.search" value="'+esc(e.search)+'" placeholder="품목명, 업체, 브랜드 검색" aria-label="로트 검색"></label>'+segMove+segRoom+segCat+
       (e.mode==='adj'?'<small class="es-note">검색하면 재고가 0인 로트도 보입니다</small>':'')+'</div>'+
-      '<div class="es-list" id="pickWrap"><div id="lotList"></div></div></aside>';
+      '<div class="es-list" id="pickWrap"><div class="entry-pc-head"><span>품목명 / 업체</span><span>재고</span></div><div id="lotList"></div></div></aside>';
   }
   const secT={in:'입고 정보',out:'출고 정보',thaw:'해동 정보',refreeze:'재냉동 정보',adj:'조정 정보'}[e.mode];
   let _tb='<button type="button" class="todaybtn" data-act="todaySheet" aria-label="오늘 등록내역 보기">오늘 등록내역 <b id="todayCnt">'+todayRows().length+'건</b></button>';

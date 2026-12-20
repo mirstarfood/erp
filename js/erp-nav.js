@@ -50,7 +50,7 @@ function stockNotes(arr,val){
     const u=unitOf(L);
     units.set(u,(units.get(u)||0)+val(L));
   }
-  const notes=[...units].map(([u,q])=>'<span>합계 '+esc(fq(round2(q),u))+'</span>');
+  const notes=[...units].map(([u,q])=>'<span>합계 '+esc(fq(qtyDelta3(q),u))+'</span>');
   if(missing)notes.push('<span>단가 등록 '+(arr.length-missing)+'개 · 미등록 '+missing+'개 (금액 합계 제외)</span>');
   return notes.join('');
 }
@@ -91,15 +91,15 @@ function cancellationPlan(id){
   const balances=new Map(),removed=new Map();
   for(const row of st.txs){
     if(row.vd||row.l!==t.l||!affected.has(row.w))continue;
-    const balance=round2((balances.get(row.w)||0)+row.q);
+    const balance=qtyDelta3((balances.get(row.w)||0)+row.q);
     balances.set(row.w,balance);
     if(rows.includes(row))removed.set(row.w,row.q);
     const delta=removed.get(row.w)||0;
-    if(delta>0&&round2(balance-delta)<0)
-      return {error:row.d+' '+ROOM[row.w]+' 재고가 '+fq(round2(balance-delta),unit)+'이 됩니다. 후속 출고·이동·조정 내역을 먼저 확인하세요.'};
+    if(delta>0&&qtyDelta3(balance-delta)<0)
+      return {error:row.d+' '+ROOM[row.w]+' 재고가 '+fq(qtyDelta3(balance-delta),unit)+'이 됩니다. 후속 출고·이동·조정 내역을 먼저 확인하세요.'};
   }
   for(const r of rows){
-    const after=round2(s[r.w]-r.q);
+    const after=qtyDelta3(s[r.w]-r.q);
     if(after<0&&r.q>0)return {error:ROOM[r.w]+' 재고가 '+fq(after,unit)+'이 됩니다. 후속 출고·이동·조정 내역을 먼저 확인하세요.'};
     preview.push(ROOM[r.w]+' '+fq(s[r.w],unit)+' → '+fq(after,unit));
   }
@@ -117,7 +117,7 @@ function receiptPreview(q){
   if(!it||!(q>0))return '';
   const lot=findLot(entryKey()),room=itemWh(it),unit=itemUnit(it);
   const before=lot?(it.c==='M'?stockOf(lot.id)[room]:totOf(lot.id)):0;
-  return ROOM[room]+' '+fq(before,unit)+' → '+fq(round2(before+q),unit);
+  return ROOM[room]+' '+fq(before,unit)+' → '+fq(qtyDelta3(before+q),unit);
 }
 
 /* Stock filter, sort and exact-lot shortcuts for ERP. */
@@ -133,7 +133,7 @@ function erpOriginOptions(lots){
 }
 function erpStorageValues(L){
   if(catOf(L)!=='M')return [WHN[storeOf(L)]].filter(Boolean);
-  const s=lotStock(L);return ['F','R','A'].filter(w=>s[w]>0.004).map(w=>WHN[w]);
+  const s=lotStock(L);return ['F','R','A'].filter(w=>s[w]>1e-9).map(w=>WHN[w]);
 }
 function erpRoomButtons(){
   if(st.ui.cat!=='M')return '';
@@ -178,13 +178,13 @@ document.addEventListener('change',e=>{
 function erpOpenEntryLot(L,mode,ws){
   if(!L||L._missing)return false;
   const s=stockOf(L.id),isM=catOf(L)==='M';
-  if(mode==='out'&&totOf(L.id)<=0.004){toast('출고할 재고가 없습니다.');return false}
+  if(mode==='out'&&totOf(L.id)<=1e-9){toast('출고할 재고가 없습니다.');return false}
   const current=st.ui.entry;
   if(current.busy||entryDrafts.get(mode)?.busy){toast('등록 처리 중입니다.');return false}
   const e=switchDraft(mode);
   /* v20: 표에서 고른 행의 창고(ws.explicit)는 재고가 없어도 그대로 유지해 냉동으로 자동 전환하지 않습니다. */
   const explicit=!!(ws&&ws.explicit)&&ws.length===1&&(ws[0]==='F'||ws[0]==='R');
-  const targetWh=isM?(explicit?ws[0]:(ws.includes('R')&&!ws.includes('F')&&s.R>0.004?'R':s.F>0.004?'F':s.R>0.004?'R':'F')):DEF_WH[catOf(L)];
+  const targetWh=isM?(explicit?ws[0]:(ws.includes('R')&&!ws.includes('F')&&s.R>1e-9?'R':s.F>1e-9?'F':s.R>1e-9?'R':'F')):DEF_WH[catOf(L)];
   if(e.lot!==L.id||e.wh!==targetWh){e.q='';e.actual=''}
   setEntryCat(catOf(L));if(isM&&(mode==='out'||mode==='adj'))e.wh=targetWh;
   e.lot=L.id;e.search=String(L.n||'');e.err='';

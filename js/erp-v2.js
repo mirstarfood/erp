@@ -51,8 +51,8 @@
     if (!L) return "F";
     if (catOf(L) !== "M") return storeOf(L);
     const s = stockOf(L.id);
-    if (s.F > 0.004) return "F";
-    if (s.R > 0.004) return "R";
+    if (s.F > 1e-9) return "F";
+    if (s.R > 1e-9) return "R";
     return storeOf(L) === "R" ? "R" : "F";
   }
   /* v20: 출고 창에서 뺄 창고. 고른 창고(F/R)가 있으면 재고가 0이어도 그대로 유지합니다(냉동으로 자동 전환 금지).
@@ -62,7 +62,7 @@
     if (!L || catOf(L) !== "M") return L ? storeOf(L) : prefer === "R" ? "R" : "F";
     if (prefer === "R" || prefer === "F") return prefer;
     const s = stockOf(L.id);
-    const hasF = round2(s.F) > 0.004, hasR = round2(s.R) > 0.004;
+    const hasF = qtyDelta3(s.F) > 1e-9, hasR = qtyDelta3(s.R) > 1e-9;
     if (st.ui.stock && st.ui.stock.room === "R" && hasR) return "R";
     if (hasF) return "F";
     if (hasR) return "R";
@@ -72,12 +72,12 @@
   /* v19: 출고 품목 고르기는 재고현황의 검색·분류·창고 필터와 무관하게 전체 재고에서 찾습니다. */
   function allOutRows() {
     const ws = WHS;
-    const arr = [...st.lots.values()].filter((L) => !L._missing && totOf(L.id) > 0.004);
+    const arr = [...st.lots.values()].filter((L) => !L._missing && totOf(L.id) > 1e-9);
     const val = (L) => {
       const s = lotStock(L);
       let a = 0;
       for (const w of ws) a += s[w] || 0;
-      return round2(a);
+      return qtyDelta3(a);
     };
     return { arr: arr, val: val, ws: ws };
   }
@@ -109,7 +109,7 @@
   function ctxOptions(p) {
     const m = new Map();
     for (const L of p.lots) {
-      if (totOf(L.id) <= 0.004) continue;
+      if (totOf(L.id) <= 1e-9) continue;
       const k = [S(L.o), S(L.v), S(L.b)].join("|");
       if (!m.has(k)) m.set(k, { o: S(L.o), v: S(L.v), b: S(L.b) });
     }
@@ -194,7 +194,7 @@
     const p = qeProduct();
     if (!p) return [];
     return p.lots
-      .filter((L) => totOf(L.id) > 0.004)
+      .filter((L) => totOf(L.id) > 1e-9)
       .sort((a, b) => (String(a.e || "9999") < String(b.e || "9999") ? -1 : String(a.e || "9999") > String(b.e || "9999") ? 1 : 0));
   }
 
@@ -528,7 +528,7 @@
     const r = allOutRows();
     const t = S(qs).toLowerCase();
     return groupProds(r.arr, r.val, r.ws)
-      .filter((x) => x.q > 0.004)
+      .filter((x) => x.q > 1e-9)
       .filter((x) => {
         if (!t) return true;
         const L = x.L || {};
@@ -545,14 +545,14 @@
     const f = s.F, r = s.R;
     const w = q.wh === "R" ? "R" : "F";
     const cur = w === "F" ? f : r;
-    const both = round2(f) > 0.004 && round2(r) > 0.004;
+    const both = qtyDelta3(f) > 1e-9 && qtyDelta3(r) > 1e-9;
     return '<div class="f full"><span class="fl">나갈 창고' + (both ? ' <span class="h">(냉동·냉장 모두 있음)</span>' : "") + '</span>' +
       '<div class="seg2 qe-wh" role="group" aria-label="나갈 창고">' +
       [["F", "냉동고"], ["R", "냉장고"]].map(function (o) {
         const amt = o[0] === "F" ? f : r;
         return '<button type="button" data-qact="qwh" data-v="' + o[0] + '" aria-pressed="' + (w === o[0]) + '">' + o[1] + " " + kg(amt) + " " + esc(un) + "</button>";
       }).join("") + "</div>" +
-      (cur <= 0.004 ? '<div class="neg" role="alert" style="font-size:12.5px;font-weight:600;margin-top:4px">' + esc(whEmptyReason(w)) + "</div>" : "") +
+      (cur <= 1e-9 ? '<div class="neg" role="alert" style="font-size:12.5px;font-weight:600;margin-top:4px">' + esc(whEmptyReason(w)) + "</div>" : "") +
       "</div>";
   }
   function outPickListHtml(qs) {
@@ -567,12 +567,12 @@
           const gw = x.w || {};
           if (x.c === "M") {
             const bits = [];
-            if (round2(gw.F || 0) > 0.004) bits.push('<span class="whp F">냉동</span>');
-            if (round2(gw.R || 0) > 0.004) bits.push('<span class="whp R">냉장</span>');
+            if (qtyDelta3(gw.F || 0) > 1e-9) bits.push('<span class="whp F">냉동</span>');
+            if (qtyDelta3(gw.R || 0) > 1e-9) bits.push('<span class="whp R">냉장</span>');
             if (!bits.length) { const w0 = storeOf(L); bits.push('<span class="whp ' + esc(w0) + '">' + esc(WHN[w0] || "") + "</span>"); }
             whHtml = bits.join("");
           } else {
-            const w0 = round2(gw.F || 0) > 0.004 ? "F" : round2(gw.R || 0) > 0.004 ? "R" : round2(gw.A || 0) > 0.004 ? "A" : storeOf(L);
+            const w0 = qtyDelta3(gw.F || 0) > 1e-9 ? "F" : qtyDelta3(gw.R || 0) > 1e-9 ? "R" : qtyDelta3(gw.A || 0) > 1e-9 ? "A" : storeOf(L);
             whHtml = '<span class="whp ' + esc(w0) + '">' + esc(WHN[w0] || "") + "</span>";
           }
           return (
@@ -796,12 +796,12 @@
       const dr0 = parseDateTxt(q.date), d0 = dr0 && dr0.iso ? dr0.iso : todayStr();
       const warns = [];
       if (expOutBlocked(L, d0)) warns.push("⚠ " + expOutReason(L));
-      else if (isM && cur <= 0.004) warns.push("⚠ " + whEmptyReason(w));
+      else if (isM && cur <= 1e-9) warns.push("⚠ " + whEmptyReason(w));
       if (!raw) return warns.join(" · ");
       const v = evalExpr(q.q);
       if (v == null || !Number.isFinite(v) || !(v > 0)) return warns.concat(["수량을 확인하세요."]).join(" · ");
       const where = isM ? ROOM[w] : "";
-      if (isM && cur <= 0.004) return warns.join(" · ");
+      if (isM && cur <= 1e-9) return warns.join(" · ");
       if (v > cur + 1e-9) return warns.concat([(where ? where + " " : "") + "재고(" + fq(cur, un) + ")보다 많이 뺄 수 없습니다."]).join(" · ");
       let out = (where ? where + " " : "재고 ") + fq(cur, un) + " → " + fq(cur - v, un);
       if (/[+\-*/()×xX÷]/.test(raw)) out = "= " + fq(v, un) + " · " + out;
@@ -844,6 +844,12 @@
     const dr = parseDateTxt(q.date);
     if (!dr.iso) return bad(dr.empty ? "날짜를 입력하세요." : "날짜를 확인하세요. 예: 11/20, 1120, 281120");
     const qDate = dr.iso;
+    const scope="quick:"+q.mode,sig=JSON.stringify([qDate,q.item,q.pk,q.lot,q.wh,S(q.e),S(q.mg),S(q.q),S(q.p),S(q.to),S(q.pr),S(q.nt)]);
+    if(pendingInventory(scope,sig)){
+      q.busy=true;
+      try{await finishQuickSave(scope,sig)}catch(err){bad(errMsg(err))}
+      return;
+    }
     if (locked(qDate)) return bad(ymLabel(ymOf(qDate)) + "은 마감된 달입니다.");
     const v = evalExpr(q.q);
     if (v == null || !Number.isFinite(v) || !(v > 0)) return bad("수량을 확인하세요.");
@@ -916,29 +922,23 @@
         /* v20: 소비기한이 출고일보다 지난 로트는 빠른 출고에서도 절대 일반 출고하지 않습니다. */
         if (expOutBlocked(L, qDate)) return bad(expOutReason(L));
         /* v20: 고른 창고에 재고가 없으면 냉동으로 바꾸지 않고 창고 재선택을 안내하며 막습니다. */
-        if (isM && cur <= 0.004) return bad(whEmptyReason(ow));
+        if (isM && cur <= 1e-9) return bad(whEmptyReason(ow));
         if (v > cur + 1e-9) return bad((isM ? ROOM[ow] : WHN[ow] || "") + " 재고(" + fq(cur, unitOf(L)) + ")보다 많이 뺄 수 없습니다.");
         recs.push({ _id: uid("t"), d: qDate, to: S(q.to), pr: S(q.pr), nt: S(q.nt), by: by, at: at, l: L.id, w: ow, q: -v, k: "출고" });
       }
-      if (lotRec) {
-        if (lotMerge) await st.db.doc("lots/" + lotDoc).update({ lots: { [lotId]: lotRec } });
-        else await upsert("lots", lotDoc, "lots", lotId, lotRec, st.lotDocs);
-        const doc = st.lotDocs.get(lotDoc) || {};
-        const lots = Object.assign({}, doc.lots || {});
-        lots[lotId] = Object.assign({}, lots[lotId] || {}, lotRec);
-        st.lotDocs.set(lotDoc, Object.assign({}, doc, { lots: lots }));
-      }
-      await addTx(recs);
-      recompute();
-      toast(ctx.n + " " + fq(v, ctx.u) + (q.mode === "in" ? " 입고했습니다" : " 출고했습니다"));
-      st.qe = null;
-      $("#pop").innerHTML = "";
-      /* 시트(품목 상세)에서 열었으면 시트도 닫아 최신 재고로 다시 그립니다. */
-      if (typeof closeSheet === "function" && document.querySelector("#sheet .panel")) closeSheet();
-      refreshAfterWrite();
+      const lots=lotRec?[[lotDoc,{[lotId]:lotRec}]]:[];
+      await finishQuickSave(scope,sig,inventoryPatches(recs,lots),
+        ctx.n + " " + fq(v, ctx.u) + (q.mode === "in" ? " 입고했습니다" : " 출고했습니다"));
     } catch (e) {
       bad(errMsg(e));
     }
+  }
+  async function finishQuickSave(scope,sig,patches,message){
+    toast(await commitInventory(scope,sig,patches,message));
+    st.qe=null;
+    $("#pop").innerHTML="";
+    if(typeof closeSheet==="function"&&document.querySelector("#sheet .panel"))closeSheet();
+    refreshAfterWrite();
   }
 
   function refreshAfterWrite() {
@@ -1347,7 +1347,7 @@
   }
   function sampleOut() {
     return [...st.lots.values()]
-      .filter((L) => !L._missing && totOf(L.id) > 0.004)
+      .filter((L) => !L._missing && totOf(L.id) > 1e-9)
       .sort((a, b) => (String(a.e || "9999") < String(b.e || "9999") ? -1 : 1))
       .slice(0, 4)
       .map((L) => [
@@ -1359,7 +1359,7 @@
         unitOf(L),
         L.e || "",
         ROOM[lotWh(L)] || WHN[lotWh(L)],
-        Math.min(10, round2(stockOf(L.id)[lotWh(L)] || totOf(L.id))),
+        Math.min(10, qtyDelta3(stockOf(L.id)[lotWh(L)] || totOf(L.id))),
         T(),
         "가공실",
         "",
@@ -1462,13 +1462,14 @@
       const sn = wb.SheetNames.find((n) => S(n) === want) || wb.SheetNames[0];
       rows = X.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "", raw: false });
     } catch (e) {
-      I.recs = [];
+      I.recs = [];I.intent="";
       I.err = "엑셀 파일을 읽지 못했습니다. 내려받은 양식을 사용해 주세요.";
       renderImpIo();
       return;
     }
     I.file = file.name || "";
     I.err = "";
+    I.intent = JSON.stringify([I.file,rows]);
     I.recs = parseIoRows(I.mode, rows);
     if (!I.recs.length && !I.err) I.err = "등록할 줄을 찾지 못했습니다. 양식의 제목 줄 아래에 내용을 채워 주세요.";
     renderImpIo();
@@ -1499,7 +1500,9 @@
         const cLabel = get(r, "구분");
         const c = cLabel ? Object.keys(CATN).find((k) => CATN[k] === cLabel) : "";
         let it = itemByCode(code);
-        if (!it && name) {
+        if (code && !it) rec.errs.push("등록된 품목코드를 찾을 수 없습니다: " + code);
+        if (it && name && S(it.n) !== name) rec.errs.push("품목코드와 품목명이 다릅니다. 코드의 품목: " + it.n);
+        if (!it && name && !code) {
           const m = itemByName(name, c, "", get(r, "원산지"), get(r, "업체"), get(r, "브랜드"));
           if (m.many) rec.errs.push("같은 이름 품목이 여러 개입니다. 품목코드를 넣어 주세요: " + name);
           it = m.item;
@@ -1652,7 +1655,14 @@
     const rows = I.recs || [];
     const bad = rows.filter((r) => r.errs.length);
     const ok = rows.filter((r) => !r.errs.length && (r.q || 0) > 0);
-    if (I.mode !== "out") return { ok: ok, bad: bad };
+    if (I.mode !== "out") {
+      const keep=[];
+      for(const r of ok){
+        if(locked(r.date))bad.push({...r,errs:[ymLabel(ymOf(r.date))+"은 마감된 달입니다"]});
+        else keep.push(r);
+      }
+      return {ok:keep,bad};
+    }
     /* v19: 출고는 로트 총량이 아니라 실제 차감할 창고(냉동고/냉장고)의 잔량으로 검사합니다. */
     const used = new Map();
     const keep = [];
@@ -1685,6 +1695,9 @@
     }
     return { ok: keep, bad: bad };
   }
+  function excelIntent(I){
+    return I.intent||JSON.stringify([I.file,I.recs.map(r=>[r.row,r.item,r.lot,r.name,r.w,r.date,r.q,r.u,r.p,r.e,r.mg,r.o,r.v,r.b,r.to,r.pr,r.nt])]);
+  }
   function renderImpIo() {
     const I = ioState();
     const isIn = I.mode !== "out";
@@ -1713,6 +1726,7 @@
       ? '<div class="tbl-wrap" style="max-height:38vh"><table class="tbl"><thead><tr><th>처리</th><th>날짜</th><th>품목</th><th>원산지·업체</th><th>소비기한</th>' + (isIn ? "" : "<th>로트ID</th><th>창고</th>") + '<th>수량</th><th>' +
         (isIn ? "단가" : "출고처") + "</th></tr></thead><tbody>" + rowsHtml + "</tbody></table></div>"
       : '<div class="empty">' + (I.recs.length ? "등록할 줄이 없습니다." : "아직 올린 파일이 없습니다. 양식을 내려받아 채운 뒤 올려 주세요.") + "</div>";
+    const resuming = !!(I.recs.length && pendingInventory("excel:"+I.mode,excelIntent(I)));
     const noItem = pl.ok.filter((r) => r.noItem).length;
     const note = noItem
       ? '<p class="io-note">품목관리에 없는 이름 ' + noItem + "줄은 그 이름으로 새 로트를 만들어 등록합니다. 같은 이름이 여러 개면 품목코드를 넣어 주세요.</p>"
@@ -1731,8 +1745,8 @@
       (I.err ? '<p class="io-err" role="alert">' + esc(I.err) + "</p>" : "") +
       sum + errHtml + table + note +
       '<div class="row io-foot"><button type="button" class="btn" data-qact="close">취소</button><span class="grow"></span>' +
-      '<button type="button" class="btn primary" data-qact="run"' + (pl.ok.length && !I.busy ? "" : " disabled") + ">" +
-      (I.busy ? "등록하는 중" : pl.ok.length + "줄 등록하기") + "</button></div></div></div>";
+      '<button type="button" class="btn primary" data-qact="run"' + ((pl.ok.length || resuming) && !I.busy ? "" : " disabled") + ">" +
+      (I.busy ? "등록하는 중" : resuming ? "이전 저장 확인" : pl.ok.length + "줄 등록하기") + "</button></div></div></div>";
   }
   async function impIoRun() {
     const I = ioState();
@@ -1740,6 +1754,12 @@
     if (st.canWrite === false) {
       I.err = "보기 전용 권한이라 등록할 수 없습니다.";
       renderImpIo();
+      return;
+    }
+    const scope="excel:"+I.mode,sig=excelIntent(I);
+    if(I.recs.length&&pendingInventory(scope,sig)){
+      I.busy=true;renderImpIo();
+      try{await finishExcelSave(scope,sig)}catch(e){I.busy=false;I.err=errMsg(e);renderImpIo()}
       return;
     }
     const pl = ioPlan();
@@ -1751,7 +1771,6 @@
     const by = byMe();
     const at = nowIso();
     const recs = [];
-    const recRows = [];
     const lotWrites = new Map();
     const pending = new Map();
     const keyOf = (r) => [r.c, r.name, r.o, r.v, r.b, r.date, r.e || "", r.mg || "", r.u].join("|");
@@ -1804,50 +1823,23 @@
             }
           }
           recs.push({ _id: uid("t"), d: r.date, to: "", pr: "", nt: r.nt, by: by, at: at, l: lid, w: w, q: r.q, k: "입고" });
-          recRows.push(r);
         } else {
           const L = st.lots.get(r.lot);
           if (!L) continue;
           const isM = catOf(L) === "M";
           const w = r.w;
           recs.push({ _id: uid("t"), d: r.date, to: r.to, pr: r.pr, nt: r.nt, by: by, at: at, l: L.id, w: w, q: -r.q, k: "출고" });
-          recRows.push(r);
         }
       }
-      for (const [doc, lots] of lotWrites) {
-        if (st.lotDocs.has(doc)) await st.db.doc("lots/" + doc).update({ lots: lots });
-        else await st.db.doc("lots/" + doc).set({ lots: lots });
-        const cur = st.lotDocs.get(doc) || {};
-        const merged = Object.assign({}, cur.lots || {});
-        for (const id in lots) merged[id] = Object.assign({}, merged[id] || {}, lots[id]);
-        st.lotDocs.set(doc, Object.assign({}, cur, { lots: merged }));
-      }
-      const groups = new Map();
-      for (let i = 0; i < recs.length; i++) {
-        const rec = recs[i];
-        const k = rec.w + "|" + ymOf(rec.d);
-        if (!groups.has(k)) groups.set(k, { list: [], rows: [] });
-        groups.get(k).list.push(rec);
-        groups.get(k).rows.push(recRows[i]);
-      }
-      /* v19: 중간 실패 후 다시 [등록]을 눌러도 이미 저장된 줄은 빼고 남은 줄만 등록합니다. */
-      for (const g of groups.values()) {
-        await addTx(g.list);
-        const doneSet = new Set(g.rows);
-        I.recs = (I.recs || []).filter((r) => !doneSet.has(r));
-      }
-      recompute();
-      const n = recs.length;
-      const done = isIn ? "입고" : "출고";
-      st.io = null;
-      $("#pop").innerHTML = "";
-      toast(done + " " + n + "건을 등록했습니다");
-      refreshAfterWrite();
+      await finishExcelSave(scope,sig,inventoryPatches(recs,lotWrites,true),
+        (isIn?"입고":"출고") + " " + recs.length + "건을 등록했습니다");
     } catch (e) {
-      I.busy = false;
-      I.err = errMsg(e);
-      renderImpIo();
+      I.busy=false;I.err=errMsg(e);renderImpIo();
     }
+  }
+  async function finishExcelSave(scope,sig,patches,message){
+    toast(await commitInventory(scope,sig,patches,message));
+    st.io=null;$("#pop").innerHTML="";refreshAfterWrite();
   }
 
   /* ------------------------------------------------------------------
@@ -1890,10 +1882,10 @@
       if (!prod) return;
       const roomR = st.ui.stock && st.ui.stock.room === "R";
       const lots = prod.lots
-        .filter((L) => totOf(L.id) > 0.004)
+        .filter((L) => totOf(L.id) > 1e-9)
         .sort((a, b) => {
           if (roomR) {
-            const ra = round2(stockOf(a.id).R) > 0.004, rb = round2(stockOf(b.id).R) > 0.004;
+            const ra = qtyDelta3(stockOf(a.id).R) > 1e-9, rb = qtyDelta3(stockOf(b.id).R) > 1e-9;
             if (ra !== rb) return ra ? -1 : 1;
           }
           return String(a.e || "9999").localeCompare(String(b.e || "9999"));

@@ -221,7 +221,7 @@
       cnt = { all: 0 };
       cats.forEach(function (c) { cnt[c.id] = 0; });
       st.lots.forEach(function (L) {
-        if (L._missing || totOf(L.id) <= 0.004) return;
+        if (L._missing || totOf(L.id) <= 1e-9) return;
         cnt.all++;
         cats.forEach(function (c) { if (c.codes.indexOf(catOf(L)) >= 0) cnt[c.id]++; });
       });

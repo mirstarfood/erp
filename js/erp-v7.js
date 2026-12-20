@@ -106,7 +106,7 @@
     return m && m !== CATN[catOf(L)] ? m : "";
   }
   function productLot(p) {
-    var on = p.lots.filter(function (L) { return totOf(L.id) > 0.004; });
+    var on = p.lots.filter(function (L) { return totOf(L.id) > 1e-9; });
     var arr = (on.length ? on : p.lots).slice().sort(function (a, b) {
       return (a.e || "9999") < (b.e || "9999") ? -1 : (a.e || "9999") > (b.e || "9999") ? 1 : 0;
     });
@@ -125,10 +125,10 @@
     var u = st.ui.stock, rows = [], sumW = 0, sumA = 0, nPrice = 0, nRow = 0, wPrice = 0;
     arr.forEach(function (L) {
       var s = lotStock(L), un = unitOf(L), p = priceOf(L);
-      var list = ws.filter(function (w) { return Math.abs(s[w]) > 0.004; });
+      var list = ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; });
       if (!list.length) list = [storeOf(L) === "R" ? "R" : "F"];
       list.forEach(function (w) {
-        var v = round2(s[w] || 0), amt = p ? Math.round(v * p) : 0;
+        var v = qtyDelta3(s[w] || 0), amt = p ? Math.round(v * p) : 0;
         nRow++; sumW += v;
         if (p) { nPrice++; wPrice += Math.abs(v); sumA += amt; }
         var note = noteM(L, w);
@@ -184,7 +184,7 @@
       var code = it ? S(it.code) : "", spec = specText(lot || it, p.u);
       var avg = p.q > 0 && p.m > 0 ? p.m / p.q : it && it.p ? Number(it.p) : 0;
       nRow++;
-      byUnit.set(p.u, round2((byUnit.get(p.u) || 0) + p.q));
+      byUnit.set(p.u, qtyDelta3((byUnit.get(p.u) || 0) + p.q));
       var stor = storagesOf(p).join(" · ");
       var stt = [stor, it && it.off ? "사용 안 함" : "사용"].filter(Boolean).join(" · ");
       rows.push('<tr ' + (lot ? 'data-lot="' + esc(lot.id) + '"' : 'data-item="' + esc(it ? it.id : "") + '"') + ' tabindex="0">' +
@@ -217,7 +217,7 @@
       list.forEach(function (it) {
         var un = itemUnit(it), spec = specText(it, un);
         nRow++;
-        byUnit.set(un, round2(byUnit.get(un) || 0));
+        byUnit.set(un, qtyDelta3(byUnit.get(un) || 0));
         rows.push('<tr data-item="' + esc(it.id) + '" tabindex="0">' +
           cell("", it.code ? esc(it.code) : v7m()) +
           cell("", '<span class="v7name">' + esc(it.n) + "</span>", it.n) +
@@ -258,10 +258,10 @@
       var spec = specText(L, un);
       var who = [S(L.v), S(L.o)].filter(Boolean).join(" · ");
       var whHtml = c === "M"
-        ? '<span class="v7rooms">' + ws.filter(function (w) { return Math.abs(s[w]) > 0.004; })
+        ? '<span class="v7rooms">' + ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; })
             .map(function (w) { return '<span class="wh wh-' + w + '">' + WHN[w] + "</span>"; }).join("") + "</span>"
         : '<span class="wh wh-' + storeOf(L) + '">' + WHN[storeOf(L)] + "</span>";
-      byUnit.set(un, round2((byUnit.get(un) || 0) + q));
+      byUnit.set(un, qtyDelta3((byUnit.get(un) || 0) + q));
       rows.push('<tr data-lot="' + esc(L.id) + '" tabindex="0">' +
         cell("", (c === "M" && L.t ? mchip(L.t) : cchip(c))) +
         cell("", '<span class="v7name">' + esc(L.n) + "</span>" + (spec ? ' <span class="v7sub">(' + esc(spec) + ")</span>" : "")) +
@@ -654,7 +654,7 @@
   function stockActsHtml() {
     var s = selStock, has = !!(s.lot || s.item);
     var nm = has ? (s.name || "이름 없는 품목") : "선택 안 함";
-    var outOk = !!(s.lot && totOf(s.lot) > 0.004);
+    var outOk = !!(s.lot && totOf(s.lot) > 1e-9);
     var outWhy = outOk ? nm + " 출고 등록" : "품목을 검색해 출고합니다(표에서 행을 고르면 그 로트로 바로 열립니다)";
     /* v13: [입고]는 표에서 무엇을 골랐든 항상 빈 창(품목 선택 전)으로 엽니다. */
     var inWhy = "품목을 검색해 입고합니다(표에서 고른 행은 쓰지 않습니다)";
@@ -823,7 +823,7 @@
        - 입출고내역 툴바의 [출고]는 재고현황에서 고른 행을 쓰지 않습니다(fromLedger). */
     var s = fromLedger ? { lot: "", item: "", name: "", wh: "" } : selStock;
     var L = s.lot ? st.lots.get(s.lot) : null;
-    if (!L || !(totOf(s.lot) > 0.004)) { tapBtn({ "data-act": "qout" }); return; }
+    if (!L || !(totOf(s.lot) > 1e-9)) { tapBtn({ "data-act": "qout" }); return; }
     tapBtn({ "data-act": "qout", "data-v": prodKey(L), "data-wh": s.wh || "" });
     /* 창 위쪽 설명도 고른 로트의 원산지·업체·브랜드로 맞춥니다(기본값은 그 품목의 첫 로트). */
     if (st.qe) st.qe.ctxKey = [S(L.o), S(L.v), S(L.b)].join("|");

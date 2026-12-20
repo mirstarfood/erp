@@ -82,6 +82,13 @@
   function refreshAll() { COLLS.forEach(function (c) { if (listeners[c]) refresh(c, 0); }); }
 
   var dbApi = {
+    inventoryUserId: function () { return session && session.user && session.user.id; },
+    commitInventory: async function (id, patches) {
+      var res = await sb.rpc("erp_commit_inventory", { p_request: id, p_patches: patches });
+      if (res.error) throw mapErr(res.error);
+      refresh("lots"); refresh("ledger");
+      return res.data;
+    },
     collection: function (c) {
       return {
         onSnapshot: function (cb, err) {

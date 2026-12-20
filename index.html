@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="MirstarFood ERP">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==" crossorigin="anonymous" defer></script>
 <style>
 /* VOICE work tool for a food plant's stock room, read at a glance by floor and office staff
    IDEA the walk-in rooms: freezer, chiller and dry store as coloured panels, like signs on their doors
@@ -625,7 +625,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 }
 </style>
 <script src="js/erp-nav.js?v=guard1220b"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
 <script src="js/backend.js?v=guard1220b"></script>
 <script src="js/cal.js?v=prod1221c"></script>
 <script src="js/calui.js?v=prod1221c"></script>
@@ -682,7 +682,9 @@ const ROOM={F:'냉동고',R:'냉장고',A:'실온창고'};
 const UNITS=['kg','개','박스','팩','봉','롤','장','통'];
 const DEF_UNIT={M:'kg',P:'개',S:'kg',K:'개',U:'개'};
 const DEF_WH={M:'F',P:'F',S:'A',K:'A',U:'A'};
+/* 소비기한 필수 분류. DB 트리거 erp_check_lot_dates()의 ('M','P','S')와 반드시 같아야 합니다. */
 const EXP_REQ={M:true,P:true,S:true,K:false,U:false};
+const MASTER_PAGE=200; /* 품목·거래처 목록 한 번에 보이는 행 수. [더 보기]로 300개씩 늘어납니다. */
 const NAME_LABEL={M:'제품명',P:'제품명',S:'품명',K:'품명',U:'품명'};
 const NAME_PH={M:'예: 목전지',P:'예: 바베큐폭립 500g',S:'예: 불고기 양념',K:'예: 진공 필름 300',U:'예: 확인할 품목'};
 const MODES=[['in','입고'],['out','출고'],['thaw','해동'],['refreeze','재냉동'],['adj','재고 조정']];
@@ -705,9 +707,10 @@ const IC={
 /* ---------- utils ---------- */
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const pad=n=>String(n).padStart(2,'0');
-function todayStr(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+/* 업무 날짜는 기기 시간대와 무관하게 한국 시간(서버 검증과 같은 기준)으로 한 곳에서만 계산합니다. */
 const inventoryDateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
 function inventoryToday(){return inventoryDateFormat.format(new Date())}
+function todayStr(){return inventoryToday()}
 function futureInventoryDate(d){return d>inventoryToday()?'입출고·이동·조정·폐기 날짜는 오늘까지만 등록할 수 있습니다.':''}
 function lotDateIssue(c,i,m,e){
   if(!i)return ['i','입고일을 입력하세요.'];
@@ -846,7 +849,7 @@ const st={
     stock:{q:'',zero:false,sort:'exp',flag:'',limit:150,f:{},room:loadRoom(),view:loadView(),open:new Set(),shut:new Set(),opt:false},
     ledger:{from:ymOf(T0)+'-01',to:lastDay(ymOf(T0)),q:'',showVoid:false,limit:150,f:{}},
     report:{ym:ymOf(T0),wh:'all'},
-    master:{tab:'items',q:'',off:false,pk:'all',unc:false},
+    master:{tab:'items',q:'',off:false,pk:'all',unc:false,limit:MASTER_PAGE},
     entry:{mode:'in',cat:'M',wh:'F',date:T0,lot:'',q:'',to:'',pr:'',nt:'',search:'',actual:'',busy:false,err:'',
       item:'',ipq:'',
       inl:{t:'돈',n:'',o:'',v:'',b:'',e:'',m:'',p:'',u:'kg'}}
@@ -2413,12 +2416,12 @@ document.addEventListener('click',ev=>{
   switch(act){
     case'set':{const k=a.dataset.k;if(k.startsWith('entry.')&&st.entrySaving)break;if(k==='entry.wh'&&e.wh!==v){e.q='';e.boxes='';e.actual=''}setPath(k,v);
       if(k.startsWith('report.'))renderReport();
-      else if(k.startsWith('master.')){if(k==='master.tab'){if(PC_W()){go(v);break}st.ui.master.q='';st.ui.master.unc=false}renderMaster()}
+      else if(k.startsWith('master.')){st.ui.master.limit=MASTER_PAGE;if(k==='master.tab'){if(PC_W()){go(v);break}st.ui.master.q='';st.ui.master.unc=false}renderMaster()}
       else if(k.startsWith('entry.')){const L=st.lots.get(e.lot);/* v20: 출고 창고를 바꿔 그 창고 재고가 없어도 로트를 지우거나 다른 창고로 튀지 않고 재선택 안내를 남깁니다. */if(e.mode!=='in'&&L&&(!pickable(L)||(e.mode!=='adj'&&e.mode!=='out'&&!(availOf(L)>1e-9))))e.lot='';e.err='';renderEntry()}
       break}
     case'cat':st.ui.cat=v;saveCat(v);st.ui.stock.limit=150;st.ui.ledger.limit=150;st.ui.stock.flag='';renderPage();break;
     case'etab':if(st.entrySaving||st.ui.cat===v)break;st.ui.cat=v;saveCat(v);e=st.ui.entry;e.err='';syncEntryTab(e,v);renderEntry();break;
-    case'mcat':{const mu=st.ui.master;if(v==='U'){mu.unc=true;mu.tab='items';mu.q=''}else{mu.unc=false;st.ui.cat=v;saveCat(v);st.ui.stock.limit=150;st.ui.ledger.limit=150;st.ui.stock.flag=''}renderMaster();break}
+    case'mcat':{const mu=st.ui.master;mu.limit=MASTER_PAGE;if(v==='U'){mu.unc=true;mu.tab='items';mu.q=''}else{mu.unc=false;st.ui.cat=v;saveCat(v);st.ui.stock.limit=150;st.ui.ledger.limit=150;st.ui.stock.flag=''}renderMaster();break}
     case'tglOff':toggleOff(a.dataset.k,a.dataset.id,a);break;
     case'mode':if(st.entrySaving)break;e=switchDraft(v);e.err='';{const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(v!=='adj'&&v!=='in'&&v!=='out'&&!(availOf(L)>1e-9))))e.lot=''}renderEntry();break;
     case'ecat':if(st.entrySaving||e.cat===v)break;setEntryCat(v);e.err='';e.q='';e.boxes='';e.actual='';if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot='';renderEntry();break;
@@ -2456,7 +2459,7 @@ document.addEventListener('click',ev=>{
     case'sortReset':st.ui.stock.sort=stockRoom()==='R'?'thaw':'exp';st.ui.stock.reverseSort=false;renderStock();break;
     case'zeroOff':st.ui.stock.zero=false;renderStock();break;
     case'room':{const u=st.ui.stock;if(st.ui.cat!=='M'||!['all','F','R'].includes(v))break;u.room=v;saveRoom(v);delete u.f.w;u.limit=150;u.pg=1;u.mlim=50;renderStock();break}
-    case'more':st.ui[a.dataset.k].limit+=300;if(a.dataset.k==='stock')updateStock();else updateLedger();break;
+    case'more':st.ui[a.dataset.k].limit+=300;if(a.dataset.k==='stock')updateStock();else if(a.dataset.k==='master'){const mb=$('#masterBody'),y=mb?mb.scrollTop:0;updateMaster();if(mb)mb.scrollTop=y}else updateLedger();break;
     case'openFilter':openFilter(v);break;
     case'fpKey':st.fp.key=v;st.fp.q='';renderFilter();break;
     case'fpNone':st.fp.draft[st.fp.key]=[];renderFilter();break;
@@ -2514,7 +2517,7 @@ function onField(f,el,evType){
   if(f==='entry.ipq'){updateItemPick();return}
   if(f.startsWith('stock.')){st.ui.stock.limit=150;updateStock();return}
   if(f.startsWith('ledger.')){st.ui.ledger.limit=150;updateLedger();return}
-  if(f.startsWith('master.')){updateMaster();return}
+  if(f.startsWith('master.')){st.ui.master.limit=MASTER_PAGE;updateMaster();return}
   if(f==='report.ym'){renderReport();return}
   if(f==='entry.search'){updateEntry();return}
   if(f==='entry.q'||f==='entry.boxes'){updateQPrev();return}
@@ -2598,7 +2601,7 @@ function route(){
     }
     if(fresh)resetEntryVisit(st.ui.entry);
   }else if(r==='master'&&al&&st.ui.master.tab!==al[1]){
-    st.ui.master.tab=al[1];st.ui.master.q='';
+    st.ui.master.tab=al[1];st.ui.master.q='';st.ui.master.limit=MASTER_PAGE;
   }
   if(prepare)prepare();
   menuScreen=key;st.ui.route=r;moreMenu(false);renderPage();lastMenuHash=location.hash;if(changed||fresh)window.scrollTo(0,0);erpScrollToOutInfo();
@@ -2638,7 +2641,7 @@ function hiNav(){
   document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 function syncHash(){const k=navKey();if(location.hash.replace(/^#/,'')!==k){try{history.replaceState(null,'','#'+k)}catch(e){}}hiNav()}
-function todayLabel(){const d=new Date();return todayStr().replace(/-/g,'.')+' ('+WD[d.getDay()]+')'}
+function todayLabel(){const t=todayStr(),p=t.split('-').map(Number);return t.replace(/-/g,'.')+' ('+WD[new Date(p[0],p[1]-1,p[2]).getDay()]+')'}
 function ph(title,sub,acts){
   const n=window.__erpPending||0;
   return '<header class="ph"><div class="ph-brand"><img src="assets/logo.png" alt=""><span>MirstarFood ERP · '+esc(todayLabel())+'</span>'+
@@ -3270,22 +3273,25 @@ function updateMaster(){
       (st.lots.size?'<button type="button" class="b1" data-act="derive" data-v="'+u.tab+'">기존 기록에서 목록 만들기</button>':'')+'</div></section>';
     return;
   }
-  const sum='<div class="sum1"><span>'+(isI?'품목':'거래처')+' <b>'+arr.length+'</b>개</span>'+(st.lots.size?'<button type="button" class="dlink needs-write" data-act="derive" data-v="'+u.tab+'">기존 기록에서 빠진 것 가져오기</button>':'')+'</div>';
+  const idle=arr.filter(r=>r.off).length;
+  const sum='<div class="sum1"><span>'+(isI?'품목':'거래처')+' <b>'+arr.length+'</b>개'+(idle?' <small class="muted">(사용 중 '+(arr.length-idle)+' · 미사용 '+idle+')</small>':'')+'</span>'+(st.lots.size?'<button type="button" class="dlink needs-write" data-act="derive" data-v="'+u.tab+'">기존 기록에서 빠진 것 가져오기</button>':'')+'</div>';
   if(!arr.length){box.innerHTML=sum+'<div class="stk-body"><p class="dempty pad">조건에 맞는 '+(isI?'품목':'거래처')+'이 없습니다.</p></div>';return}
   const off=(kind,r)=>offBtn(kind,r);
+  const shown=arr.slice(0,u.limit);
+  const moreBtn=arr.length>shown.length?'<button type="button" class="more1" data-act="more" data-k="master">'+(arr.length-shown.length)+'개 더 보기</button>':'';
   if(masterWide()){
-    const rows=arr.slice(0,500);
+    const rows=shown;
     box.innerHTML=sum+'<div class="stk-body"><table class="ltab mtab">'+(isI?
       '<thead><tr><th>품목코드</th><th>구분</th><th>품목명</th><th>원산지</th><th>업체</th><th>브랜드</th><th>단위</th><th>보관방법</th><th class="r">기본 단가</th><th>사용</th></tr></thead><tbody>'+
       rows.map(r=>'<tr class="'+(r.off?'void':'')+'" data-item="'+esc(r.id)+'" tabindex="0"><td class="muted">'+esc(r.code||'-')+'</td><td>'+(r.c==='M'&&r.t?mchip(r.t):cchip(r.c))+'</td><td><b>'+esc(r.n)+'</b>'+(r.memo?'<small>'+esc(r.memo)+'</small>':'')+'</td><td>'+esc(r.o||'-')+'</td><td>'+esc(r.v||'-')+'</td><td>'+esc(r.b||'-')+'</td><td>'+esc(r.u||'')+'</td><td>'+(r.w?'<span class="whp '+r.w+'">'+(r.c==='M'?ROOM[r.w]:WHN[r.w])+'</span>':'<span class="muted">-</span>')+'</td><td class="r">'+(r.p?won.format(r.p)+'원':'<span class="muted">-</span>')+'</td><td>'+off('items',r)+'</td></tr>').join(''):
       '<thead><tr><th>구분</th><th>거래처명</th><th>담당자</th><th>연락처</th><th>사업자번호</th><th>메모</th><th>사용</th></tr></thead><tbody>'+
       rows.map(r=>'<tr class="'+(r.off?'void':'')+'" data-part="'+esc(r.id)+'" tabindex="0"><td><span class="tag">'+esc(r.k||'-')+'</span></td><td><b>'+esc(r.n)+'</b></td><td>'+esc(r.man||'-')+'</td><td>'+esc(r.tel||'-')+'</td><td>'+esc(r.biz||'-')+'</td><td class="muted">'+esc(r.memo||'')+'</td><td>'+off('partners',r)+'</td></tr>').join(''))+
-      '</tbody></table></div>';
+      '</tbody></table></div>'+moreBtn;
     return;
   }
-  box.innerHTML=sum+'<div class="stk-body"><div class="plist">'+arr.slice(0,500).map(r=>isI?
+  box.innerHTML=sum+'<div class="stk-body"><div class="plist">'+shown.map(r=>isI?
     '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-item="'+esc(r.id)+'">'+tileOf(r.c,r.t)+'<span class="pm"><b>'+esc(r.n)+(r.o?' <span class="o">· '+esc(r.o)+'</span>':'')+'</b><small>'+esc([r.v,r.b,r.p?won.format(r.p)+'원':'',r.code].filter(Boolean).join(' · ')||'기본값 없음')+'</small></span><span class="pq"><b>'+esc(r.u||'')+'</b>'+(r.w?'<span class="rds"><span class="rd '+r.w+'"><i></i>'+WHN[r.w]+'</span></span>':'')+'</span>'+offBtn('items',r)+'</div>':
-    '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-part="'+esc(r.id)+'"><span class="tile ct-K" aria-hidden="true">'+esc(String(r.k||'').slice(0,2))+'</span><span class="pm"><b>'+esc(r.n)+'</b><small>'+esc([r.man,r.tel].filter(Boolean).join(' · ')||r.k||'')+'</small></span>'+offBtn('partners',r)+'</div>').join('')+'</div></div>';
+    '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-part="'+esc(r.id)+'"><span class="tile ct-K" aria-hidden="true">'+esc(String(r.k||'').slice(0,2))+'</span><span class="pm"><b>'+esc(r.n)+'</b><small>'+esc([r.man,r.tel].filter(Boolean).join(' · ')||r.k||'')+'</small></span>'+offBtn('partners',r)+'</div>').join('')+'</div></div>'+moreBtn;
 }
 window.addEventListener('resize',()=>{const r=st.ui.route;if(r==='ledger'){const w=ledgerWide();if(w!==renderLedger.w){renderLedger.w=w;renderLedger()}}else if(r==='master'){const w=masterWide();if(w!==renderMaster.w){renderMaster.w=w;renderMaster()}}});
 

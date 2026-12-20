@@ -548,22 +548,22 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1219b">
-<link rel="stylesheet" href="css/cal.css?v=prod1219b">
-<link rel="stylesheet" href="css/samcal.css?v=prod1219b">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1219b">
-<link rel="stylesheet" href="css/samtask.css?v=prod1219b">
-<link rel="stylesheet" href="css/erp-nav.css?v=prod1219b">
-<link rel="stylesheet" href="css/erp-cats.css?v=prod1219b">
-<link rel="stylesheet" href="css/erp-v7.css?v=prod1219b">
-<script src="js/erp-nav.js?v=prod1219b"></script>
+<link rel="stylesheet" href="css/erp.css?v=prod1220">
+<link rel="stylesheet" href="css/cal.css?v=prod1220">
+<link rel="stylesheet" href="css/samcal.css?v=prod1220">
+<link rel="stylesheet" href="css/samcalpc.css?v=prod1220">
+<link rel="stylesheet" href="css/samtask.css?v=prod1220">
+<link rel="stylesheet" href="css/erp-nav.css?v=prod1220">
+<link rel="stylesheet" href="css/erp-cats.css?v=prod1220">
+<link rel="stylesheet" href="css/erp-v7.css?v=prod1220">
+<script src="js/erp-nav.js?v=prod1220"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=prod1219b"></script>
-<script src="js/cal.js?v=prod1219b"></script>
-<script src="js/calui.js?v=prod1219b"></script>
-<script src="js/samcal.js?v=prod1219b"></script>
-<script src="js/samcalpc.js?v=prod1219b"></script>
-<script src="js/samtask.js?v=prod1219b"></script>
+<script src="js/backend.js?v=prod1220"></script>
+<script src="js/cal.js?v=prod1220"></script>
+<script src="js/calui.js?v=prod1220"></script>
+<script src="js/samcal.js?v=prod1220"></script>
+<script src="js/samcalpc.js?v=prod1220"></script>
+<script src="js/samtask.js?v=prod1220"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -2421,6 +2421,119 @@ function updateItemPick(){
   h+='<button type="button" class="ipnew needs-write" data-act="itemFromEntry">'+IC2.plus+(q.trim()?'"'+esc(q.trim())+'" ':'')+'새 품목 등록</button>';
   setHtml(box,h);
 }
+/* ---------- 오른쪽(정보) 검색창: 바로 아래 후보 드롭다운 (PC ≥760px 전용, 휴대폰 ≤759px 원본 유지) ---------- */
+function rToolsHtml(e){
+  if(!PC_W())return '';
+  const isIn=e.mode==='in';
+  const ph=isIn?'품목명, 원산지, 업체, 브랜드 (초성도 됩니다)':'품목명, 업체, 브랜드, 원산지 (초성도 됩니다)';
+  const lb=isIn?'입고할 품목 검색':'등록할 로트 검색';
+  return '<div class="r-tools" id="rBox"><label class="srch">'+IC2.search+'<input type="search" id="rSearch" autocomplete="off" placeholder="'+ph+'" aria-label="'+lb+'" role="combobox" aria-expanded="false" aria-controls="rDrop" aria-autocomplete="list" enterkeyhint="search"></label><div class="r-drop" id="rDrop" role="listbox" aria-label="'+lb+' 후보" hidden></div></div>';
+}
+const R_DROP={open:false,idx:-1,kind:'',ids:[]};
+function rCand(q){
+  const e=st.ui.entry;
+  if(e.mode==='in'){const r=itemSearch(q,60);return {kind:'item',list:r.list,total:r.total,recent:r.recent};}
+  const s=String(q||'').trim();
+  let arr=[...st.lots.values()].filter(L=>pickable(L)&&((e.mode==='adj'&&s)?lotMatch(L,s):(availOf(L)>0.004&&(!s||lotMatch(L,s)))));
+  arr.sort((a,b)=>(a.e||'9999')<(b.e||'9999')?-1:(a.e||'9999')>(b.e||'9999')?1:((a.i||'')<(b.i||'')?-1:1));
+  erpPrioritizeLot(arr,e);
+  return {kind:'lot',list:arr.slice(0,80),total:arr.length};
+}
+function rItemOpt(it){
+  const w=itemWh(it),lp=itemLastPrice(it);
+  return '<button type="button" class="r-opt r-item" role="option" data-id="'+esc(it.id)+'" aria-selected="false">'+tileOf(it.c,it.t)+
+    '<span><b>'+esc(it.n)+'</b><small>'+esc(itemDesc(it)||CATN[it.c])+'</small></span>'+
+    '<em><span class="whp '+w+'">'+WHN[w]+'</span>'+esc(itemUnit(it))+(lp?' · '+won.format(lp)+'원':'')+'</em></button>';
+}
+function rLotOpt(L){
+  const isM=catOf(L)==='M',w=isM?(entryWh()||'F'):storeOf(L),wl=isM?ROOM[w]:WHN[w];
+  return '<button type="button" class="r-opt r-lot" role="option" data-id="'+esc(L.id)+'" aria-selected="false">'+chipOf(L)+
+    '<span class="pn">'+esc(L.n)+' <span>'+esc(L.v||'업체 미기재')+'</span></span>'+
+    '<span class="pq">'+kg(availOf(L))+'<span class="u">'+esc(unitOf(L))+'</span></span>'+
+    '<span class="pd"><span class="wh wh-'+w+'">'+esc(wl)+'</span><span>입고 '+fd(L.i)+'</span>'+
+    (L.e?ddBadge(L.e)+'<span>소비 '+fd(L.e)+'</span>':'<span>소비기한 없음</span>')+
+    (L.o?'<span>'+esc(L.o)+'</span>':'')+'</span></button>';
+}
+function rRenderDrop(q){
+  const e=st.ui.entry,inp=$('#rSearch'),drop=$('#rDrop');if(!inp||!drop)return;
+  const c=rCand(q),qs=String(q||'').trim();
+  let h='';
+  if(e.mode==='in'){
+    h+='<div class="r-hd">'+(c.recent?(c.list.length?'최근 입고한 품목':'등록된 품목'):'검색 결과 '+c.total+'개')+'</div>';
+    h+=c.list.length?c.list.map(rItemOpt).join(''):'<p class="dempty pad">'+(qs?'"'+esc(qs)+'"에 맞는 품목이 없습니다.':'입고할 수 있는 품목이 없습니다.')+'</p>';
+    if(c.total>c.list.length)h+='<div class="r-ft">'+(c.total-c.list.length)+'개 더 있습니다. 검색어를 더 넣어 주세요.</div>';
+  }else{
+    const mv=e.mode==='thaw'||e.mode==='refreeze';
+    const base=mv?ROOM[entryWh()]+' 원료육 로트':CATN[e.cat]+' 로트';
+    h+='<div class="r-hd">'+(qs?'검색 결과 '+c.total+'개':base+' '+c.total+'개')+'</div>';
+    h+=c.list.length?c.list.map(rLotOpt).join(''):'<p class="dempty pad">'+(qs?'검색 결과가 없습니다.':(mv||e.cat==='M'?ROOM[entryWh()]+'에 원료육 재고가 없습니다.':CATN[e.cat]+' 재고가 없습니다.'))+'</p>';
+    if(c.total>c.list.length)h+='<div class="r-ft">'+(c.total-c.list.length)+'개 더 있습니다. 검색어로 좁혀 주세요.</div>';
+  }
+  drop.innerHTML=h;
+  drop.scrollTop=0;
+  drop.hidden=false;
+  R_DROP.open=true;R_DROP.kind=c.kind;R_DROP.idx=-1;
+  R_DROP.ids=[...drop.querySelectorAll('.r-opt')].map(b=>b.dataset.id);
+  R_DROP.ids.forEach((id,i)=>{const b=drop.querySelectorAll('.r-opt')[i];if(b)b.id='rOpt'+i});
+  inp.setAttribute('aria-expanded','true');inp.removeAttribute('aria-activedescendant');
+  const main=$('.e-main'),box=$('#rBox');
+  if(main&&box){const av=Math.floor(main.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom-12);drop.style.maxHeight=Math.max(180,Math.min(460,av))+'px'}
+}
+function rClose(){
+  const drop=$('#rDrop'),inp=$('#rSearch');
+  if(drop)drop.hidden=true;
+  if(inp){inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant')}
+  R_DROP.open=false;R_DROP.idx=-1;R_DROP.ids=[];
+}
+function rSetActive(i){
+  const drop=$('#rDrop'),inp=$('#rSearch');if(!drop||!inp)return;
+  const opts=[...drop.querySelectorAll('.r-opt')];if(!opts.length){R_DROP.idx=-1;return}
+  R_DROP.idx=Math.max(0,Math.min(opts.length-1,i));
+  opts.forEach((b,k)=>{const on=k===R_DROP.idx;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));if(on){inp.setAttribute('aria-activedescendant',b.id);try{b.scrollIntoView({block:'nearest'})}catch(_){}}});
+}
+function rChoose(id){
+  const e=st.ui.entry;if(!id)return;
+  if(e.mode==='in'){
+    if(!st.items.has(id))return;
+    rClose();const inp=$('#rSearch');if(inp)inp.value='';
+    useItem(id);return;
+  }
+  const L=st.lots.get(id);if(!L)return;
+  if(e.busy||st.entrySaving)return;
+  rClose();const inp=$('#rSearch');if(inp)inp.value='';
+  if(e.lot!==id){e.q='';e.boxes='';e.actual=''}
+  e.lot=id;e.err='';clearErrs($('#entryForm'));renderEntry();
+  const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');
+  if(q&&PC_W()){try{q.focus({preventScroll:true})}catch(_){}}
+}
+document.addEventListener('focusin',ev=>{
+  const t=ev.target;if(!t||t.id!=='rSearch')return;
+  R_DROP.idx=-1;rRenderDrop(t.value);
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target;if(!t||t.id!=='rSearch')return;
+  R_DROP.idx=-1;rRenderDrop(t.value);
+});
+document.addEventListener('keydown',ev=>{
+  const t=ev.target;if(!t||t.id!=='rSearch')return;
+  if(ev.isComposing||ev.keyCode===229)return;
+  if(ev.key==='ArrowDown'){ev.preventDefault();if(!R_DROP.open){rRenderDrop(t.value);if(R_DROP.ids.length)rSetActive(0)}else if(R_DROP.ids.length)rSetActive(R_DROP.idx<0?0:R_DROP.idx+1);return}
+  if(ev.key==='ArrowUp'){ev.preventDefault();if(!R_DROP.open){rRenderDrop(t.value);if(R_DROP.ids.length)rSetActive(R_DROP.ids.length-1)}else if(R_DROP.ids.length)rSetActive(R_DROP.idx<0?R_DROP.ids.length-1:R_DROP.idx-1);return}
+  if(ev.key==='Enter'){if(R_DROP.open){ev.preventDefault();const i=R_DROP.idx>=0?R_DROP.idx:0;if(R_DROP.ids[i])rChoose(R_DROP.ids[i])}return}
+  if(ev.key==='Escape'){if(R_DROP.open){ev.preventDefault();rClose()}return}
+  if(ev.key==='Tab'){rClose();return}
+});
+document.addEventListener('mousedown',ev=>{
+  if(ev.target&&ev.target.closest&&ev.target.closest('#rDrop .r-opt'))ev.preventDefault();
+});
+document.addEventListener('click',ev=>{
+  if(!ev.target||!ev.target.closest)return;
+  const opt=ev.target.closest('#rDrop .r-opt');
+  if(opt){ev.preventDefault();rChoose(opt.dataset.id);return}
+  const rin=ev.target.closest('#rSearch');
+  if(rin){if(!R_DROP.open){R_DROP.idx=-1;rRenderDrop(rin.value)}return}
+  if(R_DROP.open&&!ev.target.closest('#rBox'))rClose();
+});
 function renderEntry(){
   const e=st.ui.entry,m=$('#main');
   if(e.cat==='M'&&e.wh==='A')e.wh='F';
@@ -2448,11 +2561,11 @@ function renderEntry(){
   }
   const secT={in:'입고 정보',out:'출고 정보',thaw:'해동 정보',refreeze:'재냉동 정보',adj:'조정 정보'}[e.mode];
   let _tb='<button type="button" class="todaybtn" data-act="todaySheet" aria-label="오늘 등록내역 보기">오늘 등록내역 <b id="todayCnt">'+todayRows().length+'건</b></button>';
-  let f='<section class="e-main"'+(e.mode==='out'?' id="erpOutInfo"':'')+' aria-label="'+secT+'"><div class="e-h"><h2>'+secT+'</h2>'+(PC_W()?'<div class="e-hacts"><button type="button" class="b1 sm needs-write" data-act="impIo" data-v="'+e.mode+'">'+IC2.up+'엑셀 일괄등록</button>'+_tb+'</div>':_tb)+'</div><form class="e-form" id="entryForm" autocomplete="off" novalidate><div class="e-formbody"><div class="fgrid">';
+  let f='<section class="e-main"'+(e.mode==='out'?' id="erpOutInfo"':'')+' aria-label="'+secT+'"><div class="e-h"><h2>'+secT+'</h2>'+(PC_W()?'<div class="e-hacts"><button type="button" class="b1 sm needs-write" data-act="impIo" data-v="'+e.mode+'">'+IC2.up+'엑셀 일괄등록</button>'+_tb+'</div>':_tb)+'</div>'+rToolsHtml(e)+'<form class="e-form" id="entryForm" autocomplete="off" novalidate><div class="e-formbody"><div class="fgrid">';
   const storeSeg='<div class="f"><span class="fl">보관방법</span>'+seg('entry.wh',[['F','냉동'],['R','냉장'],['A','실온']])+'</div>';
   if(e.mode==='in'){
     const I=e.inl,it=st.items.get(e.item),c=it?it.c:e.cat;
-    f+='<div class="full e-selection" id="entrySelected">'+(it?ipSelCard(it):'<div class="e-select-empty">입고할 품목을 선택하세요.</div>')+'</div>';
+    f+='<div class="full e-selection" id="entrySelected">'+(it?ipSelCard(it):(PC_W()?'':'<div class="e-select-empty">입고할 품목을 선택하세요.</div>'))+'</div>';
     f+=dateField('입고일','entry.date');
     f+=dateField('제조일 <span class="h">(필요할 때만)</span>','entry.inl.m');
     f+=dateField('소비기한'+(EXP_REQ[c]?'':' <span class="h">(선택)</span>'),'entry.inl.e',{exp:1});
@@ -2703,9 +2816,9 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=prod1219b"></script>
-<script src="js/erp-cats.js?v=prod1219b"></script>
-<script src="js/erp-nav7.js?v=prod1219b"></script>
-<script src="js/erp-v7.js?v=prod1219b"></script>
+<script src="js/erp-v2.js?v=prod1220"></script>
+<script src="js/erp-cats.js?v=prod1220"></script>
+<script src="js/erp-nav7.js?v=prod1220"></script>
+<script src="js/erp-v7.js?v=prod1220"></script>
 </body>
 </html>

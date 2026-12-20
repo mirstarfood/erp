@@ -43,9 +43,12 @@
     return kg(v) + (unit && (force || unit !== "kg") ? '<span class="v7unit">' + esc(unit) + "</span>" : "");
   }
   function money(v) { return v ? won.format(Math.round(v)) : v7m(); }
-  function expCell(L) {
-    if (!L || !L.e) return '<span class="v7m">없음</span>';
-    return '<span class="v7e">' + fd(L.e) + "</span> " + dd2(L.e);
+  /* v20: 소비기한(날짜)과 D-day(배지)를 각각의 열로 나눠 그립니다. */
+  function expDate(L, none) {
+    return L && L.e ? '<span class="v7e">' + fd(L.e) + "</span>" : '<span class="v7m">' + none + "</span>";
+  }
+  function expDday(L) {
+    return L && L.e ? dd2(L.e) : "";
   }
   function kindOfCat() {
     var c = st.ui.cat;
@@ -111,11 +114,11 @@
   }
 
   /* ---------------------------------------------------------------- 재고현황: 원료육 */
-  var HEAD_M = ['<col style="width:5.2%"><col style="width:13%"><col style="width:6%"><col style="width:10.5%">' +
-    '<col style="width:9.5%"><col style="width:7%"><col style="width:11.5%"><col style="width:5.5%">' +
-    '<col style="width:7.5%"><col style="width:6.5%"><col style="width:8.5%"><col style="width:9.3%">',
+  var HEAD_M = ['<col style="width:5.2%"><col style="width:12.5%"><col style="width:6%"><col style="width:10.3%">' +
+    '<col style="width:9.3%"><col style="width:7%"><col style="width:6.2%"><col style="width:6.5%"><col style="width:5.5%">' +
+    '<col style="width:7.5%"><col style="width:6.5%"><col style="width:8.3%"><col style="width:9.2%">',
     '<thead><tr><th>육류</th><th>제품명</th><th>원산지</th><th>업체명</th><th>브랜드</th><th>입고일</th>' +
-    '<th>소비기한 (D-day)</th><th class="c">창고</th><th class="r">재고중량 (kg)</th><th class="r">단가 (kg)</th>' +
+    '<th>소비기한</th><th class="c">D-day</th><th class="c">창고</th><th class="r">재고중량 (kg)</th><th class="r">단가 (kg)</th>' +
     '<th class="r">재고금액</th><th>비고</th></tr></thead>'];
 
   function tableRaw(arr, ws) {
@@ -136,7 +139,8 @@
           cell("", txt(L.v), L.v) +
           cell("", txt(L.b), L.b) +
           cell("c", L.i ? fd(L.i) : v7m()) +
-          cell("c", expCell(L)) +
+          cell("c", expDate(L, "없음")) +
+          cell("c", expDday(L)) +
           cell("c", '<span class="wh wh-' + w + '">' + WHN[w] + "</span>") +
           cell("r", num(v, un)) +
           cell("r", p ? won.format(p) : v7m()) +
@@ -146,8 +150,8 @@
       });
     });
     if (!rows.length)
-      rows.push('<tr class="v7none"><td colspan="12">' + (u.q.trim() || u.flag || fCount("stock") ? "조건에 맞는 재고가 없습니다." : "이 창고에 재고가 없습니다.") + "</td></tr>");
-    var foot = '<tfoot><tr><td colspan="8">합계 · ' + nRow + "행</td>" +
+      rows.push('<tr class="v7none"><td colspan="13">' + (u.q.trim() || u.flag || fCount("stock") ? "조건에 맞는 재고가 없습니다." : "이 창고에 재고가 없습니다.") + "</td></tr>");
+    var foot = '<tfoot><tr><td colspan="9">합계 · ' + nRow + "행</td>" +
       cell("r", "<b>" + kg(sumW) + "</b> kg") +
       cell("r", nPrice ? nPrice + "행" : "") +
       cell("r", nPrice ? "<b>" + won.format(sumA) + "</b>원" : '<span class="v7m">단가 미등록</span>') +
@@ -157,20 +161,17 @@
 
   /* ---------------------------------------------------------------- 재고현황: 완제품·부재료·부자재 */
   /* v11: 완제품·부재료·부자재 표에 '제조일' '소비기한(D-day)' 열을 넣습니다(원료육 표와 같은 날짜 표기). */
-  var HEAD_X = ['<col style="width:8%"><col style="width:20%"><col style="width:6.5%"><col style="width:4.5%">' +
-    '<col style="width:7.5%"><col style="width:4.5%"><col style="width:8%"><col style="width:12.5%">' +
+  var HEAD_X = ['<col style="width:8%"><col style="width:19.8%"><col style="width:6.5%"><col style="width:4.5%">' +
+    '<col style="width:7.5%"><col style="width:4.5%"><col style="width:8%"><col style="width:6.2%"><col style="width:6.5%">' +
     '<col style="width:6.5%"><col style="width:6%"><col style="width:7.5%"><col style="width:8.5%">',
     '<thead><tr><th>품목코드</th><th>품목명</th><th>규격</th><th class="c">단위</th><th class="r">현재재고</th>' +
-    '<th class="r">적정재고</th><th class="c">제조일</th><th class="c">소비기한 (D-day)</th><th class="r">구매가</th>' +
+    '<th class="r">적정재고</th><th class="c">제조일</th><th class="c">소비기한</th><th class="c">D-day</th><th class="r">구매가</th>' +
     '<th class="r">판매가</th><th class="c">보관/상태</th><th>비고</th></tr></thead>'];
 
   /* v11: 완제품 표의 제조일·소비기한 칸 — 값이 없으면 — 로 둡니다. v19: 앱 본체 표준 필드 `m`을 읽습니다. */
   function mgfCell(L) {
     const m = L && (L.m || L.mg);
     return m ? fd(m) : '<span class="v7m">—</span>';
-  }
-  function expXCell(L) {
-    return L && L.e ? expCell(L) : '<span class="v7m">—</span>';
   }
 
   function tableItem(arr, val, ws) {
@@ -194,7 +195,8 @@
         cell("r", "<b>" + num(p.q, p.u) + "</b>") +
         cell("r", v7m()) +
         cell("c", mgfCell(lot)) +
-        cell("c", expXCell(lot)) +
+        cell("c", expDate(lot, "—")) +
+        cell("c", expDday(lot)) +
         cell("r", avg ? won.format(Math.round(avg)) + '<span class="v7unit">원</span>' : v7m()) +
         cell("r", v7m()) +
         cell("c", stt ? esc(stt) : v7m()) +
@@ -225,6 +227,7 @@
           cell("r", v7m()) +
           cell("c", v7m()) +
           cell("c", v7m()) +
+          cell("c", v7m()) +
           cell("r", it.p ? won.format(Math.round(it.p)) + '<span class="v7unit">원</span>' : v7m()) +
           cell("r", v7m()) +
           cell("c", esc([WHN[itemWh(it)] || "", it.off ? "사용 안 함" : "사용"].filter(Boolean).join(" · "))) +
@@ -233,19 +236,19 @@
       });
     }
     if (!rows.length)
-      rows.push('<tr class="v7none"><td colspan="12">' +
+      rows.push('<tr class="v7none"><td colspan="13">' +
         (u.q.trim() || u.flag || fCount("stock") ? "조건에 맞는 재고가 없습니다."
           : "이 구분에는 재고 기록이 없습니다. [재고 0 포함]을 켜면 등록된 품목을 0으로 보여 줍니다.") + "</td></tr>");
     var sum = [...byUnit].map(function (x) { return kg(x[1]) + " " + esc(x[0]); }).join(" · ");
     var foot = '<tfoot><tr><td colspan="4">합계 · ' + nRow + "종</td>" + cell("r", "<b>" + (sum || "0") + "</b>") +
-      cell("r", "") + cell("r", "") + cell("r", "") + cell("r", "") + cell("r", "") + cell("c", "") + cell("", "") + "</tr></tfoot>";
+      cell("r", "") + cell("r", "") + cell("r", "") + cell("r", "") + cell("r", "") + cell("r", "") + cell("c", "") + cell("", "") + "</tr></tfoot>";
     return '<div class="v7wrap hstock"><table class="v7t item">' + HEAD_X[0] + HEAD_X[1] + "<tbody>" + rows.join("") + "</tbody>" + foot + "</table></div>";
   }
 
   /* ---------------------------------------------------------------- 재고현황: 전체 */
-  var HEAD_A = ['<col style="width:6.5%"><col style="width:26%"><col style="width:15.5%"><col style="width:9.5%">' +
-    '<col style="width:12%"><col style="width:17%"><col style="width:13.5%">',
-    '<thead><tr><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">창고</th><th>소비기한</th>' +
+  var HEAD_A = ['<col style="width:6.5%"><col style="width:25.3%"><col style="width:15.5%"><col style="width:9.5%">' +
+    '<col style="width:6.2%"><col style="width:6.5%"><col style="width:17%"><col style="width:13.5%">',
+    '<thead><tr><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">창고</th><th>소비기한</th><th class="c">D-day</th>' +
     '<th class="r">현재재고</th><th>비고</th></tr></thead>'];
 
   function tableAll(arr, ws) {
@@ -264,24 +267,25 @@
         cell("", '<span class="v7name">' + esc(L.n) + "</span>" + (spec ? ' <span class="v7sub">(' + esc(spec) + ")</span>" : "")) +
         cell("", who ? esc(who) : v7m(), who) +
         cell("c", whHtml || v7m()) +
-        cell("", expCell(L)) +
+        cell("", expDate(L, "없음")) +
+        cell("c", expDday(L)) +
         cell("r", "<b>" + num(q, un, true) + "</b>") +
         cell("", c === "M" ? esc(noteM(L, "R")) : esc(memoText(L))) +
         "</tr>");
     });
     if (!rows.length)
-      rows.push('<tr class="v7none"><td colspan="7">' + (u.q.trim() || u.flag || fCount("stock") ? "조건에 맞는 재고가 없습니다." : "재고가 없습니다.") + "</td></tr>");
+      rows.push('<tr class="v7none"><td colspan="8">' + (u.q.trim() || u.flag || fCount("stock") ? "조건에 맞는 재고가 없습니다." : "재고가 없습니다.") + "</td></tr>");
     var sum = [...byUnit].map(function (x) { return kg(x[1]) + " " + esc(x[0]); }).join(" · ");
-    var foot = '<tfoot><tr><td colspan="5">합계 · ' + arr.length + "로트</td>" + cell("r", "<b>" + (sum || "0") + "</b>") + cell("", "") + "</tr></tfoot>";
+    var foot = '<tfoot><tr><td colspan="6">합계 · ' + arr.length + "로트</td>" + cell("r", "<b>" + (sum || "0") + "</b>") + cell("", "") + "</tr></tfoot>";
     return '<div class="v7wrap hstock"><table class="v7t all">' + HEAD_A[0] + HEAD_A[1] + "<tbody>" + rows.join("") + "</tbody>" + foot + "</table></div>";
   }
 
   /* ---------------------------------------------------------------- 입출고내역 */
-  var HEAD_LM = ['<col style="width:6.6%"><col style="width:6.2%"><col style="width:5.2%"><col style="width:12%">' +
-    '<col style="width:6%"><col style="width:8.5%"><col style="width:8%"><col style="width:11.5%"><col style="width:9%">' +
-    '<col style="width:7.5%"><col style="width:10.5%"><col style="width:9%">',
+  var HEAD_LM = ['<col style="width:6.6%"><col style="width:6.2%"><col style="width:5.2%"><col style="width:11.2%">' +
+    '<col style="width:6%"><col style="width:8.5%"><col style="width:8%"><col style="width:6.2%"><col style="width:6.5%"><col style="width:9%">' +
+    '<col style="width:7.5%"><col style="width:10.5%"><col style="width:8.6%">',
     '<thead><tr><th>날짜</th><th>입출구분</th><th>육류</th><th>제품명</th><th>원산지</th><th>업체명</th><th>브랜드</th>' +
-    '<th>소비기한</th><th class="c">창고</th><th class="r">입출고 (kg)</th><th>생산품목/출고처</th><th>비고</th></tr></thead>'];
+    '<th>소비기한</th><th class="c">D-day</th><th class="c">창고</th><th class="r">입출고 (kg)</th><th>생산품목/출고처</th><th>비고</th></tr></thead>'];
 
   var HEAD_LX = ['<col style="width:6.6%"><col style="width:6.4%"><col style="width:9.5%"><col style="width:21.5%">' +
     '<col style="width:11%"><col style="width:5.5%"><col style="width:9%"><col style="width:14.5%"><col style="width:16%">',
@@ -319,7 +323,8 @@
         cell("", txt(L.o), L.o) +
         cell("", txt(L.v), L.v) +
         cell("", txt(L.b), L.b) +
-        cell("", expCell(L)) +
+        cell("", expDate(L, "없음")) +
+        cell("c", expDday(L)) +
         cell("c", '<span class="wh wh-' + esc(w) + '">' + (mvDir(k) || WHN[w] || "") + "</span>") +
         cell("r", inOut(k, t.q, un)) +
         cell("", esc(destOf(t)), destOf(t)) +
@@ -512,7 +517,7 @@
     var kind = kinds.length === 0 ? kindOfCat() : kinds.length === 1 ? kinds[0] : seen.M ? "ALL" : "X";
     var body;
     if (!shown.length) {
-      var cols = kind === "M" ? 12 : kind === "ALL" ? 8 : 9;
+      var cols = kind === "M" ? 13 : kind === "ALL" ? 8 : 9;
       body = '<div class="v7wrap wl"><table class="v7t led"><tbody><tr class="v7none"><td colspan="' + cols + '">' +
         (u.q.trim() || fCount("ledger") ? "조건에 맞는 기록이 없습니다." : "이 기간의 기록이 없습니다. 기간을 넓혀 보세요.") + "</td></tr></tbody></table></div>";
     } else if (kind === "M") {

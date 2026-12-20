@@ -66,8 +66,7 @@ function closingError(el,date){
   }
   return false;
 }
-// A single document patch cancels both legs. Older moves may span two documents.
-// Resolve their shared cancellation from the receipt leg on every snapshot.
+// Keep old one-sided imports readable. New cancellations write both legs atomically.
 function resolveMoveVoids(txs){
   const ids=new Map(txs.map(t=>[t.id,t]));
   for(const t of txs){
@@ -106,11 +105,22 @@ function cancellationPlan(id){
   return {rows,preview:preview.join(' · ')};
 }
 async function saveCancellation(rows,vd){
-  const anchor=rows.find(x=>x.k==='이동입고')||rows[0];
-  if(rows.length===2)vd={...vd,pairedId:anchor.lk};
-  const tx={};
-  for(const row of rows)if(row._doc===anchor._doc)tx[row.id]={vd};
-  await st.db.doc('ledger/'+anchor._doc).update({tx});
+  const groups=new Map();
+  for(const row of rows){
+    if(!row._doc)throw new Error('이동 문서를 확인할 수 없습니다.');
+    if(!groups.has(row._doc))groups.set(row._doc,{});
+    groups.get(row._doc)[row.id]={vd:rows.length===2?{...vd,pairedId:row.lk}:vd};
+  }
+  const scope='cancel',sig=JSON.stringify([rows.map(x=>x.id).sort(),vd.why||'']);
+  const patches=[...groups].map(([id,tx])=>({coll:'ledger',id,patch:{tx}}));
+  await commitInventory(scope,sig,patches,'기록을 취소했습니다');
+  for(const {id,patch} of patches){
+    const doc=st.ledDocs.get(id);if(!doc)continue;
+    const tx={...(doc.tx||{})};
+    for(const [tid,delta] of Object.entries(patch.tx))if(tx[tid])tx[tid]={...tx[tid],...delta};
+    st.ledDocs.set(id,{...doc,tx});
+  }
+  recompute();refresh();
 }
 function receiptPreview(q){
   const e=st.ui.entry,it=st.items.get(e.item);

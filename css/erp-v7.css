@@ -1488,3 +1488,38 @@
     #main > #ledgerBody .pc-detailhead{flex-wrap:wrap;}
   }
 }
+
+/* Dedicated guardrails for the PC two-pane history, not the phone or table view. */
+@media (min-width:951px){
+  #main:has(> #ledgerBody > .led-stock) > .stock-category-tabs{
+    width:var(--ledger-list-w);max-width:none;box-sizing:border-box;
+  }
+  #main:has(> #ledgerBody > .led-stock) #ledgerBody .led-dhead{
+    height:auto;min-height:52px;max-height:none;align-items:flex-start;
+  }
+  #main:has(> #ledgerBody > .led-stock) #ledgerBody .led-dhead h2,
+  #main:has(> #ledgerBody > .led-stock) #ledgerBody .led-dhead>div>span{
+    white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;min-width:0;
+  }
+  #main > #ledgerBody .led-dhead>.pc-actions2{flex-wrap:wrap;max-width:100%;}
+  #main > #ledgerBody .led-stock .pc-stats{height:auto;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));}
+  #main > #ledgerBody .led-stock .pc-stat{height:auto;min-height:74px;padding:9px 10px;overflow:visible;}
+  #main > #ledgerBody .led-stock .pc-num{
+    white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+    font-size:clamp(17px,5.5cqi,25px);
+  }
+  #main > #ledgerBody .led-stock .pc-num.mut{font-size:15px;}
+  #main > #ledgerBody .led-stock .pc-num small{display:block;margin:0;white-space:normal;}
+  @container ledger-detail (max-width:500px){
+    #main > #ledgerBody .led-stock .led-dhead{display:grid;grid-template-columns:auto minmax(0,1fr);}
+    #main > #ledgerBody .led-stock .led-dhead>.pc-actions2{grid-column:2;}
+  }
+  @container ledger-detail (max-width:390px){
+    #main > #ledgerBody .led-stock .pc-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+}
+@media (min-width:951px) and (max-width:1120px){
+  #main > #ledgerBody .led-stock #ledTools{display:grid;grid-template-columns:max-content minmax(0,1fr);}
+  #main > #ledgerBody .led-stock #ledTools>.per-set{justify-self:start;max-width:100%;}
+  #main > #ledgerBody .led-stock #ledTools>.led-kseg{grid-column:1/-1;width:100%;max-width:none;min-width:0;}
+}

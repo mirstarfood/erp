@@ -555,7 +555,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 <link rel="stylesheet" href="css/samtask.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-nav.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-cats.css?v=prod1221c">
-<link rel="stylesheet" href="css/erp-v7.css?v=prod1221d">
+<link rel="stylesheet" href="css/erp-v7.css?v=prod1221e">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -624,7 +624,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=logic1221a"></script>
+<script src="js/erp-nav.js?v=prod1221e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/backend.js?v=logic1221a"></script>
 <script src="js/cal.js?v=prod1221c"></script>
@@ -1473,15 +1473,7 @@ function applyItem(it){
 }
 function useItem(id){
   const it=st.items.get(id);if(!it)return;applyItem(it);renderEntry();
-  if(!PC_W()){scrollMobileEntry();return}
   setTimeout(()=>{const x=document.querySelector('#entryForm [data-date="entry.inl.e"]');if(x&&!x.value){try{x.focus({preventScroll:true})}catch(_){}}},0);
-}
-function scrollMobileEntry(){
-  if(PC_W())return;
-  requestAnimationFrame(()=>{const target=$('#main .eg3 .e-main');if(!target||st.ui.route!=='entry')return;
-    const y=target.getBoundingClientRect().top+window.scrollY-12;
-    window.scrollTo({top:Math.max(0,y),behavior:'instant'});
-  });
 }
 function clearItem(){
   const e=st.ui.entry;e.item='';e.q='';e.boxes='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',p:''});renderEntry();
@@ -1585,7 +1577,7 @@ async function commitInventory(scope,sig,patches,resultText){
   try{saved=await st.db.commitInventory(p.id,p.patches)}
   catch(err){
     // The server definitively rejected these requests and rolled them back.
-    if(['MST01','MST02','MST03','invalid_argument','22023','42501'].includes(err?.code))forgetInventory(scope,p);
+    if(['MST01','MST02','MST03','MST04','invalid_argument','22023','42501'].includes(err?.code))forgetInventory(scope,p);
     else {const e=new Error('저장 결과를 확인할 수 없습니다. 입력을 바꾸지 말고 다시 저장하면 중복 없이 확인합니다.');e.code='entry_retry_pending';throw e}
     throw err;
   }
@@ -1601,7 +1593,7 @@ function entryIntent(e,form){
     trim(e.actual),trim(e.to),trim(e.pr),trim(e.nt),d('m'),d('e'),trim(e.inl?.p)]);
 }
 function errMsg(e){
-  if(e&&['MST01','MST02','MST03','entry_retry_pending'].includes(e.code))return e.message||'저장할 수 없습니다. 다시 확인하세요.';
+  if(e&&['MST01','MST02','MST03','MST04','entry_retry_pending'].includes(e.code))return e.message||'저장할 수 없습니다. 다시 확인하세요.';
   if(e&&e.code==='entry_uncertain')return '저장 결과를 확인할 수 없습니다. 입출고내역에서 등록 여부를 확인한 뒤 다시 시도하세요.';
   if(e&&e.code==='quota_exceeded')return '저장 공간이 가득 찼습니다. 관리자에게 알려 주세요.';
   if(e&&e.code==='invalid_argument')return '저장 권한이 없거나 입력값이 올바르지 않습니다.';
@@ -1761,6 +1753,7 @@ async function saveDisposal(){
   const d=st.dp;if(!d||d.busy)return;
   const L=st.lots.get(d.lot);if(!L||L._missing)return dpErr('폐기할 로트를 찾을 수 없습니다.');
   const dr=parseDateTxt(d.date);if(!dr.iso)return dpErr(dr.empty?'폐기일을 입력하세요.':'폐기일을 확인하세요. 예: 11/20, 1120, 281120');
+  if(L.i&&dr.iso<L.i)return dpErr('폐기일이 로트 입고일('+L.i+')보다 빠릅니다.');
   const scope='disposal',sig=JSON.stringify([d.lot,d.wh,dr.iso,String(d.q).trim(),String(d.reason).trim()]);
   if(pendingInventory(scope,sig))return finishDisposalSave(d,scope,sig);
   if(locked(dr.iso))return dpErr(ymLabel(ymOf(dr.iso))+'은 마감된 달입니다.');
@@ -2287,7 +2280,7 @@ document.addEventListener('click',ev=>{
     case'ecat':if(st.entrySaving||e.cat===v)break;setEntryCat(v);e.err='';e.q='';e.boxes='';e.actual='';if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot='';renderEntry();break;
     case'catStock':if(st.ui.cat===v){if(st.ui.route!=='stock')go('stock');break}st.ui.cat=v;saveCat(v);freshStock();saveRoom('all');go('stock');break;
     case'meat':e.inl.t=v;a.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===a)));break;
-    case'pick':if(e.busy||st.entrySaving)break;if(e.lot!==a.dataset.id){e.q='';e.boxes='';e.actual=''}e.lot=a.dataset.id;e.err='';clearErrs($('#entryForm'));renderEntry();{const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');if(q&&PC_W())q.focus();else scrollMobileEntry()}break;
+    case'pick':if(e.busy||st.entrySaving)break;if(e.lot!==a.dataset.id){e.q='';e.boxes='';e.actual=''}e.lot=a.dataset.id;e.err='';clearErrs($('#entryForm'));renderEntry();{const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');if(q&&PC_W())q.focus()}break;
     case'all':if(e.lot){e.q=String(availOf(st.lots.get(e.lot)));e.boxes='';const q=$('[data-f="entry.q"]'),b=$('[data-f="entry.boxes"]');if(q)q.value=e.q;if(b)b.value='';updateQPrev()}break;
     case'useItem':if(st.entrySaving)break;useItem(a.dataset.id);break;
     case'itemFromEntry':openItem(null,{c:e.cat,n:(e.ipq||'').trim(),u:DEF_UNIT[e.cat]},true);break;

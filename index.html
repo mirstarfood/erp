@@ -2656,7 +2656,6 @@ function moreMenu(open){
   el.innerHTML='<div class="mm-bd" data-act="moreclose"></div><div class="mm-panel" role="dialog" aria-modal="true" aria-label="더보기">'+
     '<div class="mm-h"><b>더보기</b><button type="button" class="mm-x" data-act="moreclose" aria-label="닫기">'+IC2.x+'</button></div>'+
     '<div class="mm-sec">재고관리</div>'+L('in',IC2.in,'입고등록')+L('out',IC2.out,'출고등록')+L('move',IC2.move,'해동·재냉동')+L('adj',IC2.adj,'재고조정')+
-    (PC_W()?'<div class="mm-sec">엑셀</div><button type="button" data-act="impIo" data-v="in">'+IC2.up+'<span>입출고 엑셀 일괄등록</span>'+IC2.chev+'</button>':'')+
     '<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+
     '<div class="mm-sec">기초정보</div>'+L('items',IC2.items,'품목관리')+L('parts',IC2.parts,'거래처관리')+
     '<div class="mm-sec">계정</div><button type="button" data-acct>'+IC2.person+'<span>내 계정</span>'+IC2.chev+'</button></div>';
@@ -2869,7 +2868,7 @@ function renderStock(){
   u.view='prod'; /* 상품별 고정 */
   if(!['exp','name','qty','in','val','thaw'].includes(u.sort))u.sort='exp';
   if(st.ui.cat!=='M'&&u.sort==='thaw'){u.sort='exp';u.reverseSort=false}
-  const head=ph(erpStockTitle(),stockWide()?'상품을 고르면 오른쪽에 로트와 이력이 보입니다':'상품을 누르면 로트와 이력이 보입니다',(PC_W()?'<button type="button" class="b1 needs-write" data-act="impIo" data-v="in">'+IC2.up+'엑셀 일괄등록</button>':'')+'<button type="button" class="b1 needs-dl" data-act="xStock">'+IC2.dl+'엑셀 다운로드</button>')+erpStockTabs();
+  const head=ph(erpStockTitle(),stockWide()?'상품을 고르면 오른쪽에 로트와 이력이 보입니다':'상품을 누르면 로트와 이력이 보입니다','<button type="button" class="b1 needs-dl" data-act="xStock">'+IC2.dl+'엑셀 다운로드</button>')+erpStockTabs();
   /* PC(951px 이상): 검색·필터·정렬·보관 위치를 왼쪽 품목 목록 패널 안으로 넣습니다. */
   if(stockWide()){
     $('#main').innerHTML=head+'<div id="stockBody"></div>';
@@ -3094,7 +3093,7 @@ function renderEntry(){
   }
   const secT={in:'입고 정보',out:'출고 정보',thaw:'해동 정보',refreeze:'재냉동 정보',adj:'조정 정보'}[e.mode];
   let _tb='<button type="button" class="todaybtn" data-act="todaySheet" aria-label="오늘 등록내역 보기">오늘 등록내역 <b id="todayCnt">'+todayRows().length+'건</b></button>';
-  let f='<section class="e-main"'+(e.mode==='out'?' id="erpOutInfo"':'')+' aria-label="'+secT+'"><div class="e-h"><h2>'+secT+'</h2>'+(PC_W()?'<div class="e-hacts"><button type="button" class="b1 sm needs-write" data-act="impIo" data-v="'+e.mode+'">'+IC2.up+'엑셀 일괄등록</button>'+_tb+'</div>':_tb)+'</div>'+rToolsHtml(e)+'<form class="e-form" id="entryForm" autocomplete="off" novalidate><div class="e-formbody"><div class="fgrid">';
+  let f='<section class="e-main"'+(e.mode==='out'?' id="erpOutInfo"':'')+' aria-label="'+secT+'"><div class="e-h"><h2>'+secT+'</h2>'+(PC_W()?'<div class="e-hacts">'+((e.mode==='in'||e.mode==='out')?'<button type="button" class="b1 sm needs-write" data-act="impIo" data-v="'+e.mode+'">'+IC2.up+'엑셀 일괄등록</button>':'')+_tb+'</div>':_tb)+'</div>'+rToolsHtml(e)+'<form class="e-form" id="entryForm" autocomplete="off" novalidate><div class="e-formbody"><div class="fgrid">';
   const storeSeg='<div class="f"><span class="fl">보관방법</span>'+seg('entry.wh',[['F','냉동'],['R','냉장'],['A','실온']])+'</div>';
   if(e.mode==='in'){
     const I=e.inl,it=st.items.get(e.item),c=it?it.c:e.cat;
@@ -3364,6 +3363,6 @@ connect();
 <script src="js/erp-v2.js?v=dated-stock1"></script>
 <script src="js/erp-cats.js?v=logic1221a"></script>
 <script src="js/erp-nav7.js?v=logic1221a"></script>
-<script src="js/erp-v7.js?v=stable-tables1"></script>
+<script src="js/erp-v7.js?v=excel-btns1220"></script>
 </body>
 </html>

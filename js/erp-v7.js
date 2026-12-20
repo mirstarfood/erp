@@ -253,8 +253,7 @@
 
   /* ---------------------------------------------------------------- 화면 그리기 */
   function stockActs() {
-    return '<button type="button" class="b1 needs-write" data-act="impIo" data-v="in">' + IC2.up + "엑셀 일괄등록</button>" +
-      '<button type="button" class="b1 needs-dl" data-act="xStock">' + IC2.dl + "엑셀 다운로드</button>";
+    return '<button type="button" class="b1 needs-dl" data-act="xStock">' + IC2.dl + "엑셀 다운로드</button>";
   }
   /* v9: 입출고내역에는 [엑셀 다운로드]만 둡니다(일괄등록은 입고 등록 화면 몫). */
   function ledgerActs() {

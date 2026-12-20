@@ -2864,6 +2864,21 @@ document.addEventListener('click',ev=>{
 });
 function renderEntry(){
   const e=st.ui.entry,m=$('#main');
+  /* v23: 재고현황·입출고내역에서 분류 탭을 바꿔 들어온 경우에도 PC 등록 화면의 분류·탭이 같은 값을 쓰도록 맞춥니다. */
+  if(PC_W()&&e.mode!=='thaw'&&e.mode!=='refreeze'){
+    const g=entryTabCodes();
+    if(g&&g.length===1){
+      const c=g[0];
+      if(e.mode==='in'){
+        const it=e.item?st.items.get(e.item):null;
+        if(it&&it.c!==c){e.item='';e.ipq='';e.q='';e.boxes='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''})}
+        if(!it||it.c!==c){e.cat=c;e.wh=DEF_WH[c];e.inl.u=DEF_UNIT[c]}
+      }else{
+        if(e.cat!==c){setEntryCat(c);e.q='';e.boxes='';e.actual=''}
+        if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot=''
+      }
+    }
+  }
   if(e.cat==='M'&&e.wh==='A')e.wh='F';
   syncHash();
   const moving=e.mode==='thaw'||e.mode==='refreeze';

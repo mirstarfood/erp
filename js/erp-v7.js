@@ -384,13 +384,14 @@
   function ledgerActs() {
     return '<button type="button" class="b1 needs-dl" data-act="xLedger">' + IC2.dl + "엑셀 다운로드</button>";
   }
-  /* v10: 조건은 전부 왼쪽에 8px 간격으로(검색 → 전체·냉동·냉장 → 필터 → 소비기한 → 재고 0 포함).
+  /* v22: 입출고내역과 같은 자리 순서 — [검색] -> [필터] -> [소비기한 정렬] -> [전체·냉동·냉장] -> [재고 0 포함].
+     필터·정렬이 두 화면에서 같은 x 좌표에 오도록 세그먼트를 뒤로 옮겼습니다.
      오른쪽 끝은 고른 행으로 바로 입출고하는 [입고] [출고]만 씁니다(1920px 양끝 벌림 없음). */
   function stockTools() {
     var u = st.ui.stock;
     return '<div class="v7tools">' +
       '<div class="v7tl"><label class="srch">' + IC2.search + '<input type="search" data-f="stock.q" placeholder="품목명, 업체, 원산지, 브랜드 검색" value="' + esc(u.q) + '" aria-label="검색"></label>' +
-      erpRoomButtons() + filterBtn("stock") + erpSortControl() +
+      filterBtn("stock") + erpSortControl() + erpRoomButtons() +
       '<label class="chk2"><input type="checkbox" data-f="stock.zero"' + (u.zero ? " checked" : "") + ">재고 0 포함</label></div>" +
       '<div class="v7tr" id="v7StockActs">' + stockActsHtml() + "</div>" +
       "</div>";
@@ -403,16 +404,16 @@
         return '<button type="button" data-v7kind="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + "</button>";
       }).join("") + "</div>";
   }
-  /* v15: 조건은 전부 왼쪽에 8px 간격으로, 재고현황 툴바와 같은 순서·규격으로 --
-     [검색] -> [전체·입고·출고·이동·조정] -> [필터] -> [📅 | 기간설정 ▾].
+  /* v22: 재고현황 툴바와 같은 자리 순서 — [검색] -> [필터] -> [📅 | 기간설정 ▾] -> [전체·입고·출고·이동·조정·폐기].
+     재고현황의 [필터]·[소비기한 정렬]과 같은 x 좌표에 오도록 세그먼트를 뒤로 옮겼습니다.
      `< 2026.12.01 - 12.31 >` 화살표 상자는 없애고, 재고현황 [↑↓ | 소비기한 ▾] 과
      똑같은 34px 흰 상자로 기간을 고릅니다.
-     오른쪽 끝은 고른 기록의 [로트 보기] [이 기록 취소]입니다. */
+     오른쪽 끝은 재고현황과 같은 [입고] [출고], 그 왼쪽에 고른 기록의 [로트 보기] [이 기록 취소]입니다. */
   function ledgerTools() {
     var u = st.ui.ledger;
     return '<div class="v7tools">' +
       '<div class="v7tl"><label class="srch">' + IC2.search + '<input type="search" data-f="ledger.q" placeholder="품목명, 업체, 출고처, 용도, 비고 검색" value="' + esc(u.q) + '" aria-label="검색"></label>' +
-      kindSeg7() + filterBtn("ledger") + ledPeriodBox() + "</div>" +
+      filterBtn("ledger") + ledPeriodBox() + kindSeg7() + "</div>" +
       '<div class="v7tr" id="v7LedActs">' + ledgerActsHtml() + "</div>" +
       "</div>";
   }
@@ -666,7 +667,8 @@
         ' title="' + esc(outWhy) + '">' + IC2.out + "출고</button>";
   }
 
-  /* 입출고내역 오른쪽 끝: [선택: 날짜·종류·품목] [로트 보기] [이 기록 취소] */
+  /* v22: 입출고내역 오른쪽 끝 — 재고현황과 같은 맨 오른쪽 자리에 [입고] [출고],
+     그 왼쪽에 고른 기록의 [로트 보기] [이 기록 취소]와 [선택: 날짜·종류·품목]을 둡니다. */
   function txOf(id) {
     if (!id) return null;
     for (var i = 0; i < st.txs.length; i++) if (st.txs[i].id === id) return st.txs[i];
@@ -685,15 +687,15 @@
         esc(t ? "고른 기록: " + nm : "표에서 기록을 누르면 그 기록으로 작업합니다") + '">' +
         '<span class="v7pick-l">선택</span><b>' + esc(nm) + "</b></span>" +
       '<span class="v7sep" aria-hidden="true"></span>' +
-      '<button type="button" class="b1 v7act needs-write" data-v7act="in"' +
-        ' title="품목을 검색해 입고합니다(표에서 고른 기록은 쓰지 않습니다)">' + IC2.in + "입고</button>" +
-      '<button type="button" class="b1 v7act needs-write" data-v7act="out"' +
-        ' title="품목을 검색해 출고합니다(표에서 고른 기록은 쓰지 않습니다)">' + IC2.out + "출고</button>" +
-      '<span class="v7sep" aria-hidden="true"></span>' +
       '<button type="button" class="b1 v7act" data-v7act="txlot"' + (t ? "" : " disabled") +
         ' title="' + esc(t ? "이 기록의 로트 정보를 엽니다" : "기록을 먼저 고르세요") + '">로트 보기</button>' +
       '<button type="button" class="b1 v7act needs-write" data-v7act="txvoid"' + (canVoid ? "" : " disabled") +
-        ' title="' + esc(why) + '">이 기록 취소</button>';
+        ' title="' + esc(why) + '">이 기록 취소</button>' +
+      '<span class="v7sep" aria-hidden="true"></span>' +
+      '<button type="button" class="b1 v7act needs-write" data-v7act="in"' +
+        ' title="품목을 검색해 입고합니다(표에서 고른 기록은 쓰지 않습니다)">' + IC2.in + "입고</button>" +
+      '<button type="button" class="b1 v7act needs-write" data-v7act="out"' +
+        ' title="품목을 검색해 출고합니다(표에서 고른 기록은 쓰지 않습니다)">' + IC2.out + "출고</button>";
   }
 
   function readStockRow(tr) {

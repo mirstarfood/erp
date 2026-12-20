@@ -548,14 +548,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1220e">
-<link rel="stylesheet" href="css/cal.css?v=prod1220e">
-<link rel="stylesheet" href="css/samcal.css?v=prod1220e">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1220e">
-<link rel="stylesheet" href="css/samtask.css?v=prod1220e">
-<link rel="stylesheet" href="css/erp-nav.css?v=prod1220e">
-<link rel="stylesheet" href="css/erp-cats.css?v=prod1220e">
-<link rel="stylesheet" href="css/erp-v7.css?v=prod1220e">
+<link rel="stylesheet" href="css/erp.css?v=prod1221a">
+<link rel="stylesheet" href="css/cal.css?v=prod1221a">
+<link rel="stylesheet" href="css/samcal.css?v=prod1221a">
+<link rel="stylesheet" href="css/samcalpc.css?v=prod1221a">
+<link rel="stylesheet" href="css/samtask.css?v=prod1221a">
+<link rel="stylesheet" href="css/erp-nav.css?v=prod1221a">
+<link rel="stylesheet" href="css/erp-cats.css?v=prod1221a">
+<link rel="stylesheet" href="css/erp-v7.css?v=prod1221a">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -617,14 +617,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   }
 }
 </style>
-<script src="js/erp-nav.js?v=logic1220g"></script>
+<script src="js/erp-nav.js?v=logic1221a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=logic1220g"></script>
-<script src="js/cal.js?v=prod1220e"></script>
-<script src="js/calui.js?v=prod1220e"></script>
-<script src="js/samcal.js?v=prod1220e"></script>
-<script src="js/samcalpc.js?v=prod1220e"></script>
-<script src="js/samtask.js?v=prod1220e"></script>
+<script src="js/backend.js?v=logic1221a"></script>
+<script src="js/cal.js?v=prod1221a"></script>
+<script src="js/calui.js?v=prod1221a"></script>
+<script src="js/samcal.js?v=prod1221a"></script>
+<script src="js/samcalpc.js?v=prod1221a"></script>
+<script src="js/samtask.js?v=prod1221a"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -2543,7 +2543,7 @@ function stockTools(){
  const u=st.ui.stock;
  return '<div class="pc-tools" role="group" aria-label="목록 조건">'+
    '<label class="srch">'+IC2.search+'<input type="search" data-f="stock.q" placeholder="품목명, 업체, 원산지, 브랜드 검색" value="'+esc(u.q)+'" aria-label="검색"></label>'+
-   '<div class="pc-tools-row">'+erpRoomButtons()+filterBtn('stock')+erpSortControl()+
+   '<div class="pc-tools-row">'+filterBtn('stock')+erpSortControl()+erpRoomButtons()+
      '<label class="chk2"><input type="checkbox" data-f="stock.zero"'+(u.zero?' checked':'')+'>재고 0 포함</label></div></div>';
 }
 function pcStockRender(box,arr,val,ws,notes){
@@ -3099,9 +3099,9 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=logic1220g"></script>
-<script src="js/erp-cats.js?v=logic1220g"></script>
-<script src="js/erp-nav7.js?v=logic1220g"></script>
-<script src="js/erp-v7.js?v=logic1220g"></script>
+<script src="js/erp-v2.js?v=logic1221a"></script>
+<script src="js/erp-cats.js?v=logic1221a"></script>
+<script src="js/erp-nav7.js?v=logic1221a"></script>
+<script src="js/erp-v7.js?v=logic1221a"></script>
 </body>
 </html>

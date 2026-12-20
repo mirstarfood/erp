@@ -1389,3 +1389,70 @@
   }
   #main:has(> .closebox) > .toolbar .seg2{height:34px;}
 }
+
+
+/* ===== v22: PC 분류 탭 균등 채움 · 재고현황/입출고내역 툴바 위치 통일 ===== */
+/* - 실제 휴대폰(≤759px) 원본 화면은 이 규칙의 영향을 받지 않습니다(전부 min-width:760px 안).
+   - 분류 탭(.stock-category-tabs·.ctabs): 왼쪽 한쪽에 몰리지 않고 화면 폭 전체를
+     탭 개수만큼 똑같이 나눠 씁니다(재고현황·입출고내역·품목관리·거래처관리·분석·마감 공통).
+   - 툴바 순서: [검색창] → [필터] → [정렬/기간설정] → [세그먼트(보관위치·기록 종류)] → [재고 0 포함]
+     로 두 화면이 같은 자리에서 시작해 같은 역할의 컨트롤이 같은 x 좌표에 옵니다.
+     (오른쪽 끝의 [입고] [출고]도 두 화면 모두 맨 오른쪽 같은 자리에 옵니다 — js/erp-v7.js) */
+@media (min-width:760px){
+
+  /* 1) 분류 탭: 화면 폭 전체를 균등 분할 */
+  #main > .stock-category-tabs,
+  #main > .ctabs {
+    width:100%;max-width:none;
+    justify-content:stretch;gap:2px;
+  }
+  #main > .stock-category-tabs button {
+    display:inline-flex;align-items:center;justify-content:center;
+    flex:1 1 0;width:auto;min-width:0;
+    padding:0 10px;text-align:center;
+  }
+  #main > .ctabs button {
+    flex:1 1 0;width:auto;min-width:0;
+    justify-content:center;text-align:center;
+    padding:0 10px;
+  }
+
+  /* 2) 데스크탑 툴바: 검색창 폭을 화면 폭에 맞춰 두 화면이 똑같이 쓰게 해
+        필터·정렬/기간설정·세그먼트가 재고현황·입출고내역에서 같은 x 좌표에 오게 합니다.
+        (입출고내역은 오른쪽에 [로트 보기]·[이 기록 취소]가 더 있어 왼쪽 묶음이 좁아지므로,
+         그 폭 안에서 두 화면이 함께 쓸 수 있는 검색창 폭을 100vw 기준으로 정합니다.) */
+  @media (min-width:1200px) and (max-width:1439px){
+    #main .v7tools .v7tl > .srch {
+      flex:0 1 auto;width:clamp(110px,calc(100vw - 1095px),320px);
+      min-width:110px;max-width:320px;
+    }
+    /* 이 구간에서는 두 화면의 정렬/기간설정 상자를 같은 130px 로 맞춰 뒤따르는 세그먼트 시작선도 같게 합니다. */
+    #main .v7tools .erp-sort > button { min-width:32px;padding:0 5px; }
+    #main .v7tools .erp-sort > select {
+      width:96px;min-width:96px;max-width:96px;flex:0 0 96px;
+      padding:0 20px 0 6px;font-size:13px;
+    }
+  }
+  @media (min-width:1440px) and (max-width:1729px){
+    #main .v7tools .v7tl > .srch {
+      flex:0 1 auto;width:clamp(110px,calc(100vw - 1286px),320px);
+      min-width:110px;max-width:320px;
+    }
+  }
+  /* PC 모바일 뷰의 필터 줄: 입출고내역 [기록 종류]가 좁은 패널에서도 한 줄에 남도록
+     328px까지는 그대로, 자리가 모자라면 210px까지 줄여 [필터]·[기간설정]과 같은 줄에 둡니다.
+     (210px보다 좁아지는 1400px 미만에서만 다음 줄로 내려갑니다.) */
+  #main .pcstock .pc-tools-row .seg2.led-kseg { flex:1 1 210px;min-width:210px;max-width:328px; }
+  #main .pcstock .pc-tools-row .seg2.led-kseg button { flex:1 1 0;min-width:0;padding:0 3px; }
+  /* 이 구간(1200~1729px)에서는 오른쪽 '선택:' 이름표를 숨겨 [입고] [출고]가 한 줄에 머물게 합니다(≤1599px 규칙 확장). */
+  @media (min-width:1200px) and (max-width:1729px){
+    #main .v7tools > .v7tr .v7pick { display:none; }
+  }
+  /* 900~1199px: 정렬 상자(소비기한·기간설정) 폭을 두 화면 똑같이 맞추고,
+     보조 세그먼트(보관 위치·기록 종류)는 둘 다 접어 필터·정렬 위치를 맞춥니다. */
+  @media (min-width:900px) and (max-width:1199px){
+    #main .v7tools .erp-sort.per-set > button { min-width:33px;padding:0 6px; }
+    #main .v7tools .erp-sort.per-set > select { width:104px;min-width:104px;max-width:104px;flex:0 0 104px; }
+    #main .v7tools .erp-room-buttons { display:none; }
+  }
+}

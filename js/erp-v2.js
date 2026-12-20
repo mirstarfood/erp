@@ -1044,9 +1044,10 @@
       '<select data-led-period data-sig="' + esc(sig) + '" aria-label="기간 설정, ' + esc(perShort(u.from, u.to)) + '" title="' + esc(periodText(u.from, u.to)) + '">' + perOptions() + "</select></div>"
     );
   }
+  /* v22: 재고현황과 같은 자리 순서 — [필터] -> [📅 기간설정 ▾] -> [전체·입고·출고·이동·조정·폐기].
+     PC 모바일 뷰에서도 기록 종류 세그먼트를 제목줄이 아니라 필터 줄에 둡니다. */
   function ledTools() {
-    const base = filterBtn("ledger") + periodBox();
-    return ledgerWide() ? base : base + kindSeg();
+    return filterBtn("ledger") + periodBox() + kindSeg();
   }
   /* 종류 버튼의 선택 표시와 기간 칸의 현재 값을 다시 그립니다(목록만 바뀔 때도 상태가 어긋나지 않게). */
   function syncLedTools() {
@@ -1189,7 +1190,7 @@
       $("#main").innerHTML =
         head + ledTabs() +
         '<div id="ledgerBody"><div class="pcstock led-stock"><section class="pc-left">' +
-        '<div class="pc-panelhead"><h2>기록 목록 <span class="led-count" id="ledCount"></span></h2><div class="led-kwrap">' + kindSeg() + "</div></div>" +
+        '<div class="pc-panelhead"><h2>기록 목록 <span class="led-count" id="ledCount"></span></h2></div>' +
         '<div class="pc-tools"><label class="srch">' + IC2.search +
         '<input type="search" data-f="ledger.q" placeholder="품목명, 업체, 출고처, 용도, 비고 검색" value="' + esc(u.q) + '" aria-label="검색"></label>' +
         '<div class="pc-tools-row" id="ledTools"></div></div>' +

@@ -1219,3 +1219,39 @@
 .sheet.qe .f .seg2.qe-wh{display:inline-flex;height:38px;max-width:100%}
 .sheet.qe .f .seg2.qe-wh button{height:36px;min-height:36px;padding:0 12px;font-size:13.5px;font-weight:600}
 .sheet.qe .f .seg2.qe-wh button[aria-pressed="true"]{background:#2F6AE8;color:#fff}
+
+
+/* ===== v20: 900~1199px 좁은 PC 툴바 높이 고정 (보조 버튼 접기) ===== */
+/* 1280px 이상 한 줄 규격은 그대로 두고, 900~1024px 구간에서 재고현황 ↔ 입출고내역을 오갈 때
+   툴바 줄바꿈으로 표 시작 높이가 흔들리지 않게 두 화면 모두 한 줄(34px)로 맞춥니다.
+   - 보조 버튼(종류 세그먼트·로트 보기·이 기록 취소·재고 0 포함 체크)만 접습니다.
+     종류 필터는 [필터] 창에서, 기록 취소는 행 두 번 누르기(상세 창)에서 그대로 할 수 있습니다.
+   - 머리글 오른쪽 버튼도 줄바꿈하지 않아 두 화면의 머리글 높이를 같게 합니다. */
+@media (min-width:900px) and (max-width:1199px){
+  #main.v7desk > .ph > .ph-row > .ph-a{flex:0 0 auto;flex-wrap:nowrap}
+  #main.v7desk > .ph > .ph-row > .ph-t{min-width:0;overflow:hidden}
+  #main.v7desk > .ph > .ph-row > .ph-t p{overflow:hidden;text-overflow:ellipsis}
+  #main .v7tools{flex-wrap:nowrap;gap:6px}
+  #main .v7tools > .v7tl{flex-wrap:nowrap;gap:6px;min-width:0}
+  #main .v7tools .v7tl > .srch{flex:1 1 90px;min-width:70px;max-width:320px}
+  #main .v7tools > .v7tr{flex-wrap:nowrap;gap:5px;flex:0 0 auto}
+  #main .v7tools .seg2.led-kseg,
+  #main .v7tools > .v7tr .v7act[data-v7act="txlot"],
+  #main .v7tools > .v7tr .v7act[data-v7act="txvoid"],
+  #main .v7tools > .v7tr .v7sep,
+  #main .v7tools .chk2{display:none}
+  #main .v7tools .btn.fbtn{padding:0 9px;font-size:13px}
+  #main .v7tools .erp-room-buttons button{padding:0 8px;font-size:13px}
+  #main .v7tools .erp-sort > button{padding:0 6px;min-width:30px}
+  #main .v7tools .erp-sort > select{width:104px;min-width:104px;max-width:104px;flex:0 0 104px;padding:0 20px 0 6px;font-size:13px}
+  #main .v7tools .erp-sort.per-set > button{min-width:32px;padding:0 5px}
+  #main .v7tools .erp-sort.per-set > select{width:96px;min-width:96px;max-width:96px;flex:0 0 96px;padding:0 20px 0 6px;font-size:13px}
+  #main .v7tools > .v7tr .b1.v7act{padding:0 8px;font-size:13px;gap:4px}
+  #main .v7tools > .v7tr .v7act .i2{width:15px;height:15px}
+}
+
+
+/* 760~899px 아주 좁은 PC 창에서도 두 툴바 높이가 같도록 폐기 보조 칩은 접습니다(필터 창의 종류=폐기는 그대로). */
+@media (min-width:760px) and (max-width:899px){
+  #main .v7tools .seg2.led-kseg button[data-v7kind="폐기"]{display:none}
+}

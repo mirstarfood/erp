@@ -182,7 +182,9 @@ function erpOpenEntryLot(L,mode,ws){
   const current=st.ui.entry;
   if(current.busy||entryDrafts.get(mode)?.busy){toast('등록 처리 중입니다.');return false}
   const e=switchDraft(mode);
-  const targetWh=isM?(ws.includes('R')&&!ws.includes('F')&&s.R>0.004?'R':s.F>0.004?'F':s.R>0.004?'R':'F'):DEF_WH[catOf(L)];
+  /* v20: 표에서 고른 행의 창고(ws.explicit)는 재고가 없어도 그대로 유지해 냉동으로 자동 전환하지 않습니다. */
+  const explicit=!!(ws&&ws.explicit)&&ws.length===1&&(ws[0]==='F'||ws[0]==='R');
+  const targetWh=isM?(explicit?ws[0]:(ws.includes('R')&&!ws.includes('F')&&s.R>0.004?'R':s.F>0.004?'F':s.R>0.004?'R':'F')):DEF_WH[catOf(L)];
   if(e.lot!==L.id||e.wh!==targetWh){e.q='';e.actual=''}
   setEntryCat(catOf(L));if(isM&&(mode==='out'||mode==='adj'))e.wh=targetWh;
   e.lot=L.id;e.search=String(L.n||'');e.err='';

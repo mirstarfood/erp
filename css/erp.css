@@ -478,7 +478,7 @@ body.au-on{overflow:hidden}
 .lp b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lp .mt{height:22px;min-width:0;padding:0 7px;border-radius:4px;font-size:12px;font-weight:600}
 .kk{font-weight:700;white-space:nowrap}
-.kk.k-in{color:#2160D3}.kk.k-out{color:#CF2E2E}.kk.k-mv{color:#6D45D2}.kk.k-etc{color:#5A6576}
+.kk.k-in{color:#2160D3}.kk.k-out{color:#CF2E2E}.kk.k-mv{color:#6D45D2}.kk.k-dis{color:#9A3412}.kk.k-etc{color:#5A6576}
 .whp{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
 .whp.F{background:#E8EBF8;color:#2C3E9E}.whp.R{background:#E2EFFA;color:#0C67B1}.whp.A{background:#E8F3E0;color:#3B7A1E}
 .pdet .bigq{margin:0;font-size:26px;font-weight:700;line-height:1.2}
@@ -1690,7 +1690,7 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 @media (max-width:759px){#main .eg3 .e-main>.r-tools{display:none!important}}
 /* 1번: PC(>=760px)에서는 품목/로트를 고르기 전의 빈 안내 박스(작업할 로트를 선택하세요. / 입고할 품목을 선택하세요.)를
    표시하지 않습니다. 고른 뒤 카드가 들어오면 그때만 보입니다. 휴대폰(<=759px) 원본은 그대로입니다. */
-@media (min-width:760px){#main .eg3 .e-selection:empty{display:none}}
+
 
 /* ==========================================================================
    2026-12-20 PC(≥760px) 등록 전 예상 결과 — 수량 칸 안내문구 오른쪽 배지
@@ -1707,3 +1707,49 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   .eg3 .e-example-row>.e-result .preview{flex:0 1 auto;min-width:0;margin:0;font-size:13px;font-weight:600;line-height:1.4;min-height:0;color:#0f172a;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
   .eg3 .e-example-row>.e-result .preview:empty::before{content:none}
 }
+
+
+/* ==========================================================================
+   2026-12-20 (v20)
+   1) PC(≥760px) 등록 화면: 품목/로트를 고르기 전에도 선택 요약 영역 높이를 70px로 미리 잡아 둡니다.
+      고른 뒤 카드가 들어와도 아래 수량 입력칸 위치가 89~166px 내려가지 않습니다. (모바일 ≤759px 원본 유지)
+   2) 폐기 처리 창(.sheet.dp): 일반 출고와 분리된 폐기 사유 필수 입력 창
+   ========================================================================== */
+@media (min-width:760px){
+  #main .eg3 .e-selection{
+    display:flex;align-items:stretch;height:70px;min-height:70px;max-height:70px;
+    overflow:hidden;box-sizing:border-box;
+  }
+  #main .eg3 .e-selection:empty{
+    border:1px dashed var(--work-border);border-radius:6px;background:#F7F9FC;
+  }
+  #main .eg3 .e-selection:empty::before{
+    flex:1 1 auto;min-height:0;height:auto;border:0;border-radius:0;background:transparent;padding:0 12px;
+  }
+  #main .eg3 #entrySelected:empty::before{content:"입고할 품목을 선택하세요."}
+  #main .eg3 .e-selection>.e-select-empty{
+    flex:1 1 auto;min-height:0;height:auto;border:0;border-radius:0;background:transparent;padding:0 12px;content:none;
+  }
+  #main .eg3 .e-selection .ipsel,
+  #main .eg3 .e-selection .sel{
+    flex:1 1 auto;height:70px;min-height:70px;max-height:70px;
+    flex-wrap:nowrap;white-space:nowrap;overflow:hidden;align-items:center;box-sizing:border-box;
+  }
+  #main .eg3 .e-selection .ipsel .ipm{min-width:0;overflow:hidden}
+  #main .eg3 .e-selection .ipsel .ipm b,
+  #main .eg3 .e-selection .ipsel .ipm small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #main .eg3 .e-selection .sel b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #main .eg3 .e-selection .sel>span:not(.r){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #main .eg3 .e-selection .sel .r{flex:none}
+  #main .eg3 .e-selection .ipsel .ipt,
+  #main .eg3 .e-selection .ipsel .b1{flex:none}
+}
+.sheet.dp .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start}
+.sheet.dp .fgrid .f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+.sheet.dp .fgrid .full{grid-column:1/-1}
+.sheet.dp .fgrid input[type=text]{height:40px;min-height:40px;box-sizing:border-box;width:100%;min-width:0;font-size:14.5px;padding:8px 11px}
+.sheet.dp .sel{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 12px;border:1px solid #DBE6F8;border-radius:6px;background:#F2F6FD;font-size:14px}
+.sheet.dp .sel .r{margin-left:auto;font-weight:700}
+.sheet.dp .preview{font-size:13.5px;font-weight:600;color:#20252C;line-height:1.6;overflow-wrap:anywhere}
+.sheet.dp .preview:empty{display:none}
+@media (max-width:520px){.sheet.dp .fgrid{grid-template-columns:minmax(0,1fr)}}

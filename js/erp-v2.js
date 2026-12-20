@@ -55,19 +55,20 @@
     if (s.R > 0.004) return "R";
     return storeOf(L) === "R" ? "R" : "F";
   }
-  /* v19: 출고 창에서 뺄 창고. 고른 행의 창고(prefer) → 냉장 필터 → 재고 있는 창고 순으로 고릅니다. */
+  /* v20: 출고 창에서 뺄 창고. 고른 창고(F/R)가 있으면 재고가 0이어도 그대로 유지합니다(냉동으로 자동 전환 금지).
+     고른 창고가 없을 때만 냉장 필터 → 재고 있는 창고 순으로 기본값을 잡습니다. */
   function outWhFor(lotId, prefer) {
     const L = lotId ? st.lots.get(lotId) : null;
     if (!L || catOf(L) !== "M") return L ? storeOf(L) : prefer === "R" ? "R" : "F";
+    if (prefer === "R" || prefer === "F") return prefer;
     const s = stockOf(L.id);
     const hasF = round2(s.F) > 0.004, hasR = round2(s.R) > 0.004;
-    if (prefer === "R" && hasR) return "R";
-    if (prefer === "F" && hasF) return "F";
     if (st.ui.stock && st.ui.stock.room === "R" && hasR) return "R";
     if (hasF) return "F";
     if (hasR) return "R";
-    return prefer === "R" ? "R" : "F";
+    return "F";
   }
+  function qePin(q) { return q && (q.whPref === "F" || q.whPref === "R") ? q.whPref : ""; }
   /* v19: 출고 품목 고르기는 재고현황의 검색·분류·창고 필터와 무관하게 전체 재고에서 찾습니다. */
   function allOutRows() {
     const ws = WHS;
@@ -143,8 +144,6 @@
       pall: false,
       picking: false,
       busy: false,
-      expOk: false,
-      expAsk: false,
     };
     const c = qeContext();
     if (c && c.c === "M" && mode === "in") st.qe.wh = WHN[opts.wh] ? opts.wh : c.w === "R" ? "R" : "F";
@@ -153,8 +152,7 @@
       if (lots.length) st.qe.lot = lots[0].id;
     }
     if (mode === "out" && st.qe.lot) {
-      const pref = opts.wh || (st.ui.stock && st.ui.stock.room === "R" ? "R" : st.qe.wh);
-      st.qe.wh = outWhFor(st.qe.lot, pref);
+      st.qe.wh = outWhFor(st.qe.lot, qePin(st.qe));
     }
     /* v18: 출고 창을 빈 상태로 열면 곧바로 '출고할 품목 고르기' 화면을 보여 줍니다. */
     if (mode === "out" && !st.qe.pk && !st.qe.lot) st.qe.picking = true;
@@ -259,9 +257,14 @@
   }
 
   function qeExpBtn(isIn) {
+    /* v20: 만료 로트 일반 출고 확인 버튼은 없앴습니다. 대신 일반 출고와 분리된 [폐기 처리]로 안내합니다. */
     const q = st.qe;
-    if (!q || isIn || !q.expAsk) return "";
-    return '<button type="button" class="b1 danger" data-qact="saveExp">소비기한 지난 로트 출고</button>';
+    if (!q || isIn) return "";
+    const L = q.lot ? st.lots.get(q.lot) : null;
+    if (!L) return "";
+    const dr = parseDateTxt(q.date), dIso = dr && dr.iso ? dr.iso : todayStr();
+    if (expOutBlocked(L, dIso)) return '<button type="button" class="b1" data-qact="dispose">폐기 처리</button>';
+    return "";
   }
 
   function renderQuick() {
@@ -532,23 +535,25 @@
         return [S(L.n), S(L.o), S(L.v), S(L.b), S(CATN[x.c] || "")].join(" ").toLowerCase().indexOf(t) >= 0;
       });
   }
-  /* v19: 출고 창에서 뺄 창고 — 냉동·냉장이 모두 있는 로트는 고르게 하고, 한 곳뿐이면 그 창고를 보여 줍니다. */
+  /* v20: 출고 창에서 뺄 창고 — 원료육 로트는 언제나 냉동고/냉장고를 고를 수 있습니다.
+     고른 창고의 재고가 0이면 냉동으로 자동 전환하지 않고 창고를 다시 선택하라고 알립니다. */
   function qeOutWhField() {
     const q = st.qe;
     const L = q && q.lot ? st.lots.get(q.lot) : null;
     if (!L || catOf(L) !== "M") return "";
     const s = stockOf(L.id), un = unitOf(L);
-    const f = round2(s.F), r = round2(s.R);
-    const fOn = f > 0.004, rOn = r > 0.004;
-    if (fOn && rOn) {
-      const w = outWhFor(L.id, q.wh);
-      return '<div class="f full"><span class="fl">나갈 창고 <span class="h">(냉동·냉장 모두 있음)</span></span><div class="seg2 qe-wh" role="group" aria-label="나갈 창고">' +
-        [["F", "냉동고 " + kg(f) + " " + un], ["R", "냉장고 " + kg(r) + " " + un]].map(function (o) {
-          return '<button type="button" data-qact="qwh" data-v="' + o[0] + '" aria-pressed="' + (w === o[0]) + '">' + esc(o[1]) + "</button>";
-        }).join("") + "</div></div>";
-    }
-    const w = outWhFor(L.id, q.wh);
-    return '<div class="f full"><span class="fl">나갈 창고</span><div class="qe-whro"><span class="wh wh-' + w + '">' + ROOM[w] + "</span> <b>" + kg(w === "F" ? f : r) + "</b> " + esc(un) + "</div></div>";
+    const f = s.F, r = s.R;
+    const w = q.wh === "R" ? "R" : "F";
+    const cur = w === "F" ? f : r;
+    const both = round2(f) > 0.004 && round2(r) > 0.004;
+    return '<div class="f full"><span class="fl">나갈 창고' + (both ? ' <span class="h">(냉동·냉장 모두 있음)</span>' : "") + '</span>' +
+      '<div class="seg2 qe-wh" role="group" aria-label="나갈 창고">' +
+      [["F", "냉동고"], ["R", "냉장고"]].map(function (o) {
+        const amt = o[0] === "F" ? f : r;
+        return '<button type="button" data-qact="qwh" data-v="' + o[0] + '" aria-pressed="' + (w === o[0]) + '">' + o[1] + " " + kg(amt) + " " + esc(un) + "</button>";
+      }).join("") + "</div>" +
+      (cur <= 0.004 ? '<div class="neg" role="alert" style="font-size:12.5px;font-weight:600;margin-top:4px">' + esc(whEmptyReason(w)) + "</div>" : "") +
+      "</div>";
   }
   function outPickListHtml(qs) {
     const all = outPickProds(qs);
@@ -781,6 +786,28 @@
     if (!q) return "";
     const ctx = qeContext();
     const raw = S(q.q);
+    if (q.mode !== "in") {
+      /* v20: 출고 미리보기 — 만료 로트/빈 창고는 수량 입력 전에도 이유를 보여 주고, 원본 합산값에서 뺍니다. */
+      const L = q.lot ? st.lots.get(q.lot) : null;
+      if (!L) return raw ? "나갈 로트를 고르세요." : "";
+      const isM = catOf(L) === "M", un = unitOf(L);
+      const w = isM ? (q.wh === "R" ? "R" : "F") : storeOf(L);
+      const cur = isM ? stockOf(L.id)[w] : totOf(L.id);
+      const dr0 = parseDateTxt(q.date), d0 = dr0 && dr0.iso ? dr0.iso : todayStr();
+      const warns = [];
+      if (expOutBlocked(L, d0)) warns.push("⚠ " + expOutReason(L));
+      else if (isM && cur <= 0.004) warns.push("⚠ " + whEmptyReason(w));
+      if (!raw) return warns.join(" · ");
+      const v = evalExpr(q.q);
+      if (v == null || !Number.isFinite(v) || !(v > 0)) return warns.concat(["수량을 확인하세요."]).join(" · ");
+      const where = isM ? ROOM[w] : "";
+      if (isM && cur <= 0.004) return warns.join(" · ");
+      if (v > cur + 0.001) return warns.concat([(where ? where + " " : "") + "재고(" + fq(cur, un) + ")보다 많이 뺄 수 없습니다."]).join(" · ");
+      let out = (where ? where + " " : "재고 ") + fq(cur, un) + " → " + fq(cur - v, un);
+      if (/[+\-*/()×xX÷]/.test(raw)) out = "= " + fq(v, un) + " · " + out;
+      if (warns.length) out = warns.join(" · ") + " · " + out;
+      return out;
+    }
     if (!raw) return "";
     const v = evalExpr(q.q);
     if (!ctx) return "품목을 먼저 고르세요.";
@@ -788,32 +815,18 @@
     const unit = ctx.u;
     const dr = parseDateTxt(q.date), dIso = dr && dr.iso ? dr.iso : "";
     const er = parseDateTxt(q.e), eIso = er && er.iso ? er.iso : "";
-    if (q.mode === "in") {
-      const w = ctx.c === "M" ? (WHN[q.wh] ? q.wh : "F") : WHN[ctx.w] ? ctx.w : DEF_WH[ctx.c] || "F";
-      const mr = parseDateTxt(q.mg), mgIso = mr && mr.iso ? mr.iso : "";
-      const pIt = qeItem();
-      const key = { it: pIt ? pIt.id : undefined, c: ctx.c, t: ctx.t, n: ctx.n, o: ctx.o, v: ctx.v, b: ctx.b, i: dIso, e: eIso, m: mgIso, u: unit };
-      const L = dIso ? findLot(key) : null;
-      const before = L ? (ctx.c === "M" ? stockOf(L.id)[w] : totOf(L.id)) : 0;
-      const where = ctx.c === "M" ? ROOM[w] : WHN[w] || "";
-      let out = where + " " + fq(before, unit) + " → " + fq(round2(before + v), unit) +
-        (L ? " · 기존 로트에 더합니다" : " · 새 로트로 등록합니다");
-      if (/[+\-*/()×xX÷]/.test(raw)) out = "= " + fq(v, unit) + " · " + out;
-      const price = S(q.p) === "" ? null : evalExpr(q.p);
-      if (price != null && Number.isFinite(price) && price > 0) out += " · 입고금액 약 " + wonT(v * price);
-      return out;
-    }
-    const L = q.lot ? st.lots.get(q.lot) : null;
-    if (!L) return "";
-    const isM = catOf(L) === "M", un = unitOf(L);
-    const w = isM ? outWhFor(L.id, q.wh) : storeOf(L);
-    const cur = isM ? round2(stockOf(L.id)[w]) : totOf(L.id);
-    const where = isM ? ROOM[w] : "";
-    if (v > cur + 0.001) return (where ? where + " " : "") + "재고(" + fq(cur, un) + ")보다 많이 뺄 수 없습니다.";
-    let out = (where ? where + " " : "재고 ") + fq(cur, un) + " → " + fq(round2(cur - v), un);
-    if (/[+\-*/()×xX÷]/.test(raw)) out = "= " + fq(v, un) + " · " + out;
-    const dd = expBad(L);
-    if (dd != null) out += " · ⚠ 소비기한 지남(" + ddText(dd) + ")";
+    const w = ctx.c === "M" ? (WHN[q.wh] ? q.wh : "F") : WHN[ctx.w] ? ctx.w : DEF_WH[ctx.c] || "F";
+    const mr = parseDateTxt(q.mg), mgIso = mr && mr.iso ? mr.iso : "";
+    const pIt = qeItem();
+    const key = { it: pIt ? pIt.id : undefined, c: ctx.c, t: ctx.t, n: ctx.n, o: ctx.o, v: ctx.v, b: ctx.b, i: dIso, e: eIso, m: mgIso, u: unit };
+    const L = dIso ? findLot(key) : null;
+    const before = L ? (ctx.c === "M" ? stockOf(L.id)[w] : totOf(L.id)) : 0;
+    const where = ctx.c === "M" ? ROOM[w] : WHN[w] || "";
+    let out = where + " " + fq(before, unit) + " → " + fq(before + v, unit) +
+      (L ? " · 기존 로트에 더합니다" : " · 새 로트로 등록합니다");
+    if (/[+\-*/()×xX÷]/.test(raw)) out = "= " + fq(v, unit) + " · " + out;
+    const price = S(q.p) === "" ? null : evalExpr(q.p);
+    if (price != null && Number.isFinite(price) && price > 0) out += " · 입고금액 약 " + wonT(v * price);
     return out;
   }
 
@@ -897,14 +910,13 @@
         const L = q.lot ? st.lots.get(q.lot) : null;
         if (!L) return bad("나갈 로트를 고르세요.");
         const isM = catOf(L) === "M";
-        const ow = isM ? outWhFor(L.id, q.wh) : storeOf(L);
-        const cur = isM ? round2(stockOf(L.id)[ow]) : totOf(L.id);
+        const ow = isM ? (q.wh === "R" ? "R" : "F") : storeOf(L);
+        const cur = isM ? stockOf(L.id)[ow] : totOf(L.id);
+        /* v20: 소비기한이 출고일보다 지난 로트는 빠른 출고에서도 절대 일반 출고하지 않습니다. */
+        if (expOutBlocked(L, qDate)) return bad(expOutReason(L));
+        /* v20: 고른 창고에 재고가 없으면 냉동으로 바꾸지 않고 창고 재선택을 안내하며 막습니다. */
+        if (isM && cur <= 0.004) return bad(whEmptyReason(ow));
         if (v > cur + 0.001) return bad((isM ? ROOM[ow] : WHN[ow] || "") + " 재고(" + fq(cur, unitOf(L)) + ")보다 많이 뺄 수 없습니다.");
-        const dd = expBad(L);
-        if (dd != null && !q.expOk) {
-          q.expAsk = true;
-          return bad("소비기한이 지난 로트입니다(" + (L.e ? fd(L.e) : "") + ", " + ddText(dd) + "). 폐기·정리 출고라면 [소비기한 지난 로트 출고]를 눌러 확인해 주세요.");
-        }
         recs.push({ _id: uid("t"), d: qDate, to: S(q.to), pr: S(q.pr), nt: S(q.nt), by: by, at: at, l: L.id, w: ow, q: -v, k: "출고" });
       }
       if (lotRec) {
@@ -964,7 +976,7 @@
     const cur = ledKind();
     return (
       '<div class="seg2 led-kseg" role="group" aria-label="기록 종류">' +
-      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["이동", "이동"], ["조정", "조정"]]
+      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["이동", "이동"], ["조정", "조정"], ["폐기", "폐기"]]
         .map((o) => '<button type="button" data-qact="kind" data-v="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + "</button>")
         .join("") +
       "</div>"
@@ -1067,7 +1079,7 @@
     const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
     const a = t.k === "입고" || t.k === "출고" ? amtOf(t) : 0;
     const tm = t.at && t.by && t.by !== "import" ? new Date(t.at).toTimeString().slice(0, 5) : "";
-    const meta = [k, ww, t.k === "출고" ? t.to || "" : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
+    const meta = [k, ww, t.k === "출고" ? t.to || "" : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
     const when = fd(t.d).slice(3);
     return (
       '<button type="button" class="pc-row led-row' +
@@ -1113,6 +1125,7 @@
       f("업체", esc(L.v || "-")) + f("보관", esc(ww || "-")) +
       f("소비기한", L.e ? esc(fd(L.e) + " (" + ddText(dday(L.e)) + ")") : "-") +
       f("출고처", t.k === "출고" ? esc(t.to || "-") : "-") +
+      (t.dr ? f("폐기 사유", esc(t.dr), 1) : "") +
       f("생산품목·용도", esc(t.pr || "-")) +
       f("작성자", esc(t.by === "import" ? "엑셀 이관" : who(t.by) || "-")) +
       f("등록 시각", t.at && t.by !== "import" ? esc(localDay(t.at) + " " + new Date(t.at).toTimeString().slice(0, 5)) : "-") +
@@ -1594,6 +1607,8 @@
         const q = evalExpr(get(r, "수량"));
         if (q == null || !Number.isFinite(q) || !(q > 0)) rec.errs.push("수량을 확인하세요: " + (get(r, "수량") || "(비어 있음)"));
         else rec.q = q;
+        /* v20: 엑셀 미리보기 단계에서 만료 로트를 일반 출고 불가로 표시합니다. */
+        if (L && L.e && rec.date && L.e < rec.date) rec.errs.push(expOutReason(L));
       }
       if (rec.date && locked(rec.date)) rec.errs.push(ymLabel(ymOf(rec.date)) + "은 마감된 달입니다");
       out.push(rec);
@@ -1614,7 +1629,13 @@
       const isM = !!L && catOf(L) === "M";
       const w = L ? (isM ? r.w || lotWh(L) : storeOf(L)) : "";
       if (L) r.w = w;
-      const avail = L ? (isM ? round2(stockOf(L.id)[w]) : totOf(L.id)) : 0;
+      /* v20: 일괄 출고에서도 소비기한이 출고일보다 지난 로트는 일반 출고 불가로 막습니다. */
+      if (L && L.e && r.date && L.e < r.date) {
+        r.errs.push(expOutReason(L));
+        bad.push(r);
+        continue;
+      }
+      const avail = L ? (isM ? stockOf(L.id)[w] : totOf(L.id)) : 0;
       const k = r.lot + "|" + w;
       const prev = used.get(k) || 0;
       if (prev + r.q > avail + 0.001) {
@@ -1848,10 +1869,8 @@
       q.p = "";
       q.picking = false;
       q.lot = lots.length ? lots[0].id : "";
-      q.whPref = st.ui.stock && st.ui.stock.room === "R" ? "R" : "";
-      q.wh = outWhFor(q.lot, q.whPref);
-      q.expOk = false;
-      q.expAsk = false;
+      q.whPref = "";
+      q.wh = outWhFor(q.lot, "");
       q.err = "";
       renderQuick();
       return;
@@ -1900,21 +1919,20 @@
       return;
     }
     if (act === "qwh") {
-      /* v19: 냉동·냉장이 모두 있는 로트의 출고 창고 고르기. */
+      /* v20: 출고 창고 고르기 — 고른 창고(F/R)는 재고가 0이어도 저장 전까지 유지합니다. */
       if (!q) return;
       q.wh = el.dataset.v === "R" ? "R" : "F";
-      q.expAsk = false;
+      q.whPref = q.wh;
       q.err = "";
       renderQuick();
       return;
     }
-    if (act === "saveExp") {
-      /* v19: 소비기한이 지난 로트 출고 — 경고를 보고 사용자가 확인한 뒤에만 저장합니다. */
-      if (!q) return;
-      q.expOk = true;
-      q.expAsk = false;
-      q.err = "";
-      quickSave();
+    if (act === "dispose") {
+      /* v20: 만료 로트는 일반 출고 대신 분리된 폐기 처리 창으로 보냅니다. */
+      if (!q || !q.lot) return;
+      const lot = q.lot, dr = parseDateTxt(q.date), date = dr && dr.iso ? dr.iso : todayStr(), wh = q.wh, qv = q.q;
+      st.qe = null;
+      if (typeof openDisposal === "function") openDisposal(lot, { date: date, wh: wh, q: qv });
       return;
     }
     if (act === "save") {
@@ -1972,9 +1990,7 @@
     } else if (k === "ctxKey" || k === "lot") {
       st.qe.err = "";
       if (k === "lot") {
-        st.qe.expOk = false;
-        st.qe.expAsk = false;
-        st.qe.wh = outWhFor(st.qe.lot, st.qe.whPref || st.qe.wh);
+        st.qe.wh = outWhFor(st.qe.lot, qePin(st.qe));
       }
       renderQuick();
     } else if (k === "ipq") {
@@ -2024,9 +2040,7 @@
     if (k === "ctxKey" || k === "lot") {
       st.qe.err = "";
       if (k === "lot") {
-        st.qe.expOk = false;
-        st.qe.expAsk = false;
-        st.qe.wh = outWhFor(st.qe.lot, st.qe.whPref || st.qe.wh);
+        st.qe.wh = outWhFor(st.qe.lot, qePin(st.qe));
       }
       renderQuick();
     }

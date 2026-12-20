@@ -307,7 +307,7 @@
     return [t.k === "출고" ? S(t.to) : "", S(t.pr)].filter(Boolean).join(" · ");
   }
   function noteOfTx(t) {
-    return [S(t.nt), t.vd ? "취소" : ""].filter(Boolean).join(" · ");
+    return [t.dr ? "폐기 사유: " + S(t.dr) : "", S(t.nt), t.vd ? "취소" : ""].filter(Boolean).join(" · ");
   }
 
   function tableLedM(rows) {
@@ -399,7 +399,7 @@
     var f = (st.ui.ledger.f || {}).k || [];
     var cur = f.length === 0 ? "" : f.length === 1 ? f[0] : f.length === 2 && f.indexOf("해동") >= 0 && f.indexOf("재냉동") >= 0 ? "이동" : "";
     return '<div class="seg2 led-kseg" role="group" aria-label="기록 종류">' +
-      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["이동", "이동"], ["조정", "조정"]].map(function (o) {
+      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["이동", "이동"], ["조정", "조정"], ["폐기", "폐기"]].map(function (o) {
         return '<button type="button" data-v7kind="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + "</button>";
       }).join("") + "</div>";
   }
@@ -731,9 +731,13 @@
     var rows = stockRowEls();
     if (!rows || !rows.length) { selStock = { lot: "", item: "", name: "", wh: "" }; paintStockActs(); return; }
     var hit = null, i;
+    /* v20: 고른 행을 기억할 때 로트 번호뿐 아니라 창고(F/R)까지 함께 맞춥니다.
+       냉장고 행을 골랐으면 표를 다시 그려도 냉장고 행이 그대로 남고, 그 창고 재고가 없어져 행이 사라지면
+       냉동고 행으로 튀지 않고 선택을 풉니다. */
     for (i = 0; i < rows.length; i++) {
-      if ((selStock.lot && rows[i].getAttribute("data-lot") === selStock.lot) ||
-          (selStock.item && rows[i].getAttribute("data-item") === selStock.item)) { hit = rows[i]; break; }
+      if (selStock.lot && rows[i].getAttribute("data-lot") === selStock.lot) {
+        if (!selStock.wh || readStockRow(rows[i]).wh === selStock.wh) { hit = rows[i]; break; }
+      } else if (selStock.item && !selStock.lot && rows[i].getAttribute("data-item") === selStock.item) { hit = rows[i]; break; }
     }
     if (hit) { markRows(rows, hit); selStock = readStockRow(hit); }
     else { markRows(rows, null); selStock = { lot: "", item: "", name: "", wh: "" }; }
@@ -785,7 +789,7 @@
     var s = ev.target.closest("#v7Body tbody tr[data-lot], #v7Body tbody tr[data-item]");
     if (s) {
       ev.preventDefault();
-      if (s.getAttribute("data-lot")) openLot(s.getAttribute("data-lot"));
+      if (s.getAttribute("data-lot")) openLot(s.getAttribute("data-lot"), readStockRow(s).wh);
       else openItem(s.getAttribute("data-item"));
       return;
     }

@@ -1318,9 +1318,9 @@ function openPeriod(){
   st.pk={y:+s.slice(0,4),s,e,tab:'s',v1:ymOf(s),v2:ymOf(e)};renderPeriod();
 }
 function quickRanges(Y){
-  const T=todayStr(),td=new Date();
-  const add=n=>{const d=new Date(td.getFullYear(),td.getMonth(),td.getDate()+n);return isoD(d)};
-  const dow=(td.getDay()+6)%7;
+  const T=todayStr(),td=new Date(T+'T00:00:00Z');
+  const add=n=>{const d=new Date(td);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+  const dow=(td.getUTCDay()+6)%7;
   const ym=ymOf(T),pym=addMonths(ym,-1);
   const q=n=>[Y+'-'+pad(n*3-2)+'-01',lastDay(Y+'-'+pad(n*3))];
   return [
@@ -1548,7 +1548,7 @@ function updateAdjPrev(){
   p.textContent=fd(d)+' 장부 '+adjQty(cur,u)+' → '+adjQty(cur+diff,u)+', 차이 '+(diff>0?'+':'')+adjQty(diff,u);
 }
 function entryKey(){const e=st.ui.entry,I=e.inl,it=st.items.get(e.item),S=x=>String(x||'').trim();if(!it)return {c:e.cat,t:'',n:'',o:'',v:'',b:'',i:e.date,e:I.e||'',m:I.m||'',u:DEF_UNIT[e.cat]};const c=it.c;return {it:it.id,c,t:c==='M'?(it.t||''):'',n:S(it.n),o:S(it.o),v:S(it.v),b:S(it.b),i:e.date,e:I.e||'',m:I.m||'',u:itemUnit(it)}}
-function findLot(k){const S=x=>String(x||'').trim(),it=st.items.get(k.it),spec=packSpec(it,k.u);for(const L of st.lots.values()){if(!L._missing&&catOf(L)===k.c&&S(L.n)===k.n&&S(L.o)===k.o&&S(L.v)===k.v&&S(L.b)===k.b&&(L.i||'')===k.i&&(L.e||'')===k.e&&(L.m||'')===k.m&&unitOf(L)===k.u&&(k.c!=='M'||(L.t||'')===k.t)&&(!L.it||!k.it||L.it===k.it)&&(!it||k.c==='M'||storeOf(L)===itemWh(it))&&samePack(packSpec(L,k.u),spec))return L}return null}
+function findLot(k,strictItem=false,wh){const S=x=>String(x||'').trim(),it=st.items.get(k.it),spec=packSpec(it,k.u);for(const L of st.lots.values()){if(!L._missing&&catOf(L)===k.c&&S(L.n)===k.n&&S(L.o)===k.o&&S(L.v)===k.v&&S(L.b)===k.b&&(L.i||'')===k.i&&(L.e||'')===k.e&&(L.m||'')===k.m&&unitOf(L)===k.u&&(k.c!=='M'||(L.t||'')===k.t)&&(strictItem?(L.it||'')===(k.it||''):(!L.it||!k.it||L.it===k.it))&&(k.c==='M'||(wh?storeOf(L)===wh:(!it||storeOf(L)===itemWh(it))))&&samePack(packSpec(L,k.u),spec))return L}return null}
 function updateMatch(){const b=$('#matchNote');if(!b)return;const e=st.ui.entry;const k=entryKey();const L=k.n&&k.i?findLot(k):null;b.innerHTML=L?'<div class="note match">같은 품목·입고일·제조일·소비기한의 로트가 이미 있어 그 로트에 더합니다. 현재 '+(e.cat==='M'?ROOM[entryWh()]+' 재고 '+fq(stockOf(L.id)[entryWh()],unitOf(L)):'재고 '+fq(totOf(L.id),unitOf(L)))+'</div>':''}
 function updateSug(){
   const box=$('#itemSug'),note=$('#itemNote');if(!box||!note)return;const e=st.ui.entry,I=e.inl,name=I.n.trim(),q=name.toLowerCase();
@@ -1710,7 +1710,7 @@ async function commitInventory(scope,sig,patches,resultText){
   try{saved=await st.db.commitInventory(p.id,p.patches)}
   catch(err){
     // The server definitively rejected these requests and rolled them back.
-    if(['MST01','MST02','MST03','MST04','invalid_argument','22023','42501'].includes(err?.code))forgetInventory(scope,p);
+    if(['MST01','MST02','MST03','MST04','MST05','invalid_argument','22023','42501'].includes(err?.code))forgetInventory(scope,p);
     else {const e=new Error('저장 결과를 확인할 수 없습니다. 입력을 바꾸지 말고 다시 저장하면 중복 없이 확인합니다.');e.code='entry_retry_pending';throw e}
     throw err;
   }
@@ -3360,7 +3360,7 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=dated-stock1"></script>
+<script src="js/erp-v2.js?v=inventory-fix1221"></script>
 <script src="js/erp-cats.js?v=logic1221a"></script>
 <script src="js/erp-nav7.js?v=logic1221a"></script>
 <script src="js/erp-v7.js?v=table-restore1220"></script>

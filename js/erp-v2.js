@@ -1800,7 +1800,7 @@
     const recs = [];
     const lotWrites = new Map();
     const pending = new Map();
-    const keyOf = (r) => [r.c, r.name, r.o, r.v, r.b, r.date, r.e || "", r.mg || "", r.u].join("|");
+    const keyOf = (k, w) => JSON.stringify([k.it || "", k.c, k.t, k.n, k.o, k.v, k.b, k.i, k.e, k.m, k.u, k.c === "M" ? "" : w]);
     try {
       for (const r of pl.ok) {
         if (isIn) {
@@ -1818,9 +1818,10 @@
             m: r.mg || "",
             u: r.u,
           };
-          const L = findLot(key);
-          let lid = L ? L.id : pending.get(keyOf(r));
           const w = r.w || (r.c === "M" ? "F" : DEF_WH[r.c] || "F");
+          const L = findLot(key, true, w);
+          const batchKey = keyOf(key, w);
+          let lid = L ? L.id : pending.get(batchKey);
           if (!lid) {
             lid = uid("L");
             const doc = ymOf(T());
@@ -1837,7 +1838,7 @@
             }
             if (!lotWrites.has(doc)) lotWrites.set(doc, {});
             lotWrites.get(doc)[lid] = rec;
-            pending.set(keyOf(r), lid);
+            pending.set(batchKey, lid);
           } else if (r.p != null || r.mg) {
             const cur = L || null;
             const upd = {};

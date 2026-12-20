@@ -1754,3 +1754,13 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .sheet.dp .preview{font-size:13.5px;font-weight:600;color:#20252C;line-height:1.6;overflow-wrap:anywhere}
 .sheet.dp .preview:empty{display:none}
 @media (max-width:520px){.sheet.dp .fgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* PC registration: protect unsaved fields when leaving for a different ERP menu. */
+.entry-leave{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:22px;margin:auto;border:1px solid #D5DAE1;border-radius:12px;background:#fff;color:#20252C;box-shadow:0 14px 52px #182c4c30}
+.entry-leave::backdrop{background:#18203066}
+.entry-leave h2{font-size:19px;margin:0 0 8px}
+.entry-leave p{margin:0 0 16px;color:#4C5666;font-size:14px;line-height:1.5}
+.entry-leave label,.ac-discard-setting{display:flex;align-items:center;gap:8px;font-size:14px}
+.entry-leave label input,.ac-discard-setting input{margin:0}
+.entry-leave-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
+.ac-sec .ac-discard-setting+p{margin:6px 0 0;font-size:12px;color:#526074}

@@ -232,6 +232,11 @@ body.sampc-on #main{padding:0!important;margin:0!important;max-width:none!import
   border-radius:20px;box-shadow:var(--sp-shadow);display:flex;flex-direction:column;overflow:hidden}
 .sp-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--sp-border);flex:none}
 .sp-mhead b{font-size:14.5px;font-weight:700}
+@media (any-pointer:fine){
+  #samPCHost .sp-form .sp-mhead{cursor:grab;user-select:none}
+  #samPCHost .sp-form .sp-mhead.sp-moving{cursor:grabbing}
+  #samPCHost .sp-form .sp-x{cursor:pointer}
+}
 .sp-x{width:30px;height:30px;border:0;border-radius:50%;background:transparent;display:inline-flex;align-items:center;justify-content:center;padding:0;color:var(--sp-text2)}
 .sp-x:hover{background:var(--sp-surface2)}
 .sp-x svg{width:16px;height:16px}

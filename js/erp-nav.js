@@ -26,15 +26,46 @@ document.addEventListener('click',e=>{
 
 // Keep each form's unsaved values separate from the stock search and other forms.
 const entryDrafts=new Map();
+function newEntryDraft(mode){
+  const date=todayStr();
+  return {mode,cat:'M',wh:'F',date,defaultDate:date,lot:'',q:'',boxes:'',to:'',pr:'',nt:'',search:'',actual:'',busy:false,err:'',
+    item:'',ipq:'',itemPriceDefault:'',badDates:{},saveUncertain:false,savedDefaults:null,
+    inl:{t:'돈',n:'',o:'',v:'',b:'',e:'',m:'',p:'',u:'kg'}};
+}
+// Private to this account in this browser; opting out never changes other people's settings.
+function erpConfirmDiscardKey(id){
+  return 'erp.confirmDiscard.'+(id||window.erpMe?.id||'local');
+}
+function erpConfirmDiscard(id){
+  try{return localStorage.getItem(erpConfirmDiscardKey(id))!=='off'}catch(e){return true}
+}
+function erpSetConfirmDiscard(on,id){
+  try{
+    const k=erpConfirmDiscardKey(id);
+    if(on)localStorage.removeItem(k);else localStorage.setItem(k,'off');
+    return true;
+  }catch(e){return false}
+}
+function erpDiscardSetting(id){
+  if(!window.matchMedia('(min-width:760px)').matches)return '';
+  return '<section class="ac-sec"><h3>설정</h3><label class="ac-discard-setting">'+
+    '<input type="checkbox" data-erp-confirm-discard'+(erpConfirmDiscard(id)?' checked':'')+'> 저장하지 않고 나갈 때 확인</label>'+
+    '<p>이 브라우저에만 적용됩니다.</p></section>';
+}
+document.addEventListener('change',ev=>{
+  const input=ev.target;
+  if(!input.matches?.('[data-erp-confirm-discard]'))return;
+  if(!erpSetConfirmDiscard(input.checked)){
+    input.checked=erpConfirmDiscard();
+    toast('이 브라우저에 설정을 저장할 수 없어요.');
+  }
+});
 function switchDraft(mode){
   const current=st.ui.entry;
   if(mode===current.mode)return current;
   entryDrafts.set(current.mode,current);
   let next=entryDrafts.get(mode);
-  if(!next){
-    next={mode,cat:'M',wh:'F',date:todayStr(),lot:'',q:'',to:'',pr:'',nt:'',search:'',actual:'',busy:false,err:'',
-      item:'',ipq:'',inl:{t:'돈',n:'',o:'',v:'',b:'',e:'',m:'',p:'',u:'kg'}};
-  }
+  if(!next)next=newEntryDraft(mode);
   if(next.defaultDate===undefined)next.defaultDate=entryDrafts.has(mode)?T0:next.date;
   st.ui.entry=next;
   return next;
@@ -192,17 +223,23 @@ function erpOpenEntryLot(L,mode,ws){
   if(mode==='out'&&totOf(L.id)<=1e-9){toast('출고할 재고가 없습니다.');return false}
   const current=st.ui.entry;
   if(current.busy||entryDrafts.get(mode)?.busy){toast('등록 처리 중입니다.');return false}
-  const e=switchDraft(mode);
   /* v20: 표에서 고른 행의 창고(ws.explicit)는 재고가 없어도 그대로 유지해 냉동으로 자동 전환하지 않습니다. */
   const explicit=!!(ws&&ws.explicit)&&ws.length===1&&(ws[0]==='F'||ws[0]==='R');
   const targetWh=isM?(explicit?ws[0]:(ws.includes('R')&&!ws.includes('F')&&s.R>1e-9?'R':s.F>1e-9?'F':s.R>1e-9?'R':'F')):DEF_WH[catOf(L)];
-  if(e.lot!==L.id||e.wh!==targetWh){e.q='';e.actual=''}
-  setEntryCat(catOf(L));if(isM&&(mode==='out'||mode==='adj'))e.wh=targetWh;
-  e.lot=L.id;e.search=String(L.n||'');e.err='';
-  closeSheet();
   const h=mode==='thaw'||mode==='refreeze'?'move':mode;
-  if(mode==='out')erpPendingOutLot=L.id;
-  if(st.ui.route==='entry'&&location.hash==='#'+h){renderEntry();erpScrollToOutInfo()}else if(PC_W())go(h,()=>{});else go(h);
+  const apply=()=>{
+    const e=switchDraft(mode);
+    if(e.lot!==L.id||e.wh!==targetWh){e.q='';e.actual=''}
+    setEntryCat(catOf(L));if(isM&&(mode==='out'||mode==='adj'))e.wh=targetWh;
+    e.lot=L.id;e.search=String(L.n||'');e.err='';
+    closeSheet();
+    if(mode==='out')erpPendingOutLot=L.id;
+  };
+  if(PC_W()&&menuScreen!==h)go(h,apply);
+  else{
+    apply();
+    if(st.ui.route==='entry'&&location.hash==='#'+h){renderEntry();erpScrollToOutInfo()}else go(h);
+  }
   return true;
 }
 function erpPrioritizeLot(arr,e){const i=arr.findIndex(L=>L.id===e.lot);if(i>0)arr.unshift(arr.splice(i,1)[0]);return arr}

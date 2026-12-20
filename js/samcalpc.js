@@ -372,14 +372,63 @@
     if (!h) { h = document.createElement("div"); h.id = "samPCHost"; document.body.appendChild(h); }
     return h;
   }
-  function renderModal() {
+  // A fresh form opens centered. Re-rendering the same form preserves its offset.
+  var formPos = null, formDrag = null;
+  function stopFormDrag() {
+    if (!formDrag) return;
+    var drag = formDrag;
+    formDrag = null;
+    drag.handle.classList.remove("sp-moving");
+    if (drag.handle.hasPointerCapture(drag.id)) drag.handle.releasePointerCapture(drag.id);
+  }
+  function placeForm(form, left, top) {
+    var rect = form.getBoundingClientRect(), pad = 8, wrap = form.parentElement;
+    formPos.left = Math.min(Math.max(pad, wrap.clientWidth - rect.width - pad), Math.max(pad, left));
+    formPos.top = Math.min(Math.max(pad, wrap.clientHeight - rect.height - pad), Math.max(pad, top));
+    form.style.position = "absolute";
+    form.style.left = formPos.left + "px";
+    form.style.top = formPos.top + "px";
+  }
+  var observeForm = typeof ResizeObserver === "function" ? new ResizeObserver(function () {
+    var form = $("#samPCHost .sp-form");
+    if (form && formPos && formPos.left != null && S.sheet === formPos.sheet) placeForm(form, formPos.left, formPos.top);
+  }) : null;
+  function bindFormDrag(form) {
+    var handle = form.querySelector(".sp-mhead");
+    if (formPos.left != null) placeForm(form, formPos.left, formPos.top);
+    if (observeForm) { observeForm.observe(form); observeForm.observe(form.parentElement); }
+    handle.addEventListener("pointerdown", function (ev) {
+      if (ev.pointerType !== "mouse" || ev.button !== 0 || ev.target.closest("button,input,select,textarea,a,label,[contenteditable]")) return;
+      var rect = form.getBoundingClientRect();
+      handle.setPointerCapture(ev.pointerId);
+      formDrag = { id: ev.pointerId, handle: handle, dx: ev.clientX - rect.left, dy: ev.clientY - rect.top };
+      handle.classList.add("sp-moving");
+      ev.preventDefault();
+    });
+    handle.addEventListener("pointermove", function (ev) {
+      if (formDrag && ev.pointerId === formDrag.id) placeForm(form, ev.clientX - formDrag.dx, ev.clientY - formDrag.dy);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) {
+      handle.addEventListener(name, function (ev) { if (formDrag && ev.pointerId === formDrag.id) stopFormDrag(); });
+    });
+  }
+  function renderModal(forceForm) {
     var h = host();
-    if (!pc() || S.page !== "cal") { h.innerHTML = ""; return; }
+    // A background calendar refresh must not replace the live form or interrupt pointer capture.
+    if (!forceForm && pc() && S.page === "cal" && S.scr === "form" && S.sheet &&
+        formPos && formPos.sheet === S.sheet && $(".sp-form", h)) return;
+    stopFormDrag(); if (observeForm) observeForm.disconnect();
+    if (!pc() || S.page !== "cal") { h.innerHTML = ""; formPos = null; return; }
     var html = "";
     if (S.scr === "form" && S.sheet) html = formHtml();
     else if (S.scr === "ev") html = detailHtml();
     h.innerHTML = html;
     h.classList.toggle("dark", ST.dark);
+    var form = $(".sp-form", h);
+    if (form) {
+      if (!formPos || formPos.sheet !== S.sheet) formPos = { sheet: S.sheet };
+      bindFormDrag(form);
+    } else formPos = null;
   }
 
   /* ---------- 화면 ---------- */
@@ -407,7 +456,7 @@
       document.documentElement.style.setProperty("--sampc-h", Math.max(420, window.innerHeight - top) + "px");
     } catch (e) {}
   }
-  function render() {
+  function render(forceForm) {
     if (!pc() || S.page !== "cal") { off(); return; }
     var main = document.getElementById("main"); if (!main) return;
     if (window.ERPSam && ERPSam.off) { try { ERPSam.off(); } catch (e) {} }
@@ -419,9 +468,10 @@
     var st = $("#spStage");
     if (st) st.addEventListener("wheel", onWheel, { passive: false });
     afterStage();
-    renderModal();
+    renderModal(forceForm);
   }
   function off() {
+    stopFormDrag(); if (observeForm) observeForm.disconnect(); formPos = null;
     document.body.classList.remove("sampc-on");
     document.documentElement.classList.remove("sampc-on");
     var h = document.getElementById("samPCHost"); if (h) h.innerHTML = "";
@@ -552,7 +602,7 @@
       wc.__sp = 1; K.ui.cal = wc;
     }
     if (typeof form0 === "function" && !form0.__sp) {
-      var wf = function () { if (pc() && S.page === "cal") { render(); return; } return form0.apply(this, arguments); };
+      var wf = function () { if (pc() && S.page === "cal") { render(true); return; } return form0.apply(this, arguments); };
       wf.__sp = 1; K.ui.form = wf;
     }
   }

@@ -548,10 +548,10 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=menu1220a">
+<link rel="stylesheet" href="css/erp.css?v=guard1220b">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1221c">
+<link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
 <link rel="stylesheet" href="css/samtask.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-nav.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-cats.css?v=prod1221c">
@@ -624,13 +624,13 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=menu1220a"></script>
+<script src="js/erp-nav.js?v=guard1220b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=logic1221a"></script>
+<script src="js/backend.js?v=guard1220b"></script>
 <script src="js/cal.js?v=prod1221c"></script>
 <script src="js/calui.js?v=prod1221c"></script>
 <script src="js/samcal.js?v=prod1221c"></script>
-<script src="js/samcalpc.js?v=prod1221c"></script>
+<script src="js/samcalpc.js?v=guard1220b"></script>
 <script src="js/samtask.js?v=prod1221c"></script>
 </head>
 <body class="no-dl">
@@ -920,11 +920,76 @@ function syncMasterCounts(){
   const a=box.querySelector('[data-k="master.tab"][data-v="items"] span'),b=box.querySelector('[data-k="master.tab"][data-v="parts"] span');
   if(a)a.textContent=nI;if(b)b.textContent=nP;
 }
-let menuScreen='', menuIntent=null, lastMoveMode='thaw';
-function go(r,prepare){
-  menuIntent=prepare?{hash:r,prepare}:null;
-  if(location.hash==='#'+r)route();else location.hash=r;
+let menuScreen='', menuIntent=null, lastMenuHash='', guardDialog=null;
+const entryModesFor=key=>key==='move'?['thaw','refreeze']:['in','out','adj'].includes(key)?[key]:[];
+function keyForHash(hash){
+  const h=hash.replace(/^#/,'').split('/')[0];
+  if(h==='entry')return st.ui.entry.mode==='refreeze'||st.ui.entry.mode==='thaw'?'move':st.ui.entry.mode;
+  if(h==='master')return st.ui.master.tab;
+  if(h==='tasks')return 'cal';
+  return ALIAS[h]||ROUTES.includes(h)?h:'stock';
 }
+function go(r,prepare){
+  const open=()=>{
+    menuIntent=prepare?{hash:r,prepare}:null;
+    if(location.hash==='#'+r)route();else location.hash=r;
+  };
+  if(!guardEntryLeave(keyForHash(r),open))open();
+}
+function entryForms(key){
+  const current=st.ui.entry;
+  return entryModesFor(key).map(m=>current.mode===m?current:entryDrafts.get(m)).filter(Boolean);
+}
+function discardEntryForms(key){
+  const current=st.ui.entry;
+  for(const m of entryModesFor(key)){
+    entryDrafts.delete(m);
+    if(current.mode===m)st.ui.entry=newEntryDraft(m);
+  }
+}
+function guardEntryLeave(key,onLeave,onStay){
+  if(!PC_W()||menuScreen===key||!entryModesFor(menuScreen).length)return false;
+  if(guardDialog){onStay?.();return true;}
+  const from=menuScreen, forms=entryForms(from);
+  if(st.entrySaving||forms.some(e=>e.busy)){
+    onStay?.();toast('저장 중입니다. 저장이 끝난 뒤 이동해 주세요.');return true;
+  }
+  if(!forms.some(hasEntryDraft))return false;
+  const leave=()=>{
+    if(forms.some(e=>e.saveUncertain))toast('저장 결과가 불확실한 기록은 입출고내역에서 먼저 확인해 주세요.');
+    discardEntryForms(from);onLeave();
+  };
+  if(!erpConfirmDiscard()){leave();return true;}
+  const d=document.createElement('dialog');
+  d.className='entry-leave';
+  d.setAttribute('aria-labelledby','entryLeaveTitle');
+  d.setAttribute('aria-describedby','entryLeaveDesc');
+  d.innerHTML='<h2 id="entryLeaveTitle">저장하지 않고 나갈까요?</h2>'+
+    '<p id="entryLeaveDesc">작성 중인 내용은 지워지고, 다시 들어오면 처음 상태에서 시작합니다.</p>'+
+    '<label><input type="checkbox" id="entryLeaveSkip"> 다시 묻지 않기</label>'+
+    '<div class="entry-leave-actions"><button type="button" class="b1" data-stay autofocus>계속 작성</button>'+
+    '<button type="button" class="b1 p" data-discard>저장 없이 나가기</button></div>';
+  guardDialog=d;document.body.appendChild(d);
+  const stay=()=>{d.close();d.remove();guardDialog=null;onStay?.();};
+  d.querySelector('[data-stay]').onclick=stay;
+  d.querySelector('[data-discard]').onclick=()=>{
+    if(d.querySelector('#entryLeaveSkip').checked&&!erpSetConfirmDiscard(false))toast('이 브라우저에 설정을 저장할 수 없어요.');
+    d.close();d.remove();guardDialog=null;leave();
+  };
+  d.addEventListener('cancel',ev=>{ev.preventDefault();stay();});
+  d.addEventListener('keydown',ev=>{if(ev.key==='Escape')ev.stopPropagation();});
+  d.showModal();
+  return true;
+}
+// Handle ordinary ERP links before changing the URL, so cancelling leaves history intact.
+document.addEventListener('click',ev=>{
+  if(!PC_W()||!entryModesFor(menuScreen).length||ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+  const a=ev.target.closest?.('a[href^="#"]');
+  if(!a||a.hasAttribute('download')||(a.target&&a.target!=='_self'))return;
+  const hash=a.getAttribute('href').slice(1);
+  if(!hash||keyForHash(hash)===menuScreen)return;
+  if(guardEntryLeave(keyForHash(hash),()=>go(hash))){ev.preventDefault();ev.stopPropagation();}
+},true);
 function resetMenuView(key){
   // These are visit-local controls, not saved view/layout preferences or transaction drafts.
   const ui=st.ui,ym=ymOf(todayStr());
@@ -945,19 +1010,16 @@ function resetMenuView(key){
 }
 function hasEntryDraft(e){
   const I=e.inl;
-  return e.busy||[e.q,e.boxes,e.actual,e.to,e.pr,e.nt,I.e,I.m].some(v=>String(v??'').trim()!=='')||
-    e.date!==(e.defaultDate??T0)||
+  const saved=e.savedDefaults||{date:e.defaultDate??T0,to:'',pr:''};
+  return e.busy||e.saveUncertain||[e.q,e.boxes,e.actual,e.nt,I.e,I.m].some(v=>String(v??'').trim()!=='')||
+    e.date!==saved.date||e.to.trim()!==saved.to||e.pr.trim()!==saved.pr||
+    Object.values(e.badDates||{}).some(Boolean)||
     (!e.item&&[I.n,I.o,I.v,I.b,I.p].some(Boolean))||
     (e.item&&I.p!==e.itemPriceDefault);
 }
-function resetEntryVisit(e,keepSelection){
-  if(keepSelection||e.busy||st.entrySaving)return;
-  e.search='';e.ipq='';e.err='';
-  if(!hasEntryDraft(e)){
-    e.lot='';e.item='';e.date=e.defaultDate=todayStr();
-    e.cat='M';e.wh='F';
-    Object.assign(e.inl,{t:'돈',n:'',o:'',v:'',b:'',e:'',m:'',p:'',u:'kg'});
-  }
+function resetEntryVisit(e){
+  if(e.busy||st.entrySaving)return;
+  Object.assign(e,newEntryDraft(e.mode));
 }
 function noData(){
   if(st.conn==='none')return '<div class="card empty">데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</div>';
@@ -1712,8 +1774,9 @@ async function finishEntrySave(e,scope,sig,patches,message){
   try{
     toast(await commitInventory(scope,sig,patches,message));
     e.q='';e.boxes='';e.nt='';e.actual='';
+    e.saveUncertain=false;e.badDates={};e.savedDefaults={date:e.date,to:e.to.trim(),pr:e.pr.trim()};
     if(e.mode==='in'){e.item='';e.ipq='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''})}else{e.lot='';e.search=''}
-  }catch(err){e.busy=false;st.entrySaving=false;if(btn)btn.disabled=false;e.err=errMsg(err);if(st.ui.route==='entry'){renderEntry();if(st.ui.entry===e)fail(e.err);else toast(e.err)}else toast(e.err);return false}
+  }catch(err){e.saveUncertain=err?.code==='entry_retry_pending';e.busy=false;st.entrySaving=false;if(btn)btn.disabled=false;e.err=errMsg(err);if(st.ui.route==='entry'){renderEntry();if(st.ui.entry===e)fail(e.err);else toast(e.err)}else toast(e.err);return false}
   e.busy=false;st.entrySaving=false;if(st.ui.route==='entry')renderEntry();else refresh();
 }
 async function voidTx(id){
@@ -2336,7 +2399,7 @@ document.addEventListener('click',ev=>{
     case'pcLotEdit':{if(st.canWrite===false)break;const L=st.lots.get(a.dataset.id);if(!L)break;st.sheet={id:L.id,editing:true,form:{c:catOf(L),t:L.t||'돈',n:L.n,o:L.o,v:L.v,b:L.b,i:L.i,m:L.m||'',e:L.e,u:unitOf(L),p:L.p,s:storeOf(L),packBox:L.packBox||'',packKg:L.packKg||''}};renderSheet();break}
     case'pout':{const r=stockRows(),p=groupProds(r.arr,r.val,r.ws).find(x=>x.k===v);if(!p)break;const L=p.lots.filter(x=>r.val(x)>1e-9).sort((a,b)=>String(a.e||'9999').localeCompare(String(b.e||'9999')))[0];if(L)openEntryLot1(L,'out',r.ws);else toast('출고할 재고가 없습니다.');break}
     case'pledger':{const apply=()=>Object.assign(st.ui.ledger,{q:v,f:{},from:'',to:'',limit:150,sel:null});closeSheet();if(PC_W())go('ledger',apply);else{const u=st.ui.ledger;u.q=v;u.f={};u.from='';u.to='';u.limit=150;go('ledger')}break}
-    case'ereset':if(e.busy||st.entrySaving)break;Object.assign(e,{q:'',boxes:'',nt:'',actual:'',to:'',pr:'',lot:'',err:'',search:''});e.item='';e.ipq='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''});renderEntry();break;
+    case'ereset':if(e.busy||st.entrySaving)break;Object.assign(e,{q:'',boxes:'',nt:'',actual:'',to:'',pr:'',lot:'',err:'',search:''});e.item='';e.ipq='';e.badDates={};Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''});renderEntry();break;
     case'eto':{e.to=v;const el=$('[data-f="entry.to"]');if(el)el.value=v;document.querySelectorAll('.qchips button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));break}
     case'moremenu':moreMenu(true);break;
     case'tsel':{if(ledgerWide()){st.ui.ledger.sel=v;updateLedger()}else openTx(v);break}
@@ -2430,7 +2493,11 @@ function bind(ev){
   if(el.classList.contains('dt')){
     dtHint(el);
     if(el.id==='pkS'||el.id==='pkE'){const r=parseDateTxt(el.value);if(r.iso&&st.pk){if(el.id==='pkS'){st.pk.s=r.iso;st.pk.v1=ymOf(r.iso)}else{st.pk.e=r.iso;st.pk.v2=ymOf(r.iso)}pkRefresh(false)}return}
-    if(el.dataset.date){const r=parseDateTxt(el.value);setPath(el.dataset.date,r.iso||'');if(el.dataset.date==='entry.date'){const x=$('#entryForm [data-exp]');if(x)dtHint(x);updateMatch();updateQPrev()}else updateMatch()}
+    if(el.dataset.date){const r=parseDateTxt(el.value);
+      if(el.dataset.date.startsWith('entry.')&&PC_W()){
+        const e=st.ui.entry;e.badDates??={};e.badDates[el.dataset.date]=!!r.err;
+      }
+      setPath(el.dataset.date,r.iso||'');if(el.dataset.date==='entry.date'){const x=$('#entryForm [data-exp]');if(x)dtHint(x);updateMatch();updateQPrev()}else updateMatch()}
     return;
   }
   const f=el.dataset.f;if(!f)return;const v=el.type==='checkbox'?el.checked:el.value;if(getPath(f)===v&&ev.type==='change'&&f!=='entry.inl.n')return;setPath(f,v);onField(f,el,ev.type);
@@ -2463,35 +2530,35 @@ function route(){
   if(pp[0]==='home'){pp[0]='stock';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 홈이 없어졌으므로 옛 #home 링크는 재고현황으로 */
   const h=hs.split('/')[0];let r=ROUTES.includes(h)?h:'stock';const al=ALIAS[h];
   if(al)r=al[0];
-  const e=st.ui.entry,m=r==='entry'?(al?.[1]||e.mode):'';
+  const m=r==='entry'?(al?.[1]||st.ui.entry.mode):'';
   const key=r==='entry'?(m==='thaw'||m==='refreeze'?'move':m):r==='master'?(al?.[1]||st.ui.master.tab):r;
   const changed=r!==st.ui.route||!!al;
   const fresh=PC_W()&&key!==menuScreen;
   const prepare=menuIntent?.hash===h?menuIntent.prepare:null;
   menuIntent=null;
+  if(fresh&&guardEntryLeave(key,()=>{
+    if(location.hash!=='#'+hs)history.replaceState(history.state,'','#'+hs);
+    menuIntent=prepare?{hash:h,prepare}:null;route();
+  },()=>{if(lastMenuHash)history.replaceState(history.state,'',lastMenuHash);}))return;
   if(fresh){
-    if(menuScreen==='move'&&(e.mode==='thaw'||e.mode==='refreeze'))lastMoveMode=e.mode;
+    discardEntryForms(menuScreen);
     if(st.sheet&&!st.sheet.editing)closeSheet();
     rClose();resetMenuView(key);
   }
   if(r==='entry'){
-    const move=m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze');
-    const nextMode=fresh&&key==='move'&&!prepare?
-      ([lastMoveMode,lastMoveMode==='thaw'?'refreeze':'thaw'].find(mode=>{
-        const draft=e.mode===mode?e:entryDrafts.get(mode);
-        return draft&&hasEntryDraft(draft);
-      })||'thaw'):(move?e.mode:m);
+    const e=st.ui.entry, move=m==='thaw'&&(e.mode==='thaw'||e.mode==='refreeze');
+    const nextMode=fresh&&key==='move'?'thaw':(move?e.mode:m);
     if(nextMode!==e.mode){
       const next=switchDraft(nextMode),L=st.lots.get(next.lot);
       next.err='';
-      if(!prepare&&!(fresh&&hasEntryDraft(next))&&L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>1e-9))))next.lot='';
+      if(!fresh&&!prepare&&L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>1e-9))))next.lot='';
     }
-    if(fresh)resetEntryVisit(st.ui.entry,!!prepare);
+    if(fresh)resetEntryVisit(st.ui.entry);
   }else if(r==='master'&&al&&st.ui.master.tab!==al[1]){
     st.ui.master.tab=al[1];st.ui.master.q='';
   }
   if(prepare)prepare();
-  menuScreen=key;st.ui.route=r;moreMenu(false);renderPage();if(changed||fresh)window.scrollTo(0,0);erpScrollToOutInfo();
+  menuScreen=key;st.ui.route=r;moreMenu(false);renderPage();lastMenuHash=location.hash;if(changed||fresh)window.scrollTo(0,0);erpScrollToOutInfo();
 }
 /* ---------- ERP layout ---------- */
 const i2=d=>'<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';

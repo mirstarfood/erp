@@ -456,6 +456,7 @@
       '<div class="ac-h"><span class="ac-av" aria-hidden="true">' + esc((profile.name || "?").slice(0, 1)) + '</span><div class="ac-hi"><h2 id="acT">' + esc(profile.name || "내 계정") + '</h2><span>' + esc(profile.email || "") + ' · ' + (isAdmin ? "관리자" : "직원") + '</span></div>' +
       '<button type="button" class="ac-x" data-ac="close" aria-label="닫기">✕</button></div>' +
       (msg ? '<div class="ac-msg" role="status">' + esc(msg) + '</div>' : '') +
+      (typeof erpDiscardSetting === "function" ? erpDiscardSetting(profile.id) : "") +
       '<section class="ac-sec"><h3>비밀번호 바꾸기</h3><form class="ac-pw" data-acf="pw" novalidate>' +
         '<label>새 비밀번호 <span class="au-muted">(8자 이상)</span><input name="p1" type="password" autocomplete="new-password"></label>' +
         '<label>새 비밀번호 확인<input name="p2" type="password" autocomplete="new-password"></label>' +

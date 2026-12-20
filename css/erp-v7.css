@@ -1469,15 +1469,9 @@
   }
 }
 
-/* PC two-pane ledger: the filter tabs and list share one width formula. */
+/* Keep the shared stock/history panel split and tab alignment.
+   History-specific rules below protect long record values from clipping. */
 @media (min-width:951px){
-  #main:has(> #ledgerBody > .pcstock.led-stock){
-    --ledger-gap:12px;
-    --ledger-space:calc(100% - var(--ledger-gap));
-    --ledger-list-w:min(calc(var(--ledger-space) * .60),max(calc(var(--ledger-space) * .55),calc(var(--ledger-space) - 340px)));
-  }
-  #main:has(> #ledgerBody > .pcstock.led-stock) > .stock-category-tabs{max-width:var(--ledger-list-w);}
-  #main > #ledgerBody > .pcstock.led-stock{grid-template-columns:minmax(0,var(--ledger-list-w)) minmax(0,1fr);gap:var(--ledger-gap);}
   #main > #ledgerBody > .led-stock > .pc-right{container:ledger-detail / inline-size;}
   #main > #ledgerBody .led-facts b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;}
   #main > #ledgerBody .pc-detailhead>div>span{white-space:normal;overflow:visible;text-overflow:clip;}
@@ -1491,9 +1485,6 @@
 
 /* Dedicated guardrails for the PC two-pane history, not the phone or table view. */
 @media (min-width:951px){
-  #main:has(> #ledgerBody > .led-stock) > .stock-category-tabs{
-    width:var(--ledger-list-w);max-width:none;box-sizing:border-box;
-  }
   #main:has(> #ledgerBody > .led-stock) #ledgerBody .led-dhead{
     height:auto;min-height:52px;max-height:none;align-items:flex-start;
   }

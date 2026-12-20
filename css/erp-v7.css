@@ -1519,3 +1519,75 @@
   #main > #ledgerBody .led-stock #ledTools>.per-set{justify-self:start;max-width:100%;}
   #main > #ledgerBody .led-stock #ledTools>.led-kseg{grid-column:1/-1;width:100%;max-width:none;min-width:0;}
 }
+
+
+/* ===== v23 (excel-green1220): 상단 버튼 높이 36px 통일 · 모든 엑셀 버튼 연한 초록 통일 ===== */
+/* 이 파일의 모든 규칙은 min-width:760px 안에만 있습니다.
+   실제 휴대폰 화면(≤759px)은 이 파일로 아무것도 바뀌지 않습니다. */
+@media (min-width:760px) {
+
+  /* 1) [데스크탑 | 모바일] 전환 버튼(.v7seg) — 옆 엑셀 버튼(.ph-a .b1)과 같은 36px · 4px 모서리 */
+  #main > .ph .ph-a .v7seg {
+    height:36px;min-height:36px;max-height:36px;box-sizing:border-box;
+    border-radius:4px !important;
+  }
+  #main > .ph .ph-a .v7seg button {
+    height:30px;min-height:30px;box-sizing:border-box;
+    border-radius:3px !important;
+  }
+
+  /* 2) 모든 엑셀 버튼(일괄등록 · 다운로드) — 연한 초록 바탕 · 4px 모서리 */
+  #main > .ph .ph-a .b1[data-act="impIo"],
+  #main > .ph .ph-a .b1[data-act="xStock"],
+  #main > .ph .ph-a .b1[data-act="xLedger"],
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"],
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"],
+  #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"],
+  #main button[data-act="xSubul"],
+  #main button[data-act="xMonthEnd"] {
+    border:1px solid #C1D9CC;
+    background:#F5FBF8;color:#167648;
+    border-radius:4px !important;
+    font-weight:600;
+  }
+  @media (hover:hover) {
+    #main > .ph .ph-a .b1[data-act="impIo"]:hover,
+    #main > .ph .ph-a .b1[data-act="xStock"]:hover,
+    #main > .ph .ph-a .b1[data-act="xLedger"]:hover,
+    #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"]:hover,
+    #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"]:hover,
+    #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"]:hover,
+    #main button[data-act="xSubul"]:hover,
+    #main button[data-act="xMonthEnd"]:hover {
+      background:#EAF5EF;border-color:#A8CDBA;color:#125E3A;
+    }
+  }
+  #main > .ph .ph-a .b1[data-act="impIo"]:focus-visible,
+  #main > .ph .ph-a .b1[data-act="xStock"]:focus-visible,
+  #main > .ph .ph-a .b1[data-act="xLedger"]:focus-visible,
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"]:focus-visible,
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"]:focus-visible,
+  #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"]:focus-visible,
+  #main button[data-act="xSubul"]:focus-visible,
+  #main button[data-act="xMonthEnd"]:focus-visible {
+    outline:2px solid #167648;outline-offset:1px;
+  }
+  #main > .ph .ph-a .b1[data-act="impIo"] .i2,
+  #main > .ph .ph-a .b1[data-act="impIo"] svg,
+  #main > .ph .ph-a .b1[data-act="xStock"] .i2,
+  #main > .ph .ph-a .b1[data-act="xStock"] svg,
+  #main > .ph .ph-a .b1[data-act="xLedger"] .i2,
+  #main > .ph .ph-a .b1[data-act="xLedger"] svg,
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"] .i2,
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"] svg,
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"] .i2,
+  #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"] svg,
+  #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"] .i2,
+  #main .eg3 .e-main .e-h .e-hacts .b1[data-act="impIo"] svg,
+  #main button[data-act="xSubul"] .i2,
+  #main button[data-act="xSubul"] svg,
+  #main button[data-act="xMonthEnd"] .i2,
+  #main button[data-act="xMonthEnd"] svg {
+    stroke:currentColor;color:inherit;
+  }
+}

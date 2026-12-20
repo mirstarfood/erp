@@ -369,7 +369,7 @@
   function renderLedgerDesk() {
     resetLedgerSelection();
     if (typeof erpNavSync === "function") erpNavSync();
-    var head = ph("입출고내역", "", ledgerActs());
+    var head = ph("입출고내역", "기간과 조건으로 기록을 찾습니다", ledgerActs());
     var nd = noData();
     if (nd) { $("#main").innerHTML = head + erpLedgerTabs() + nd; return; }
     $("#main").innerHTML = head + erpLedgerTabs() + ledgerTools() +

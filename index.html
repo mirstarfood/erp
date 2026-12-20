@@ -555,7 +555,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 <link rel="stylesheet" href="css/samtask.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-nav.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-cats.css?v=prod1221c">
-<link rel="stylesheet" href="css/erp-v7.css?v=prod1221c">
+<link rel="stylesheet" href="css/erp-v7.css?v=prod1221d">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -1473,7 +1473,15 @@ function applyItem(it){
 }
 function useItem(id){
   const it=st.items.get(id);if(!it)return;applyItem(it);renderEntry();
+  if(!PC_W()){scrollMobileEntry();return}
   setTimeout(()=>{const x=document.querySelector('#entryForm [data-date="entry.inl.e"]');if(x&&!x.value){try{x.focus({preventScroll:true})}catch(_){}}},0);
+}
+function scrollMobileEntry(){
+  if(PC_W())return;
+  requestAnimationFrame(()=>{const target=$('#main .eg3 .e-main');if(!target||st.ui.route!=='entry')return;
+    const y=target.getBoundingClientRect().top+window.scrollY-12;
+    window.scrollTo({top:Math.max(0,y),behavior:'instant'});
+  });
 }
 function clearItem(){
   const e=st.ui.entry;e.item='';e.q='';e.boxes='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',p:''});renderEntry();
@@ -1577,7 +1585,7 @@ async function commitInventory(scope,sig,patches,resultText){
   try{saved=await st.db.commitInventory(p.id,p.patches)}
   catch(err){
     // The server definitively rejected these requests and rolled them back.
-    if(['MST01','MST02','invalid_argument','22023','42501'].includes(err?.code))forgetInventory(scope,p);
+    if(['MST01','MST02','MST03','invalid_argument','22023','42501'].includes(err?.code))forgetInventory(scope,p);
     else {const e=new Error('저장 결과를 확인할 수 없습니다. 입력을 바꾸지 말고 다시 저장하면 중복 없이 확인합니다.');e.code='entry_retry_pending';throw e}
     throw err;
   }
@@ -1593,7 +1601,7 @@ function entryIntent(e,form){
     trim(e.actual),trim(e.to),trim(e.pr),trim(e.nt),d('m'),d('e'),trim(e.inl?.p)]);
 }
 function errMsg(e){
-  if(e&&['MST01','MST02','entry_retry_pending'].includes(e.code))return e.message||'저장할 수 없습니다. 다시 확인하세요.';
+  if(e&&['MST01','MST02','MST03','entry_retry_pending'].includes(e.code))return e.message||'저장할 수 없습니다. 다시 확인하세요.';
   if(e&&e.code==='entry_uncertain')return '저장 결과를 확인할 수 없습니다. 입출고내역에서 등록 여부를 확인한 뒤 다시 시도하세요.';
   if(e&&e.code==='quota_exceeded')return '저장 공간이 가득 찼습니다. 관리자에게 알려 주세요.';
   if(e&&e.code==='invalid_argument')return '저장 권한이 없거나 입력값이 올바르지 않습니다.';
@@ -1639,6 +1647,7 @@ async function submitEntry(){
     okMsg=k.n+' '+fq(q,k.u)+' 입고했습니다';
   }else{
     const L=st.lots.get(e.lot);if(!L||!pickable(L))return fieldErr('#pickWrap','로트를 선택하세요.');
+    if(L.i&&e.date<L.i)return fieldErr(dIn,'작업일이 로트 입고일('+L.i+')보다 빠릅니다.');
     const wh=entryWh(),isM=catOf(L)==='M',w=isM?wh:storeOf(L),cur=availOf(L),un=unitOf(L),where=isM?ROOM[wh]+' 재고':'재고';
     if(e.mode==='adj'){
       const a=evalExpr(e.actual);if(a==null||!Number.isFinite(a)||a<0||((activePack(e).box||activePack(e).kg)&&!Number.isSafeInteger(a)))return fieldErr('[data-f="entry.actual"]',e.actual?'실사 수량을 확인하세요.':'실사 수량을 입력하세요.');
@@ -2194,8 +2203,7 @@ async function closeMonth(){
   const ym=st.ui.report.ym;const end=lastDay(ym);
   const ok=await ask(ymLabel(ym)+' 마감',end>=todayStr()?'아직 이 달이 끝나지 않았습니다. 마감하면 '+esc(ymLabel(ym))+' 기록을 더 등록하거나 취소할 수 없습니다.':'월말 재고를 저장하고 '+esc(ymLabel(ym))+' 기록을 잠급니다.','','마감하기',false);
   if(ok==null)return;
-  const rows=balancesAt(end);const tot={F:0,R:0,A:0};for(const r of rows)if(r.c==='M'&&r.u==='kg')for(const w of WHS)tot[w]+=r[w];for(const w of WHS)tot[w]=qtyDelta3(tot[w]);
-  try{await st.db.doc('closings/'+ym).set({ym,at:new Date().toISOString(),by:st.me||'',tot,rows});toast(ymLabel(ym)+' 마감했습니다')}catch(e){toast(errMsg(e))}
+  try{await st.db.doc('closings/'+ym).set({ym,at:new Date().toISOString(),by:st.me||''});toast(ymLabel(ym)+' 마감했습니다')}catch(e){toast(errMsg(e))}
 }
 async function reopenMonth(){
   if(!st.canEdit)return toast('관리자만 마감을 취소할 수 있습니다.');
@@ -2279,7 +2287,7 @@ document.addEventListener('click',ev=>{
     case'ecat':if(st.entrySaving||e.cat===v)break;setEntryCat(v);e.err='';e.q='';e.boxes='';e.actual='';if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot='';renderEntry();break;
     case'catStock':if(st.ui.cat===v){if(st.ui.route!=='stock')go('stock');break}st.ui.cat=v;saveCat(v);freshStock();saveRoom('all');go('stock');break;
     case'meat':e.inl.t=v;a.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===a)));break;
-    case'pick':if(e.busy||st.entrySaving)break;if(e.lot!==a.dataset.id){e.q='';e.boxes='';e.actual=''}e.lot=a.dataset.id;e.err='';clearErrs($('#entryForm'));renderEntry();{const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');if(q&&window.matchMedia('(min-width:760px)').matches)q.focus()}break;
+    case'pick':if(e.busy||st.entrySaving)break;if(e.lot!==a.dataset.id){e.q='';e.boxes='';e.actual=''}e.lot=a.dataset.id;e.err='';clearErrs($('#entryForm'));renderEntry();{const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');if(q&&PC_W())q.focus();else scrollMobileEntry()}break;
     case'all':if(e.lot){e.q=String(availOf(st.lots.get(e.lot)));e.boxes='';const q=$('[data-f="entry.q"]'),b=$('[data-f="entry.boxes"]');if(q)q.value=e.q;if(b)b.value='';updateQPrev()}break;
     case'useItem':if(st.entrySaving)break;useItem(a.dataset.id);break;
     case'itemFromEntry':openItem(null,{c:e.cat,n:(e.ipq||'').trim(),u:DEF_UNIT[e.cat]},true);break;
@@ -2943,7 +2951,7 @@ function renderEntry(){
   const resultBox=resultBoxHtml(e.mode);
   const btnReset='<button type="button" class="b1" data-act="ereset">초기화</button>';
   const btnDispose=e.mode==='out'?'<button type="button" class="b1" data-act="disposeLot">폐기 처리</button>':'';
-  const btnSubmit='<button type="submit" class="b1 p" id="submitBtn"'+(e.busy||st.entrySaving?' disabled':'')+'>'+label+'</button>';
+  const btnSubmit='<button type="submit" class="b1 p" id="submitBtn"'+(e.busy||st.entrySaving||entryTabBlocked()?' disabled':'')+'>'+label+'</button>';
   if(PC_W()) f+='</div><div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span>'+btnDispose+btnReset+btnSubmit+'</div></form></section>';
   else f+='</div>'+resultBox+'<div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span>'+btnDispose+btnReset+btnSubmit+'</div></form></section>';
   m.innerHTML=h+'<div class="eg3'+(moving?' mv':'')+(e.mode==='in'?' ein':'')+'">'+left+f+'</div>'+(e.mode==='in'?'':datalists(''));
@@ -3172,7 +3180,7 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=logic1221a"></script>
+<script src="js/erp-v2.js?v=prod1221d"></script>
 <script src="js/erp-cats.js?v=logic1221a"></script>
 <script src="js/erp-nav7.js?v=logic1221a"></script>
 <script src="js/erp-v7.js?v=logic1221a"></script>

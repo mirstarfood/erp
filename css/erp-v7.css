@@ -1468,3 +1468,23 @@
     #main .v7tools .erp-room-buttons { display:none; }
   }
 }
+
+/* PC two-pane ledger: the filter tabs and list share one width formula. */
+@media (min-width:951px){
+  #main:has(> #ledgerBody > .pcstock.led-stock){
+    --ledger-gap:12px;
+    --ledger-space:calc(100% - var(--ledger-gap));
+    --ledger-list-w:min(calc(var(--ledger-space) * .60),max(calc(var(--ledger-space) * .55),calc(var(--ledger-space) - 340px)));
+  }
+  #main:has(> #ledgerBody > .pcstock.led-stock) > .stock-category-tabs{max-width:var(--ledger-list-w);}
+  #main > #ledgerBody > .pcstock.led-stock{grid-template-columns:minmax(0,var(--ledger-list-w)) minmax(0,1fr);gap:var(--ledger-gap);}
+  #main > #ledgerBody > .led-stock > .pc-right{container:ledger-detail / inline-size;}
+  #main > #ledgerBody .led-facts b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;}
+  #main > #ledgerBody .pc-detailhead>div>span{white-space:normal;overflow:visible;text-overflow:clip;}
+  #main > #ledgerBody .led-stock .pc-listhead, #main > #ledgerBody .led-stock .led-row{grid-template-columns:minmax(0,1fr) 48px minmax(93px,110px);}
+  #main > #ledgerBody .led-stock .led-row .pc-count{white-space:nowrap;}
+  @container ledger-detail (max-width:500px){
+    #main > #ledgerBody .led-facts{grid-template-columns:repeat(2,minmax(0,1fr));}
+    #main > #ledgerBody .pc-detailhead{flex-wrap:wrap;}
+  }
+}

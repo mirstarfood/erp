@@ -920,6 +920,7 @@
         const ow = isM ? (q.wh === "R" ? "R" : "F") : storeOf(L);
         const cur = isM ? stockOf(L.id)[ow] : totOf(L.id);
         /* v20: 소비기한이 출고일보다 지난 로트는 빠른 출고에서도 절대 일반 출고하지 않습니다. */
+        if (outBeforeReceipt(L, qDate)) return bad(outReceiptReason(L));
         if (expOutBlocked(L, qDate)) return bad(expOutReason(L));
         /* v20: 고른 창고에 재고가 없으면 냉동으로 바꾸지 않고 창고 재선택을 안내하며 막습니다. */
         if (isM && cur <= 1e-9) return bad(whEmptyReason(ow));
@@ -1475,6 +1476,10 @@
     if (!I.recs.length && !I.err) I.err = "등록할 줄을 찾지 못했습니다. 양식의 제목 줄 아래에 내용을 채워 주세요.";
     renderImpIo();
   }
+  function outBeforeReceipt(lot, date) {
+    return !!(lot && date && /^\d{4}-\d{2}-\d{2}$/.test(lot.i || "") && date < lot.i);
+  }
+  function outReceiptReason(lot) { return "출고일이 로트 입고일(" + lot.i + ")보다 빠릅니다."; }
   function parseIoRows(mode, rows) {
     const isIn = mode !== "out";
     const I = ioState();
@@ -1489,6 +1494,9 @@
       return j < 0 ? "" : S(r[j]);
     };
     const out = [];
+    const reserved = new Map();
+    const reservationKey = (lot, wh) => JSON.stringify([lot.id, wh]);
+    const availableIn = (lot, wh) => catOf(lot) === "M" ? stockOf(lot.id)[wh] : totOf(lot.id);
     for (let i = hi + 1; i < rows.length; i++) {
       const r = rows[i];
       if (!Array.isArray(r) || r.every((c) => S(c) === "")) continue;
@@ -1609,9 +1617,11 @@
             (!get(r, "업체") || S(x.v) === get(r, "업체")) &&
             (!get(r, "브랜드") || S(x.b) === get(r, "브랜드")) &&
             (!expiry || expiry === S(x.e || "")));
-          const valid = cands.filter((x) => !expOutBlocked(x, rec.date));
+          const received = cands.filter((x) => !outBeforeReceipt(x, rec.date));
+          const valid = received.filter((x) => !expOutBlocked(x, rec.date));
           const matching = valid.filter((x) => !requestedWh || choices(x).includes(requestedWh));
           if (!cands.length) rec.errs.push("재고가 있는 로트를 찾을 수 없습니다: " + name);
+          else if (!received.length) rec.errs.push("출고일에 아직 입고되지 않은 로트입니다: " + name);
           else if (!valid.length) rec.errs.push("출고 가능한 로트가 없습니다. 일치하는 로트의 소비기한이 지났습니다: " + name);
           else if (!matching.length) rec.errs.push("지정한 창고에 출고 가능한 로트가 없습니다: " + rawWh);
           else if (!requestedWh && new Set(matching.flatMap(choices)).size > 1) rec.errs.push("여러 창고에 재고가 있습니다. 엑셀의 창고 칸을 지정하세요.");
@@ -1620,7 +1630,7 @@
               String(x.i || "").localeCompare(String(y.i || "")) || String(x.id).localeCompare(String(y.id)));
             const canFill = (x) => {
               const w = requestedWh || choices(x)[0];
-              return rec.q <= (catOf(x) === "M" ? stockOf(x.id)[w] : totOf(x.id)) + 1e-9;
+              return rec.q <= availableIn(x, w) - (reserved.get(reservationKey(x, w)) || 0) + 1e-9;
             };
             L = lots.find(canFill) || lots[0];
           }
@@ -1642,11 +1652,18 @@
             rec.errs.push("엑셀 단위(" + suppliedUnit + ")와 로트 단위(" + rec.u + ")가 다릅니다.");
           if (!requestedWh && places.length > 1) rec.errs.push("같은 로트에 냉동·냉장 재고가 있습니다. 엑셀의 창고 칸을 지정하세요.");
           if (requestedWh && !places.includes(requestedWh)) rec.errs.push("선택한 창고에 이 로트의 재고가 없습니다: " + rawWh);
+          if (outBeforeReceipt(L, rec.date)) rec.errs.push(outReceiptReason(L));
           if (rec.date && expOutBlocked(L, rec.date)) rec.errs.push(expOutReason(L));
           rec.w = requestedWh || (places.length === 1 ? places[0] : "");
         }
       }
       if (rec.date && locked(rec.date)) rec.errs.push(ymLabel(ymOf(rec.date)) + "은 마감된 달입니다");
+      if (!isIn && !rec.errs.length && rec.lot && rec.w && rec.q > 0) {
+        const lot = st.lots.get(rec.lot);
+        const key = reservationKey(lot, rec.w);
+        const prior = reserved.get(key) || 0;
+        if (prior + rec.q <= availableIn(lot, rec.w) + 1e-9) reserved.set(key, prior + rec.q);
+      }
       out.push(rec);
     }
     return out;
@@ -1682,6 +1699,10 @@
       /* v20: 일괄 출고에서도 소비기한이 출고일보다 지난 로트는 일반 출고 불가로 막습니다. */
       if (L && L.e && r.date && L.e < r.date) {
         bad.push({...r,errs:[expOutReason(L)]});
+        continue;
+      }
+      if (outBeforeReceipt(L, r.date)) {
+        bad.push({...r, errs:[outReceiptReason(L)]});
         continue;
       }
       const avail = L ? (isM ? stockOf(L.id)[w] : totOf(L.id)) : 0;

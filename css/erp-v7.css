@@ -59,21 +59,15 @@
 .v7t .v7name{font-weight:600;color:#191C22}
 .v7t .v7sub{color:#8A93A0;font-size:11.5px}
 .v7t .v7rooms{display:inline-flex;gap:5px;align-items:center}
-.v7t.stock-grid{min-width:910px}
-.v7t.led{min-width:880px}
+.v7t.raw{min-width:960px}
+.v7t.item{min-width:950px}
+.v7t.all{min-width:950px}
+.v7t.led{min-width:960px}
 .v7foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .v7foot .v7cnt{font-size:12.5px;color:#69717E}
 .v7foot .more1{display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;padding:0 14px;height:34px;border-radius:6px}
-.v7wrap.wl,.v7wrap.hstock{scrollbar-gutter:stable;max-height:none}
-.v7wrap.wl{height:max(230px,calc(100dvh - 286px))}
-.v7wrap.hstock{height:max(230px,calc(100dvh - 252px))}
-.v7t.stock-grid td{height:43px}
-.v7t.stock-grid td>small.v7sub,.v7exp small{display:block;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:14px}
-.v7exp small{font-size:11px;color:#5a6677}
-.v7exp.urgent,.v7exp.urgent small{color:#8a4b11}
-.v7exp.expired,.v7exp.expired small{color:#a92924;font-weight:650}
-.v7t.stock-grid .mt,.v7t.stock-grid .wh,.v7t.led .mt,.v7t.led .wh{color:#414d5e;background:#eef1f5}
-.v7t.stock-grid td.total-qty{white-space:normal;overflow-wrap:anywhere}
+.v7wrap.wl{max-height:calc(100vh - 336px)}
+.v7wrap.hstock{max-height:calc(100vh - 252px)}
 
 /* ---------- 3) 사이드바 메뉴 편집 버튼 ---------- */
 .erp-nav .erp-nav-edit{display:flex;align-items:center;gap:10px;flex:none;width:100%;height:36px;margin:10px 0 0;padding:0 10px;
@@ -411,9 +405,9 @@
     font-size:13.5px;font-weight:600;
   }
   .v7tools > .v7tr .b1.v7act .i2 { width:16px;height:16px;flex:none;stroke:currentColor;color:inherit }
-  .v7tools > .v7tr .b1.v7act:is([data-v7act="in"],[data-v7act="out"]) {
-    min-width:72px;justify-content:center;border-color:#c2ccda;background:#fff;color:#263751;
-  }
+  /* 입고 = 파란 계열, 출고 = 흰 상자, 기록 취소 = 붉은 계열 (역할이 한눈에 보이게) */
+  .v7tools > .v7tr .b1.v7act[data-v7act="in"] { border-color:#C9D6F0;background:#F4F8FF;color:#1F54C8 }
+  .v7tools > .v7tr .b1.v7act[data-v7act="out"] { border-color:#D5DAE1;background:#FFFFFF;color:#3A4250 }
   .v7tools > .v7tr .b1.v7act[data-v7act="txvoid"] { border-color:#EBD3D0;background:#FFF7F6;color:#B3261E }
   @media (hover:hover) {
     .v7tools > .v7tr .b1.v7act:hover { background:#EEF4FF;border-color:#B9CBEC;color:#1F54C8 }
@@ -479,6 +473,7 @@
      2) 완제품·부재료·부자재 표: 열이 12개로 늘어 좁은 PC에서도 글자가 눌리지 않게
         표 최소 폭만 넓힙니다(넘치는 부분은 표 안에서만 스크롤, 페이지는 그대로).
      ================================================================ */
+  .v7t.item { min-width:1060px }
 }
 
 
@@ -1174,8 +1169,8 @@
   #main > .ph .ph-a .b1[data-act="xLedger"],
   #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"],
   #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"] {
-    border:1px solid #cdd4df;border-radius:4px;
-    background:#fff;color:#354155;
+    border:1px solid #96C4AB;border-radius:2px;
+    background:#EDF8F2;color:#115E3A;
   }
   @media (hover:hover) {
     #main > .ph .ph-a .b1[data-act="impIo"]:hover,
@@ -1183,7 +1178,7 @@
     #main > .ph .ph-a .b1[data-act="xLedger"]:hover,
     #main:has(#masterBody) > .ph .ph-a .b1[data-act="impPick"]:hover,
     #main:has(#masterBody) > .ph .ph-a .b1[data-act="expMaster"]:hover {
-      background:#f2f5f9;border-color:#aebdce;color:#25354d;
+      background:#E0F3E8;border-color:#7FB795;color:#0E5233;
     }
   }
 }

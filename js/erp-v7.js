@@ -1,5 +1,9 @@
 /* =====================================================================
-   Desktop inventory and transaction tables, with a separate mobile layout.
+   ERP v7: 상단 [데스크탑 | 모바일] 화면 전환 + 데스크탑 1단 엑셀형 표
+   - 데스크탑: 2단 분할 없이 분류별 열 제목을 가진 한 장의 표
+   - 모바일  : 기존 v5/v6의 2단 목록+상세 화면 그대로
+   - 760px 미만(실제 휴대폰)은 손대지 않습니다: 전환 버튼을 숨기고 늘 기존 화면.
+   원격 저장소·운영 Supabase는 건드리지 않고, 미리보기의 인메모리 DB만 씁니다.
    ===================================================================== */
 (function () {
   "use strict";
@@ -40,6 +44,18 @@
   }
   function money(v) { return v ? won.format(Math.round(v)) : v7m(); }
   /* v20: 소비기한(날짜)과 D-day(배지)를 각각의 열로 나눠 그립니다. */
+  function expDate(L, none) {
+    return L && L.e ? '<span class="v7e">' + fd(L.e) + "</span>" : '<span class="v7m">' + none + "</span>";
+  }
+  function expDday(L) {
+    return L && L.e ? dd2(L.e) : "";
+  }
+  function kindOfCat() {
+    var c = st.ui.cat;
+    if (c === "all") return "ALL";
+    var g = (window.erpCatCodes && erpCatCodes(c)) || [c];
+    return g.length > 1 ? "ALL" : g[0] === "M" ? "M" : "X";
+  }
   function noteM(L, w) {
     var c = st.chill.get(L.id);
     if (c && w === "R") {
@@ -76,151 +92,216 @@
     if (Number.isFinite(weight) && weight > 0) b.push(weight + "kg/팩");
     return b.join(" · ");
   }
+  function storagesOf(p) {
+    var set = [];
+    p.lots.forEach(function (L) {
+      var w = catOf(L) === "M" ? "" : WHN[storeOf(L)] || "";
+      if (w && set.indexOf(w) < 0) set.push(w);
+    });
+    return set;
+  }
   function memoText(L) {
     var it = itemOfLot(L) || itemByName(L);
     var m = S(it ? it.memo : "");
     return m && m !== CATN[catOf(L)] ? m : "";
   }
-  // Reuse column widths for individual lots and grouped product rows.
-  var STOCK_COLUMNS = [["구분",6],["품목명",19],["현재재고",10,"r"],["소비기한",13],
-    ["보관",7],["업체 · 원산지",13],["입고일 · 제조일",9],["단가",7,"r"],["재고금액",8,"r"],["비고",8]];
-  var LEDGER_COLUMNS = [["날짜",8],["유형",7],["구분",7],["품목명",25],["업체 · 원산지",15],
-    ["창고",8],["수량",11,"r"],["출고처 · 비고",19]];
-
-  function desktopTable(wrap, style, columns, rows, foot) {
-    var widths = columns.map(function (c) { return '<col style="width:' + c[1] + '%">'; }).join("");
-    var labels = columns.map(function (c) { return '<th scope="col"' + (c[2] ? ' class="' + c[2] + '"' : "") + ">" + c[0] + "</th>"; }).join("");
-    return '<div class="v7wrap ' + wrap + '"><table class="v7t ' + style + '"><colgroup>' +
-      widths + '</colgroup><thead><tr>' + labels + '</tr></thead><tbody>' + rows + '</tbody>' + (foot || '') + '</table></div>';
+  function productLot(p) {
+    var on = p.lots.filter(function (L) { return totOf(L.id) > 1e-9; });
+    var arr = (on.length ? on : p.lots).slice().sort(function (a, b) {
+      return (a.e || "9999") < (b.e || "9999") ? -1 : (a.e || "9999") > (b.e || "9999") ? 1 : 0;
+    });
+    return arr[0] || null;
   }
 
-  function emptyTableRow(columns, message) {
-    return '<tr class="v7none"><td colspan="' + columns + '">' + esc(message) + "</td></tr>";
-  }
+  /* ---------------------------------------------------------------- 재고현황: 원료육 */
+  var HEAD_M = ['<col style="width:5.2%"><col style="width:12.5%"><col style="width:6%"><col style="width:10.3%">' +
+    '<col style="width:9.3%"><col style="width:7%"><col style="width:6.2%"><col style="width:6.5%"><col style="width:5.5%">' +
+    '<col style="width:7.5%"><col style="width:6.5%"><col style="width:8.3%"><col style="width:9.2%">',
+    '<thead><tr><th>육류</th><th>제품명</th><th>원산지</th><th>업체명</th><th>브랜드</th><th>입고일</th>' +
+    '<th>소비기한</th><th class="c">D-day</th><th class="c">창고</th><th class="r">재고중량 (kg)</th><th class="r">단가 (kg)</th>' +
+    '<th class="r">재고금액</th><th>비고</th></tr></thead>'];
 
-  function stockIsGrouped() {
-    var c = st.ui.cat;
-    var categories = (window.erpCatCodes && erpCatCodes(c)) || [c];
-    return c !== "all" && categories.indexOf("M") < 0;
-  }
-
-  function stockDate(date, amount, unit) {
-    if (!date) return v7m();
-    var remaining = dday(date);
-    if (remaining == null) return v7m();
-    var level = remaining < 0 ? "expired" : remaining <= 7 ? "urgent" : "";
-    return '<span class="v7exp ' + level + '">' + fd(date) + '<small>' + ddText(remaining) +
-      (amount == null ? "" : " · " + kg(amount) + " " + esc(unit)) + "</small></span>";
-  }
-
-  function stockRoomLabel(w) {
-    return '<span class="wh wh-' + esc(w) + '">' + esc(WHN[w] || "") + "</span>";
-  }
-
-  function stockIdentity(L, item, wh) {
-    return L.id ? 'data-lot="' + esc(L.id) + '" data-wh="' + esc(wh || "") + '"' : 'data-item="' + esc(item.id) + '"';
-  }
-
-  function lotStockRows(result) {
-    var rows = [];
-    result.arr.forEach(function (L) {
-      var s = lotStock(L), c = catOf(L);
-      var rooms = result.ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; });
-      if (!rooms.length) {
-        var store = storeOf(L);
-        if (c !== "M" && !result.ws.includes(store)) return;
-        rooms = [result.ws.includes(store) ? store : result.ws[0]];
-      }
-      rooms.forEach(function (w) {
-        var q = qtyDelta3(s[w] || 0), u = unitOf(L), p = priceOf(L);
-        rows.push({
-          target: stockIdentity(L, null, w), category: c === "M" && L.t ? mchip(L.t) : cchip(c),
-          name: L.n, spec: [specText(L, u), L.b].filter(Boolean).join(" · "),
-          q: q, u: u, expiry: stockDate(L.e), room: stockRoomLabel(w),
-          supply: [L.v, L.o].filter(Boolean).join(" · "),
-          date: L.i ? fd(L.i) : "", price: p, value: p ? q * p : null,
-          memo: c === "M" ? noteM(L, w) : memoText(L)
-        });
+  function tableRaw(arr, ws) {
+    var u = st.ui.stock, rows = [], sumW = 0, sumA = 0, nPrice = 0, nRow = 0, wPrice = 0;
+    arr.forEach(function (L) {
+      var s = lotStock(L), un = unitOf(L), p = priceOf(L);
+      var list = ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; });
+      if (!list.length) list = [storeOf(L) === "R" ? "R" : "F"];
+      list.forEach(function (w) {
+        var v = qtyDelta3(s[w] || 0), amt = p ? Math.round(v * p) : 0;
+        nRow++; sumW += v;
+        if (p) { nPrice++; wPrice += Math.abs(v); sumA += amt; }
+        var note = noteM(L, w);
+        rows.push('<tr data-lot="' + esc(L.id) + '" tabindex="0">' +
+          cell("", mchip(L.t)) +
+          cell("", '<span class="v7name">' + esc(L.n) + "</span>", L.n) +
+          cell("", txt(L.o), L.o) +
+          cell("", txt(L.v), L.v) +
+          cell("", txt(L.b), L.b) +
+          cell("c", L.i ? fd(L.i) : v7m()) +
+          cell("c", expDate(L, "없음")) +
+          cell("c", expDday(L)) +
+          cell("c", '<span class="wh wh-' + w + '">' + WHN[w] + "</span>") +
+          cell("r", num(v, un)) +
+          cell("r", p ? won.format(p) : v7m()) +
+          cell("r", p ? '<b>' + won.format(amt) + "</b>" : v7m()) +
+          cell("", note ? esc(note) : "", note) +
+          "</tr>");
       });
     });
-    return rows;
+    if (!rows.length)
+      rows.push('<tr class="v7none"><td colspan="13">' + (u.q.trim() || u.flag || fCount("stock") ? "조건에 맞는 재고가 없습니다." : "이 창고에 재고가 없습니다.") + "</td></tr>");
+    var foot = '<tfoot><tr><td colspan="9">합계 · ' + nRow + "행</td>" +
+      cell("r", "<b>" + kg(sumW) + "</b> kg") +
+      cell("r", nPrice ? nPrice + "행" : "") +
+      cell("r", nPrice ? "<b>" + won.format(sumA) + "</b>원" : '<span class="v7m">단가 미등록</span>') +
+      cell("", "") + "</tr></tfoot>";
+    return '<div class="v7wrap hstock"><table class="v7t raw">' + HEAD_M[0] + HEAD_M[1] + "<tbody>" + rows.join("") + "</tbody>" + foot + "</table></div>";
   }
 
-  function productStockRows(result) {
-    var rows = [], listed = new Set();
-    groupProds(result.arr, result.val, result.ws).forEach(function (p) {
-      var item = itemOfProduct(p);
-      if (item) listed.add(item.id);
-      var positive = p.lots.filter(function (L) { return result.val(L) > 1e-9; });
-      var relevant = positive.length ? positive : p.lots;
-      var first = relevant.reduce(function (a, b) {
-        return (a.e || "9999") <= (b.e || "9999") ? a : b;
-      });
-      var expiry = p.e ? positive.reduce(function (sum, L) { return sum + (L.e === p.e ? result.val(L) : 0); }, 0) : null;
-      var supply = [...new Set(relevant.map(function (L) { return [L.v, L.o].filter(Boolean).join(" · "); }).filter(Boolean))];
-      var byStore = [...new Set(relevant.map(storeOf))];
-      var valued = positive.length && positive.every(function (L) { return priceOf(L) > 0; }) && p.q > 0;
-      rows.push({
-        target: stockIdentity(first, item), category: cchip(p.c),
-        name: p.L.n, spec: [item && item.code, specText(first, p.u)].filter(Boolean).join(" · "),
-        q: p.q, u: p.u, expiry: stockDate(p.e, expiry, p.u), room: byStore.map(stockRoomLabel).join(" "),
-        supply: supply.length > 1 ? supply.length + "개 업체·원산지 조합" : supply[0],
-        date: relevant.length===1 && first.m ? fd(first.m) : "",
-        price: valued ? p.m / p.q : null, value: valued ? p.m : null, memo: item && item.memo
-      });
+  /* ---------------------------------------------------------------- 재고현황: 완제품·부재료·부자재 */
+  /* v11: 완제품·부재료·부자재 표에 '제조일' '소비기한(D-day)' 열을 넣습니다(원료육 표와 같은 날짜 표기). */
+  var HEAD_X = ['<col style="width:8%"><col style="width:19.8%"><col style="width:6.5%"><col style="width:4.5%">' +
+    '<col style="width:7.5%"><col style="width:4.5%"><col style="width:8%"><col style="width:6.2%"><col style="width:6.5%">' +
+    '<col style="width:6.5%"><col style="width:6%"><col style="width:7.5%"><col style="width:8.5%">',
+    '<thead><tr><th>품목코드</th><th>품목명</th><th>규격</th><th class="c">단위</th><th class="r">현재재고</th>' +
+    '<th class="r">적정재고</th><th class="c">제조일</th><th class="c">소비기한</th><th class="c">D-day</th><th class="r">구매가</th>' +
+    '<th class="r">판매가</th><th class="c">보관/상태</th><th>비고</th></tr></thead>'];
+
+  /* v11: 완제품 표의 제조일·소비기한 칸 — 값이 없으면 — 로 둡니다. v19: 앱 본체 표준 필드 `m`을 읽습니다. */
+  function mgfCell(L) {
+    const m = L && (L.m || L.mg);
+    return m ? fd(m) : '<span class="v7m">—</span>';
+  }
+
+  function tableItem(arr, val, ws) {
+    var u = st.ui.stock;
+    var prods = groupProds(arr, val, ws);
+    var rows = [], byUnit = new Map(), nRow = 0, have = {};
+    prods.forEach(function (p) {
+      var it = itemOfProduct(p), lot = productLot(p);
+      if (it) have[it.id] = 1;
+      var code = it ? S(it.code) : "", spec = specText(lot || it, p.u);
+      var avg = p.q > 0 && p.m > 0 ? p.m / p.q : it && it.p ? Number(it.p) : 0;
+      nRow++;
+      byUnit.set(p.u, qtyDelta3((byUnit.get(p.u) || 0) + p.q));
+      var stor = storagesOf(p).join(" · ");
+      var stt = [stor, it && it.off ? "사용 안 함" : "사용"].filter(Boolean).join(" · ");
+      rows.push('<tr ' + (lot ? 'data-lot="' + esc(lot.id) + '"' : 'data-item="' + esc(it ? it.id : "") + '"') + ' tabindex="0">' +
+        cell("", code ? esc(code) : v7m(), code) +
+        cell("", '<span class="v7name">' + esc(p.L.n) + "</span>", p.L.n) +
+        cell("", spec ? esc(spec) : v7m()) +
+        cell("c", esc(p.u)) +
+        cell("r", "<b>" + num(p.q, p.u) + "</b>") +
+        cell("r", v7m()) +
+        cell("c", mgfCell(lot)) +
+        cell("c", expDate(lot, "—")) +
+        cell("c", expDday(lot)) +
+        cell("r", avg ? won.format(Math.round(avg)) + '<span class="v7unit">원</span>' : v7m()) +
+        cell("r", v7m()) +
+        cell("c", stt ? esc(stt) : v7m()) +
+        cell("", it && it.memo && it.memo !== CATN[p.c] ? esc(it.memo) : "", it ? it.memo : "") +
+        "</tr>");
     });
-    if (st.ui.stock.zero && !st.ui.stock.flag && !fCount("stock")) {
-      var codeList = (window.erpCatCodes && erpCatCodes(st.ui.cat)) || [st.ui.cat];
-      var query = st.ui.stock.q.trim();
-      st.lots.forEach(function (L) { if (L.it && !L._missing) listed.add(L.it); });
-      var items = [...st.items.values()].filter(function (it) {
-        return !it.off && !listed.has(it.id) && codeList.includes(it.c) && result.ws.includes(itemWh(it)) &&
-          qMatch([it.n,it.code,it.o,it.v,it.b,it.memo],query);
+    /* [재고 0 포함]이면 재고 기록이 없는 등록 품목도 경리나라 품목 목록처럼 0으로 보여 줍니다. */
+    if (u.zero) {
+      var codes = (window.erpCatCodes && erpCatCodes(st.ui.cat)) || null;
+      var q = u.q.trim();
+      var list = [...st.items.values()].filter(function (it) {
+        if (it.off || have[it.id]) return false;
+        if (codes && codes.indexOf(it.c) < 0) return false;
+        return qMatch([it.n, it.code, it.o, it.v, it.b, it.memo], q);
+      }).sort(function (a, b) {
+        return String(a.code || a.n).localeCompare(String(b.code || b.n), "ko", { numeric: true });
       });
-      items.sort(function (a,b) {return String(a.code||a.n).localeCompare(String(b.code||b.n),"ko",{numeric:true});});
-      items.forEach(function (it) {
-        rows.push({
-          target: stockIdentity({}, it), category: cchip(it.c), name: it.n,
-          spec: [it.code, specText(it, itemUnit(it))].filter(Boolean).join(" · "),
-          q: 0, u: itemUnit(it), expiry: v7m(), room: stockRoomLabel(itemWh(it)),
-          supply: [it.v,it.o].filter(Boolean).join(" · "), memo: it.memo
-        });
+      list.forEach(function (it) {
+        var un = itemUnit(it), spec = specText(it, un);
+        nRow++;
+        byUnit.set(un, qtyDelta3(byUnit.get(un) || 0));
+        rows.push('<tr data-item="' + esc(it.id) + '" tabindex="0">' +
+          cell("", it.code ? esc(it.code) : v7m()) +
+          cell("", '<span class="v7name">' + esc(it.n) + "</span>", it.n) +
+          cell("", spec ? esc(spec) : v7m()) +
+          cell("c", esc(un)) +
+          cell("r", '<span class="v7m">0</span>') +
+          cell("r", v7m()) +
+          cell("c", v7m()) +
+          cell("c", v7m()) +
+          cell("c", v7m()) +
+          cell("r", it.p ? won.format(Math.round(it.p)) + '<span class="v7unit">원</span>' : v7m()) +
+          cell("r", v7m()) +
+          cell("c", esc([WHN[itemWh(it)] || "", it.off ? "사용 안 함" : "사용"].filter(Boolean).join(" · "))) +
+          cell("", it.memo && it.memo !== CATN[it.c] ? esc(it.memo) : "") +
+          "</tr>");
       });
     }
-    return rows;
+    if (!rows.length)
+      rows.push('<tr class="v7none"><td colspan="13">' +
+        (u.q.trim() || u.flag || fCount("stock") ? "조건에 맞는 재고가 없습니다."
+          : "이 구분에는 재고 기록이 없습니다. [재고 0 포함]을 켜면 등록된 품목을 0으로 보여 줍니다.") + "</td></tr>");
+    var sum = [...byUnit].map(function (x) { return kg(x[1]) + " " + esc(x[0]); }).join(" · ");
+    var foot = '<tfoot><tr><td colspan="4">합계 · ' + nRow + "종</td>" + cell("r", "<b>" + (sum || "0") + "</b>") +
+      cell("r", "") + cell("r", "") + cell("r", "") + cell("r", "") + cell("r", "") + cell("r", "") + cell("c", "") + cell("", "") + "</tr></tfoot>";
+    return '<div class="v7wrap hstock"><table class="v7t item">' + HEAD_X[0] + HEAD_X[1] + "<tbody>" + rows.join("") + "</tbody>" + foot + "</table></div>";
   }
 
-  function stockTable(rows, grouped) {
-    var sums = new Map(), value = 0, priced = 0;
-    var content = rows.map(function (r) {
-      sums.set(r.u, (sums.get(r.u) || 0) + r.q);
-      if (r.value != null) { value += r.value; priced++; }
-      return '<tr ' + r.target + ' tabindex="0">' +
-        cell("", r.category) +
-        cell("", '<span class="v7name">' + esc(r.name) + '</span>' +
-          (r.spec ? '<small class="v7sub">' + esc(r.spec) + '</small>' : ''), [r.name,r.spec].filter(Boolean).join(" · ")) +
-        cell("r", '<b>' + num(r.q,r.u,true) + '</b>') +
-        cell("", r.expiry) +
-        cell("", r.room) +
-        cell("", txt(r.supply), r.supply) +
-        cell("", txt(r.date)) +
-        cell("r", money(r.price), grouped && r.price ? "재고 수량으로 가중한 평균 단가" : "") +
-        cell("r", r.value==null ? v7m() : won.format(Math.round(r.value))) +
-        cell("", txt(r.memo), r.memo) + "</tr>";
-    }).join("");
-    if (!content) content = emptyTableRow(STOCK_COLUMNS.length, "조건에 맞는 재고가 없습니다.");
-    var total = [...sums].map(function (pair) { return kg(pair[1]) + " " + esc(pair[0]); }).join(" · ");
-    var foot = '<tfoot><tr><td colspan="2">' + (grouped ? "품목 " : "재고 ") + rows.length + '행</td>' +
-      cell("r total-qty", '<b>' + (total || "0") + '</b>', total) + '<td colspan="5"></td>' +
-      cell("r", priced ? won.format(Math.round(value)) : v7m(), "단가가 있는 재고의 금액 합계") + '<td></td></tr></tfoot>';
-    return desktopTable("hstock","stock-grid",STOCK_COLUMNS,content,foot);
+  /* ---------------------------------------------------------------- 재고현황: 전체 */
+  var HEAD_A = ['<col style="width:6.5%"><col style="width:25.3%"><col style="width:15.5%"><col style="width:9.5%">' +
+    '<col style="width:6.2%"><col style="width:6.5%"><col style="width:17%"><col style="width:13.5%">',
+    '<thead><tr><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">창고</th><th>소비기한</th><th class="c">D-day</th>' +
+    '<th class="r">현재재고</th><th>비고</th></tr></thead>'];
+
+  function tableAll(arr, ws) {
+    var u = st.ui.stock, rows = [], byUnit = new Map();
+    arr.forEach(function (L) {
+      var c = catOf(L), un = unitOf(L), q = totOf(L.id), s = lotStock(L);
+      var spec = specText(L, un);
+      var who = [S(L.v), S(L.o)].filter(Boolean).join(" · ");
+      var whHtml = c === "M"
+        ? '<span class="v7rooms">' + ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; })
+            .map(function (w) { return '<span class="wh wh-' + w + '">' + WHN[w] + "</span>"; }).join("") + "</span>"
+        : '<span class="wh wh-' + storeOf(L) + '">' + WHN[storeOf(L)] + "</span>";
+      byUnit.set(un, qtyDelta3((byUnit.get(un) || 0) + q));
+      rows.push('<tr data-lot="' + esc(L.id) + '" tabindex="0">' +
+        cell("", (c === "M" && L.t ? mchip(L.t) : cchip(c))) +
+        cell("", '<span class="v7name">' + esc(L.n) + "</span>" + (spec ? ' <span class="v7sub">(' + esc(spec) + ")</span>" : "")) +
+        cell("", who ? esc(who) : v7m(), who) +
+        cell("c", whHtml || v7m()) +
+        cell("", expDate(L, "없음")) +
+        cell("c", expDday(L)) +
+        cell("r", "<b>" + num(q, un, true) + "</b>") +
+        cell("", c === "M" ? esc(noteM(L, "R")) : esc(memoText(L))) +
+        "</tr>");
+    });
+    if (!rows.length)
+      rows.push('<tr class="v7none"><td colspan="8">' + (u.q.trim() || u.flag || fCount("stock") ? "조건에 맞는 재고가 없습니다." : "재고가 없습니다.") + "</td></tr>");
+    var sum = [...byUnit].map(function (x) { return kg(x[1]) + " " + esc(x[0]); }).join(" · ");
+    var foot = '<tfoot><tr><td colspan="6">합계 · ' + arr.length + "로트</td>" + cell("r", "<b>" + (sum || "0") + "</b>") + cell("", "") + "</tr></tfoot>";
+    return '<div class="v7wrap hstock"><table class="v7t all">' + HEAD_A[0] + HEAD_A[1] + "<tbody>" + rows.join("") + "</tbody>" + foot + "</table></div>";
   }
+
+  /* ---------------------------------------------------------------- 입출고내역 */
+  var HEAD_LM = ['<col style="width:6.6%"><col style="width:6.2%"><col style="width:5.2%"><col style="width:11.2%">' +
+    '<col style="width:6%"><col style="width:8.5%"><col style="width:8%"><col style="width:6.2%"><col style="width:6.5%"><col style="width:9%">' +
+    '<col style="width:7.5%"><col style="width:10.5%"><col style="width:8.6%">',
+    '<thead><tr><th>날짜</th><th>입출구분</th><th>육류</th><th>제품명</th><th>원산지</th><th>업체명</th><th>브랜드</th>' +
+    '<th>소비기한</th><th class="c">D-day</th><th class="c">창고</th><th class="r">입출고 (kg)</th><th>생산품목/출고처</th><th>비고</th></tr></thead>'];
+
+  var HEAD_LX = ['<col style="width:6.6%"><col style="width:6.4%"><col style="width:9.5%"><col style="width:21.5%">' +
+    '<col style="width:11%"><col style="width:5.5%"><col style="width:9%"><col style="width:14.5%"><col style="width:16%">',
+    '<thead><tr><th>날짜</th><th>입출구분</th><th>품목코드</th><th>품목명</th><th>규격</th><th class="c">단위</th>' +
+    '<th class="r">수량</th><th>출고처/용도</th><th>비고</th></tr></thead>'];
+
+  var HEAD_LA = ['<col style="width:6.6%"><col style="width:6.4%"><col style="width:5.5%"><col style="width:24%">' +
+    '<col style="width:14.5%"><col style="width:9.5%"><col style="width:9%"><col style="width:24.5%">',
+    '<thead><tr><th>날짜</th><th>입출구분</th><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">창고</th>' +
+    '<th class="r">수량</th><th>출고처/비고</th></tr></thead>'];
 
   function kcell(k) {
     return '<span class="kk ' + kcls(k) + '">' + esc(k) + "</span>";
   }
-  function inOut(q, unit) {
-    return '<span class="' + (q > 0 ? "pos" : "neg") + '">' + sgn(q) + "</span>" + (unit ? '<span class="v7unit">' + esc(unit) + "</span>" : "");
+  function inOut(k, q, unit) {
+    return '<span class="' + (q > 0 ? "pos" : "neg") + '">' + sgn(q) + "</span>" + (unit && unit !== "kg" ? '<span class="v7unit">' + esc(unit) + "</span>" : "");
   }
   function destOf(t) {
     return [t.k === "출고" ? S(t.to) : "", S(t.pr)].filter(Boolean).join(" · ");
@@ -229,13 +310,56 @@
     return [t.dr ? "폐기 사유: " + S(t.dr) : "", S(t.nt), t.vd ? "취소" : ""].filter(Boolean).join(" · ");
   }
 
+  function tableLedM(rows) {
+    var out = [], last = "";
+    rows.forEach(function (t) {
+      var L = st.lots.get(t.l) || {}, k = kindOf(t), w = whOfTx(t, L), un = unitOf(L);
+      var sep = t.d !== last; last = t.d;
+      out.push('<tr class="' + (sep && out.length ? "daysep " : "") + (t.vd ? "v7void" : "") + '" data-tx="' + esc(t.id) + '" tabindex="0">' +
+        cell("c", fd(t.d)) +
+        cell("", kcell(k)) +
+        cell("", catOf(L) === "M" && L.t ? mchip(L.t) : v7m()) +
+        cell("", '<span class="v7name">' + esc(L.n || "?") + "</span>", L.n) +
+        cell("", txt(L.o), L.o) +
+        cell("", txt(L.v), L.v) +
+        cell("", txt(L.b), L.b) +
+        cell("", expDate(L, "없음")) +
+        cell("c", expDday(L)) +
+        cell("c", '<span class="wh wh-' + esc(w) + '">' + (mvDir(k) || WHN[w] || "") + "</span>") +
+        cell("r", inOut(k, t.q, un)) +
+        cell("", esc(destOf(t)), destOf(t)) +
+        cell("", esc(noteOfTx(t)), noteOfTx(t)) +
+        "</tr>");
+    });
+    return out.join("");
+  }
+
+  function tableLedX(rows) {
+    var out = [], last = "";
+    rows.forEach(function (t) {
+      var L = st.lots.get(t.l) || {}, it = itemOfLot(L) || itemByName(L), un = unitOf(L);
+      var sep = t.d !== last; last = t.d;
+      out.push('<tr class="' + (sep && out.length ? "daysep " : "") + (t.vd ? "v7void" : "") + '" data-tx="' + esc(t.id) + '" tabindex="0">' +
+        cell("c", fd(t.d)) +
+        cell("", kcell(kindOf(t))) +
+        cell("", it && it.code ? esc(it.code) : v7m()) +
+        cell("", '<span class="v7name">' + esc(L.n || "?") + "</span>", L.n) +
+        cell("", specText(L, un) ? esc(specText(L, un)) : v7m()) +
+        cell("c", esc(un)) +
+        cell("r", inOut(kindOf(t), t.q, "")) +
+        cell("", esc(destOf(t)), destOf(t)) +
+        cell("", esc(noteOfTx(t)), noteOfTx(t)) +
+        "</tr>");
+    });
+    return out.join("");
+  }
+
   function tableLedAll(rows) {
     var out = [], last = "";
     rows.forEach(function (t) {
       var L = st.lots.get(t.l) || {}, c = catOf(L), un = unitOf(L), spec = specText(L, un);
       var sep = t.d !== last; last = t.d;
       var who = [S(L.v), S(L.o)].filter(Boolean).join(" · ");
-      var note = [destOf(t), noteOfTx(t)].filter(Boolean).join(" · ");
       var w = whOfTx(t, L);
       out.push('<tr class="' + (sep && out.length ? "daysep " : "") + (t.vd ? "v7void" : "") + '" data-tx="' + esc(t.id) + '" tabindex="0">' +
         cell("c", fd(t.d)) +
@@ -244,8 +368,8 @@
         cell("", '<span class="v7name">' + esc(L.n || "?") + "</span>" + (spec ? ' <span class="v7sub">(' + esc(spec) + ")</span>" : "")) +
         cell("", who ? esc(who) : v7m(), who) +
         cell("c", '<span class="wh wh-' + esc(w) + '">' + (mvDir(kindOf(t)) || WHN[w] || "") + "</span>") +
-        cell("r", inOut(t.q, un)) +
-        cell("", esc(note), note) +
+        cell("r", inOut(kindOf(t), t.q, un)) +
+        cell("", esc([destOf(t), noteOfTx(t)].filter(Boolean).join(" · "))) +
         "</tr>");
     });
     return out.join("");
@@ -265,7 +389,7 @@
   function stockTools() {
     var u = st.ui.stock;
     return '<div class="v7tools">' +
-      '<div class="v7tl"><label class="srch">' + IC2.search + '<input type="search" data-f="stock.q" placeholder="품목·업체 검색" value="' + esc(u.q) + '" aria-label="품목명, 업체, 원산지, 브랜드 검색"></label>' +
+      '<div class="v7tl"><label class="srch">' + IC2.search + '<input type="search" data-f="stock.q" placeholder="품목명, 업체, 원산지, 브랜드 검색" value="' + esc(u.q) + '" aria-label="검색"></label>' +
       filterBtn("stock") + erpSortControl() + erpRoomButtons() +
       '<label class="chk2"><input type="checkbox" data-f="stock.zero"' + (u.zero ? " checked" : "") + ">재고 0 포함</label></div>" +
       '<div class="v7tr" id="v7StockActs">' + stockActsHtml() + "</div>" +
@@ -344,7 +468,7 @@
   function renderStockDesk() {
     resetStockSelection();
     if (typeof erpNavSync === "function") erpNavSync();
-    var head = ph(erpStockTitle(), stockIsGrouped() ? "품목별 합계 · 소비기한은 해당 수량과 함께 표시" : "로트별 재고", stockActs());
+    var head = ph(erpStockTitle(), "엑셀처럼 한 장의 표로 봅니다 · 행을 고르고 [출고], [입고]는 품목을 검색해 등록합니다(두 번 누르면 로트 상세)", stockActs());
     var nd = noData();
     if (nd) { $("#main").innerHTML = head + erpStockTabs() + nd; return; }
     $("#main").innerHTML = head + erpStockTabs() + stockTools() +
@@ -359,9 +483,11 @@
     if (ch) ch.innerHTML = chipsHtml("stock");
     var nd = noData();
     if (nd) { box.innerHTML = nd; selStock = { lot: "", item: "", name: "", wh: "" }; paintStockActs(); return true; }
-    var r = stockRows();
-    var grouped = stockIsGrouped();
-    box.innerHTML = stockTable(grouped ? productStockRows(r) : lotStockRows(r), grouped);
+    var r = stockRows(), arr = r.arr, val = r.val, ws = r.ws;
+    var seen = {}, kinds = [];
+    arr.forEach(function (L) { var c = catOf(L); if (!seen[c]) { seen[c] = 1; kinds.push(c); } });
+    var kind = kinds.length === 0 ? kindOfCat() : kinds.length === 1 ? kinds[0] : seen.M ? "ALL" : "X";
+    box.innerHTML = kind === "M" ? tableRaw(arr, ws) : kind === "ALL" ? tableAll(arr, ws) : tableItem(arr, val, ws);
     applyStockSel();
     return true;
   }
@@ -386,9 +512,21 @@
     var nd = noData();
     if (nd) { box.innerHTML = nd; selTx = ""; paintLedgerActs(); return true; }
     var u = st.ui.ledger, rows = ledgerRows(), shown = rows.slice(0, u.limit);
-    var content = shown.length ? tableLedAll(shown) :
-      emptyTableRow(8, u.q.trim() || fCount("ledger") ? "조건에 맞는 기록이 없습니다." : "이 기간의 기록이 없습니다.");
-    var body = desktopTable("wl", "led", LEDGER_COLUMNS, content);
+    var seen = {}, kinds = [];
+    rows.forEach(function (t) { var c = catOf(st.lots.get(t.l) || {}); if (!seen[c]) { seen[c] = 1; kinds.push(c); } });
+    var kind = kinds.length === 0 ? kindOfCat() : kinds.length === 1 ? kinds[0] : seen.M ? "ALL" : "X";
+    var body;
+    if (!shown.length) {
+      var cols = kind === "M" ? 13 : kind === "ALL" ? 8 : 9;
+      body = '<div class="v7wrap wl"><table class="v7t led"><tbody><tr class="v7none"><td colspan="' + cols + '">' +
+        (u.q.trim() || fCount("ledger") ? "조건에 맞는 기록이 없습니다." : "이 기간의 기록이 없습니다. 기간을 넓혀 보세요.") + "</td></tr></tbody></table></div>";
+    } else if (kind === "M") {
+      body = '<div class="v7wrap wl"><table class="v7t led raw">' + HEAD_LM[0] + HEAD_LM[1] + "<tbody>" + tableLedM(shown) + "</tbody></table></div>";
+    } else if (kind === "ALL") {
+      body = '<div class="v7wrap wl"><table class="v7t led all">' + HEAD_LA[0] + HEAD_LA[1] + "<tbody>" + tableLedAll(shown) + "</tbody></table></div>";
+    } else {
+      body = '<div class="v7wrap wl"><table class="v7t led item">' + HEAD_LX[0] + HEAD_LX[1] + "<tbody>" + tableLedX(shown) + "</tbody></table></div>";
+    }
     var foot = '<div class="v7foot"><span class="v7cnt">' + rows.length + "건 중 " + shown.length + "건 표시" +
       (rows.length ? " · " + fd(rows[rows.length - 1].d) + " ~ " + fd(rows[0].d) : "") + "</span>" +
       (rows.length > shown.length ? '<button type="button" class="more1" data-act="more" data-k="ledger">' + (rows.length - shown.length) + "건 더 보기</button>" : "") +

@@ -1691,3 +1691,31 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 /* 1번: PC(>=760px)에서는 품목/로트를 고르기 전의 빈 안내 박스(작업할 로트를 선택하세요. / 입고할 품목을 선택하세요.)를
    표시하지 않습니다. 고른 뒤 카드가 들어오면 그때만 보입니다. 휴대폰(<=759px) 원본은 그대로입니다. */
 @media (min-width:760px){#main .eg3 .e-selection:empty{display:none}}
+
+/* ==========================================================================
+   2026-12-20 PC(≥760px) 등록 전 예상 결과 — 하단 [초기화] [등록] 버튼 바로 왼쪽
+   · 수량을 입력해 계산 결과가 있을 때만 연한 파란 박스로 보입니다(빈 상태 숨김).
+   · 모바일(≤759px)은 기존 e-formbody 안 회색 박스·안내문 그대로입니다.
+   ========================================================================== */
+@media (min-width:760px){
+  .eg3 .e-btns{flex-wrap:nowrap;align-items:center}
+  .eg3 .e-btns>.b1{flex:none;white-space:nowrap}
+  .eg3 .e-btns>.b1[data-act="ereset"]{margin-left:auto}
+  .eg3 .e-btns .e-result{flex:1 1 0;min-width:0;margin:0;padding:6px 12px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px}
+  .eg3 .e-btns .e-result:has(.preview:empty){display:none}
+  .eg3 .e-btns .e-result h3{flex:none;margin:0;font-size:12px;font-weight:700;line-height:1.3;color:#1d4ed8;white-space:nowrap}
+  .eg3 .e-btns .e-result .preview{flex:1 1 auto;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.4;min-height:0;color:#0f172a;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .eg3 .e-btns .e-result .preview:empty::before{content:none}
+}
+/* 오른쪽 입력 패널이 좁을 때(≈1180px 이하)는 예상 결과 박스를 버튼 위 한 줄로 내려 줄바꿈이 깨지지 않게 합니다. */
+@media (min-width:760px){
+  @container (max-width:520px){
+    .eg3 .e-btns{flex-wrap:wrap}
+    .eg3 .e-btns .e-result{flex:1 1 100%;order:-1}
+    .eg3 .e-btns>.b1[data-act="ereset"]{margin-left:auto}
+  }
+  /* 패널이 아주 좁을 때는 제목을 감춰 계산 결과 글씨가 한 줄에 더 들어가게 합니다. */
+  @container (max-width:380px){
+    .eg3 .e-btns .e-result h3{display:none}
+  }
+}

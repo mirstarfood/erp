@@ -548,22 +548,22 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=prod1220">
-<link rel="stylesheet" href="css/cal.css?v=prod1220">
-<link rel="stylesheet" href="css/samcal.css?v=prod1220">
-<link rel="stylesheet" href="css/samcalpc.css?v=prod1220">
-<link rel="stylesheet" href="css/samtask.css?v=prod1220">
-<link rel="stylesheet" href="css/erp-nav.css?v=prod1220">
-<link rel="stylesheet" href="css/erp-cats.css?v=prod1220">
-<link rel="stylesheet" href="css/erp-v7.css?v=prod1220">
-<script src="js/erp-nav.js?v=prod1220"></script>
+<link rel="stylesheet" href="css/erp.css?v=prod1220b">
+<link rel="stylesheet" href="css/cal.css?v=prod1220b">
+<link rel="stylesheet" href="css/samcal.css?v=prod1220b">
+<link rel="stylesheet" href="css/samcalpc.css?v=prod1220b">
+<link rel="stylesheet" href="css/samtask.css?v=prod1220b">
+<link rel="stylesheet" href="css/erp-nav.css?v=prod1220b">
+<link rel="stylesheet" href="css/erp-cats.css?v=prod1220b">
+<link rel="stylesheet" href="css/erp-v7.css?v=prod1220b">
+<script src="js/erp-nav.js?v=prod1220b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/backend.js?v=prod1220"></script>
-<script src="js/cal.js?v=prod1220"></script>
-<script src="js/calui.js?v=prod1220"></script>
-<script src="js/samcal.js?v=prod1220"></script>
-<script src="js/samcalpc.js?v=prod1220"></script>
-<script src="js/samtask.js?v=prod1220"></script>
+<script src="js/backend.js?v=prod1220b"></script>
+<script src="js/cal.js?v=prod1220b"></script>
+<script src="js/calui.js?v=prod1220b"></script>
+<script src="js/samcal.js?v=prod1220b"></script>
+<script src="js/samcalpc.js?v=prod1220b"></script>
+<script src="js/samtask.js?v=prod1220b"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -2589,7 +2589,13 @@ function renderEntry(){
     }
   }
   const label={in:'입고등록',out:'출고등록',thaw:'해동 등록',refreeze:'재냉동 등록',adj:'조정 등록'}[e.mode];
-  f+='</div><section class="e-result" aria-label="등록 전 예상 결과"><h3>등록 전 예상 결과</h3><div class="preview" id="'+(e.mode==='adj'?'adjPrev':'qPrev')+'" aria-live="polite"></div></section><div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span><button type="button" class="b1" data-act="ereset">초기화</button><button type="submit" class="b1 p" id="submitBtn"'+(e.busy||st.entrySaving?' disabled':'')+'>'+label+'</button></div></form></section>';
+  /* 등록 전 예상 결과: 모바일(≤759px)은 기존처럼 비고 아래(e-formbody 안)에 두고,
+     PC(≥760px)에서는 하단 [초기화] [등록] 버튼 바로 왼쪽(e-btns 안)에 둡니다. */
+  const resultBox='<section class="e-result" aria-label="등록 전 예상 결과"><h3>등록 전 예상 결과</h3><div class="preview" id="'+(e.mode==='adj'?'adjPrev':'qPrev')+'" aria-live="polite"></div></section>';
+  const btnReset='<button type="button" class="b1" data-act="ereset">초기화</button>';
+  const btnSubmit='<button type="submit" class="b1 p" id="submitBtn"'+(e.busy||st.entrySaving?' disabled':'')+'>'+label+'</button>';
+  if(PC_W()) f+='</div><div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns">'+resultBox+btnReset+btnSubmit+'</div></form></section>';
+  else f+='</div>'+resultBox+'<div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span>'+btnReset+btnSubmit+'</div></form></section>';
   m.innerHTML=h+'<div class="eg3'+(moving?' mv':'')+(e.mode==='in'?' ein':'')+'">'+left+f+'</div>'+(e.mode==='in'?'':datalists(''));
   document.querySelectorAll('#entryForm .dt').forEach(dtHint);
   updateEntry();
@@ -2816,9 +2822,9 @@ async function connect(){
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=prod1220"></script>
-<script src="js/erp-cats.js?v=prod1220"></script>
-<script src="js/erp-nav7.js?v=prod1220"></script>
-<script src="js/erp-v7.js?v=prod1220"></script>
+<script src="js/erp-v2.js?v=prod1220b"></script>
+<script src="js/erp-cats.js?v=prod1220b"></script>
+<script src="js/erp-nav7.js?v=prod1220b"></script>
+<script src="js/erp-v7.js?v=prod1220b"></script>
 </body>
 </html>

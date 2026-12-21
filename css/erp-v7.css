@@ -1636,4 +1636,20 @@
     display:block;width:100%;height:auto;margin:0;padding:13px;border:0;border-radius:2px;
     background:#F7F8FA;color:#3A4250;font-size:14px;font-weight:600;line-height:21px;text-align:center;
   }
+
+  /* v27 (stockbar1221): 재고현황 맨 밑 합계 줄(tfoot)도 품목관리·거래처관리·입출고내역 하단 바(`.more1`)와 같은 톤·높이·여백·글자 규격으로.
+     - 3종 표(전체 .v7t.all · 원료육 .v7t.raw · 완제품/부재료/부자재 .v7t.item)의 tfoot td 에 똑같이 적용합니다.
+     - 높이 47px · 배경 #F7F8FA · 글자 #3A4250 14px/600 · border-top 1px solid #E5E8ED · 좌우 여백 13px · line-height 21px.
+     - 칸 사이 세로 구분선(border-left)과 맨 아래 border-bottom 을 없애 한 줄의 회색 바처럼 보이게 합니다.
+     - 합계 숫자(tfoot b)도 같은 600 무게감·#3A4250 색으로 맞춥니다.
+     - bottom 고정(sticky)은 두지 않아 스크롤을 맨 끝까지 내렸을 때만 표 마지막에 바가 나옵니다.
+     - min-width:951px 안에만 있어 실제 휴대폰(≤759px)과 760~950px 기본 셸은 바뀌지 않습니다. */
+  #main.v7desk #v7Body > .v7wrap.hstock .v7t tfoot td{
+    height:47px;padding:0 13px;
+    background:#F7F8FA;color:#3A4250;
+    font-size:14px;font-weight:600;line-height:21px;
+    border-top:1px solid #E5E8ED;border-bottom:0;border-left:0;
+  }
+  #main.v7desk #v7Body > .v7wrap.hstock .v7t tfoot td+td{border-left:0}
+  #main.v7desk #v7Body > .v7wrap.hstock .v7t tfoot b{font-weight:600;color:#3A4250}
 }

@@ -1623,4 +1623,17 @@
   #main.v7desk > #v7LBody{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:auto}
   #main.v7desk #v7LBody > .v7wrap.wl{flex:none;max-height:none;overflow:visible;width:fit-content;min-width:100%;box-sizing:border-box}
   #main.v7desk #v7LBody > .v7foot{flex:none;position:sticky;left:0}
+  /* v26 (morebar1221): 입출고내역 맨 밑부분을 품목관리·거래처관리(`#masterBody` 아래 `.more1`)와 아예 똑같이.
+     - `.v7cnt`(N건 중 M건 표시 · 기간)는 품목·거래처관리 하단에 없으므로 PC 데스크탑에서 숨깁니다.
+     - `.more1` 은 전체 너비 회색 바(display:block·width:100%·padding:13px·#F7F8FA·#3A4250·14px/600·radius 2px)로
+       품목·거래처관리의 `.more1` 과 같은 규격입니다(표 상자 바로 아래, 사이 여백 없음).
+     - 더 보기 버튼이 없을 때(전체 표시)는 `.v7foot` 자체를 숨겨 빈 여백 없이 표가 바닥까지 내려옵니다.
+     - min-width:951px 안에만 있어 실제 휴대폰(≤759px)과 760~950px 기본 셸은 바뀌지 않습니다. */
+  #main.v7desk #v7LBody > .v7foot{display:block;margin:0;padding:0}
+  #main.v7desk #v7LBody > .v7foot:not(:has(.more1)){display:none}
+  #main.v7desk #v7LBody > .v7foot .v7cnt{display:none}
+  #main.v7desk #v7LBody > .v7foot .more1{
+    display:block;width:100%;height:auto;margin:0;padding:13px;border:0;border-radius:2px;
+    background:#F7F8FA;color:#3A4250;font-size:14px;font-weight:600;line-height:21px;text-align:center;
+  }
 }

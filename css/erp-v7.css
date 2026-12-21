@@ -1652,4 +1652,12 @@
   }
   #main.v7desk #v7Body > .v7wrap.hstock .v7t tfoot td+td{border-left:0}
   #main.v7desk #v7Body > .v7wrap.hstock .v7t tfoot b{font-weight:600;color:#3A4250}
+  /* v28 (stockfloor1221): 재고현황 표 상자 바닥 테두리·아래 모서리 둥글기를 없애 `합계` 회색 바(#F7F8FA)가
+     아래 선 없이 그대로 끝나게 합니다(입출고내역·거래처관리 하단 `.more1` 바와 같은 바닥 마감).
+     - 좌우·상단 테두리(.v7wrap 의 border-top/left/right)와 위쪽 모서리는 건드리지 않습니다.
+     - min-width:951px 안에만 있어 실제 휴대폰(≤759px)과 760~950px 기본 셸은 바뀌지 않습니다. */
+  #main.v7desk #v7Body > .v7wrap.hstock{
+    border-bottom:0;
+    border-bottom-left-radius:0 !important;border-bottom-right-radius:0 !important;
+  }
 }

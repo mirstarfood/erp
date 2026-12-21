@@ -1586,3 +1586,32 @@
     stroke:currentColor;color:inherit;
   }
 }
+
+
+/* ===== v24 (footfill1221): PC 데스크탑 재고현황·입출고내역 — 화면 바닥까지 꽉 채움 ===== */
+/* 다른 PC 화면(입고·출고·이동·조정 `.eg3`, 재고현황 모바일뷰 `.pcstock`, 품목·거래처관리 `#masterBody`)과
+   같은 규칙입니다. `#main` 은 100vh flex column(좌우 22px·위 18px·아래 14px, 안쪽 스크롤만 허용),
+   머리글·분류 탭·툴바·칩은 flex:none, 표 상자(`.v7wrap`)가 남는 높이를 flex:1 1 0; min-height:0 으로
+   채웁니다. 그래서 해상도와 관계없이 표 하단 흰 빈 공간이 생기지 않고 바깥 페이지 스크롤도 없습니다.
+   - 전부 min-width:951px 안에만 있어 실제 휴대폰 화면(≤759px)과 760~950px 기본 셸은 바뀌지 않습니다.
+   - 상단 머리글·분류 탭·툴바의 높이와 Y좌표, 표 열 구조·색상·버튼 규격은 그대로입니다. */
+@media (min-width:951px){
+  #main.v7desk{
+    max-width:none;width:100%;min-width:0;
+    height:100vh;height:100dvh;min-height:0;
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:18px 22px 14px;
+    background:#FFFFFF;box-sizing:border-box;
+  }
+  #main.v7desk > .ph,
+  #main.v7desk > nav.stock-category-tabs,
+  #main.v7desk > .v7tools,
+  #main.v7desk > .v7chips{flex:none}
+  #main.v7desk > #v7Body,
+  #main.v7desk > #v7LBody{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  #main.v7desk #v7Body > .v7wrap.hstock,
+  #main.v7desk #v7LBody > .v7wrap.wl{flex:1 1 0;min-height:0;max-height:none}
+  /* 재고현황 합계(tfoot)는 표 상자 바닥에 고정해 행이 많아도 늘 보이게 합니다(모바일 뷰 `.pc-table tfoot` 과 같은 규칙). */
+  #main.v7desk #v7Body > .v7wrap.hstock tfoot td{position:sticky;bottom:0;z-index:2}
+  #main.v7desk #v7LBody > .v7foot{flex:none}
+}

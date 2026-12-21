@@ -1344,7 +1344,7 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main .sum1 b{font-size:13.5px;color:#20252C;font-variant-numeric:tabular-nums}
 
   /* 재고현황: 같은 2단 비율·같은 검색 위치 */
-  #main .pcstock{display:grid;grid-template-columns:minmax(380px,42fr) minmax(0,58fr);gap:12px;flex:1 1 0;min-height:0;overflow:hidden;border:0;border-radius:0;background:transparent}
+  #main .pcstock{display:grid;grid-template-columns:minmax(380px,50fr) minmax(0,50fr);gap:12px;flex:1 1 0;min-height:0;overflow:hidden;border:0;border-radius:0;background:transparent}
   #main .pcstock .pc-left,
   #main .pcstock .pc-right{border:1px solid #DFE4EB;border-radius:6px;background:#FFFFFF;min-width:0;min-height:0;overflow:hidden}
   #main .pcstock .pc-left{border-right:1px solid #DFE4EB}

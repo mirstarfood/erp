@@ -1399,8 +1399,8 @@
 /* - 실제 휴대폰(≤759px) 원본 화면은 이 규칙의 영향을 받지 않습니다(전부 min-width:760px 안).
    - 분류 탭(.stock-category-tabs·.ctabs): 화면 끝까지 늘리지 않고, PC 모바일 뷰(.pcstock)
      왼쪽 패널(.pc-left)과 같은 폭 안에서만 탭 개수만큼 똑같이 나눠 씁니다(prod1221b).
-     · 왼쪽 패널 폭 = max(380px, (100% - 12px) × 42%)
-       — css/erp.css `#main .pcstock{grid-template-columns:minmax(380px,42fr) minmax(0,58fr);gap:12px}` 와 같은 식.
+     · 왼쪽 패널 폭 = max(380px, (100% - 12px) × 50%)  (5 : 5 분할)
+       — css/erp.css `#main .pcstock{grid-template-columns:minmax(380px,50fr) minmax(0,50fr);gap:12px}` 와 같은 식.
      · 재고현황·입출고내역 PC 모바일 뷰(2분할)에서는 탭 오른쪽 끝이 왼쪽 패널 오른쪽 끝과
        정확히 같은 x 좌표에 오고, 오른쪽 상세정보 칸 위는 비웁니다.
      · 데스크탑 표 화면(재고현황·입출고내역)·품목관리·거래처관리·분석·마감도 같은 최대 폭을 써서
@@ -1415,12 +1415,12 @@
   #main > .stock-category-tabs,
   #main > .ctabs {
     width:100%;
-    max-width:min(100%, max(380px, calc((100% - 12px) * 0.42)));
+    max-width:min(100%, max(380px, calc((100% - 12px) * 0.5)));
     justify-content:stretch;gap:2px;
   }
   /* 분석·마감처럼 탭에 숫자가 붙는 .ctabs는 좁은 PC 창에서도 글자가 넘치지 않게 최소 420px 보장 */
   #main > .ctabs {
-    max-width:min(100%, max(420px, calc((100% - 12px) * 0.42)));
+    max-width:min(100%, max(420px, calc((100% - 12px) * 0.5)));
   }
   #main > .stock-category-tabs button {
     display:inline-flex;align-items:center;justify-content:center;

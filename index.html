@@ -548,14 +548,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=guard1220b">
+<link rel="stylesheet" href="css/erp.css?v=pc-footer1221">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
 <link rel="stylesheet" href="css/samtask.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-nav.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-cats.css?v=prod1221c">
-<link rel="stylesheet" href="css/erp-v7.css?v=footfill1221">
+<link rel="stylesheet" href="css/erp-v7.css?v=pc-footer1221">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -610,7 +610,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
     border-bottom:1px solid #DFE4EB;background:#F4F6F9;
     color:#4C5869;font-size:12px;font-weight:500;
   }
-  #main .eg3.ein #itemPick>.iph:first-child{
+  #main .eg3.ein #itemPickRows>.iph:first-child{
     display:flex;align-items:center;flex:none;
     height:42px;box-sizing:border-box;
     padding:7px 13px;color:#4C5869;font-size:12px;font-weight:500;
@@ -2931,8 +2931,8 @@ function updateItemPick(){
     h+=r.list.map(it=>{const w=itemWh(it),lp=itemLastPrice(it);return '<button type="button" class="ip" data-act="useItem" data-id="'+esc(it.id)+'" aria-pressed="'+(it.id===e.item)+'">'+tileOf(it.c,it.t)+'<span><b>'+esc(it.n)+'</b><small>'+esc(itemDesc(it)||CATN[it.c])+'</small></span><em><span class="whp '+w+'">'+WHN[w]+'</span>'+esc(itemUnit(it))+(lp?' · '+won.format(lp)+'원':'')+'</em></button>'}).join('');
     if(r.total>r.list.length)h+='<div class="iph">'+(r.total-r.list.length)+'개 더 있습니다. 검색어를 더 넣어 주세요.</div>';
   }else h+='<p class="dempty">'+(st.items.size?(q.trim()?'"'+esc(q.trim())+'"에 맞는 품목이 없습니다.':(g?entryCatName()+' 품목이 없습니다.':'사용 중인 품목이 없습니다.')):'등록된 품목이 없습니다. 품목을 먼저 등록하면 여기서 검색해 고를 수 있어요.')+'</p>';
-  h+='<button type="button" class="ipnew needs-write" data-act="itemFromEntry">'+IC2.plus+(q.trim()?'"'+esc(q.trim())+'" ':'')+'새 품목 등록</button>';
-  setHtml(box,h);
+  setHtml($('#itemPickRows'),h);
+  setHtml($('#itemPickFooter'),'<button type="button" class="ipnew needs-write" data-act="itemFromEntry">'+IC2.plus+(q.trim()?'"'+esc(q.trim())+'" ':'')+'새 품목 등록</button>');
 }
 /* ---------- 오른쪽(정보) 검색창: 바로 아래 후보 드롭다운 (PC ≥760px 전용, 휴대폰 ≤759px 원본 유지) ---------- */
 function rToolsHtml(e){
@@ -3082,7 +3082,7 @@ function renderEntry(){
   if(e.mode==='in'){
     left='<aside class="e-side" aria-label="품목 선택"><div class="es-h"><h2>품목 선택</h2></div>'+
       '<div class="side-tools" id="ipBox"><label class="srch">'+IC2.search+'<input type="search" data-f="entry.ipq" value="'+esc(e.ipq||'')+'" placeholder="품목명, 원산지, 업체, 브랜드 (초성도 됩니다)" aria-label="품목 검색" enterkeyhint="search"></label><span class="in-pc-search-help">초성으로도 찾을 수 있습니다. 예: ㄷㅎㅈ → 돈후지</span></div>'+
-      '<div class="iplist" id="itemPick"></div></aside>';
+      '<div class="iplist" id="itemPick"><div id="itemPickRows"></div><div id="itemPickFooter"></div></div></aside>';
   }else{
     const segMove=moving?'<div class="side-row"><div class="mv-dir" role="group" aria-label="이동 방향">'+[['thaw','해동','냉동→냉장'],['refreeze','재냉동','냉장→냉동']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0])+'"><b>'+o[1]+'</b><span>'+o[2]+'</span></button>').join('')+'</div></div>':'';
     const segRoom=(!moving&&entryCatOK('M'))?'<div class="side-row"><div class="seg2" role="group" aria-label="창고">'+[['F','냉동고'],['R','냉장고']].map(o=>'<button type="button" data-act="set" data-k="entry.wh" data-v="'+o[0]+'" aria-pressed="'+(e.wh===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>':'';

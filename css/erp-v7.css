@@ -25,7 +25,7 @@
 .v7chips{margin:0 0 8px}
 .v7chips:empty,.v7chips:blank{display:none}
 
-.v7wrap{position:relative;border:1px solid #D9DFE8;border-radius:8px;background:#fff;overflow:auto;max-height:calc(100vh - 288px)}
+.v7wrap{position:relative;border:1px solid #D9DFE8;border-radius:8px;background:#fff;overflow:auto}
 .v7t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px;line-height:1.35;font-variant-numeric:tabular-nums;color:#28303C}
 .v7t th{position:sticky;top:0;z-index:2;background:#F1F4F8;color:#3C4657;font-weight:600;font-size:12px;letter-spacing:-.01em;text-align:left;padding:8px 6px;border-bottom:1px solid #D6DDE7;white-space:normal;word-break:keep-all;line-height:1.25;vertical-align:middle}
 .v7t th.r{text-align:right}
@@ -66,8 +66,12 @@
 .v7foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .v7foot .v7cnt{font-size:12.5px;color:#69717E}
 .v7foot .more1{display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;padding:0 14px;height:34px;border-radius:6px}
-.v7wrap.wl{max-height:calc(100vh - 336px)}
-.v7wrap.hstock{max-height:calc(100vh - 252px)}
+/* Preserve the existing compact PC layout; wide PC uses the shared flex shell below. */
+@media (max-width:950px){
+  .v7wrap{max-height:calc(100vh - 288px)}
+  .v7wrap.wl{max-height:calc(100vh - 336px)}
+  .v7wrap.hstock{max-height:calc(100vh - 252px)}
+}
 
 /* ---------- 3) 사이드바 메뉴 편집 버튼 ---------- */
 .erp-nav .erp-nav-edit{display:flex;align-items:center;gap:10px;flex:none;width:100%;height:36px;margin:10px 0 0;padding:0 10px;

@@ -1286,6 +1286,15 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 /* 목록 본문 */
 #main .eg3 .es-list{flex:1 1 0;min-height:0;max-height:none;margin:0;padding:8px 0 10px;overflow:auto;scrollbar-gutter:stable}
 #main .eg3 .e-side>#itemPick{display:flex;flex-direction:column;flex:1 1 0;min-height:0;max-height:none;margin:0;padding:8px 0 10px;border:0;border-radius:0;overflow:auto;scrollbar-gutter:stable;background:#FFFFFF}
+/* Preserve the existing narrow/phone list flow. On wide PC, only rows scroll;
+   the registration action occupies its own non-scrolling footer. */
+#itemPickRows,#itemPickFooter{display:contents}
+@media (min-width:951px){
+  #main .eg3 .e-side>#itemPick{padding:0;overflow:hidden;scrollbar-gutter:auto}
+  #main .eg3 #itemPickRows{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;overflow:auto;scrollbar-gutter:stable}
+  #main .eg3 #itemPickFooter{display:block;flex:none;min-width:0;background:#fff}
+  #main .eg3 #itemPickFooter>.ipnew{position:static;inset:auto;flex:none;min-height:44px}
+}
 #main .eg3 .side-tools+.es-list,
 #main .eg3 .side-tools+#itemPick{border-top:0}
 #main .eg3 .iplist .ip,#main .eg3 #lotList .pick{min-height:54px;padding:9px 12px}

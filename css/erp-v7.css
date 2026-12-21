@@ -1660,4 +1660,17 @@
     border-bottom:0;
     border-bottom-left-radius:0 !important;border-bottom-right-radius:0 !important;
   }
+  /* v29 (endshape1221): 재고현황 `합계` 줄(tfoot)을 넣지 않고, 재고현황·입출고내역 모두 거래처관리 맨 끝처럼
+     마지막 데이터 행 아래에 아무 바·바닥 선 없이 그대로 끝나게 합니다.
+     - 재고현황: 3종 표(전체 .v7t.all · 원료육 .v7t.raw · 완제품/부재료/부자재 .v7t.item)의 tfoot 을 display:none 으로
+       완전히 숨겨 합계 줄 자체가 없게 합니다.
+     - 입출고내역: 표 상자(.v7wrap.wl)의 바닥 테두리와 아래 모서리 둥글기를 없앤다(전체 표시로 .v7foot 이 숨겨졌을 때
+       마지막 데이터 행에서 그대로 끝나고, 더 보기가 있을 때는 바로 아래 `.more1` 바가 이어짐).
+     - 좌우·상단 테두리와 상단 Y좌표는 그대로이며, min-width:951px 안에만 있어 실제 휴대폰(≤759px)과
+       760~950px 기본 셸은 바뀌지 않습니다. */
+  #main.v7desk #v7Body > .v7wrap.hstock .v7t tfoot{display:none}
+  #main.v7desk #v7LBody > .v7wrap.wl{
+    border-bottom:0;
+    border-bottom-left-radius:0 !important;border-bottom-right-radius:0 !important;
+  }
 }

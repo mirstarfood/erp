@@ -1611,11 +1611,16 @@
   #main.v7desk > nav.stock-category-tabs,
   #main.v7desk > .v7tools,
   #main.v7desk > .v7chips{flex:none}
-  #main.v7desk > #v7Body,
-  #main.v7desk > #v7LBody{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
-  #main.v7desk #v7Body > .v7wrap.hstock,
-  #main.v7desk #v7LBody > .v7wrap.wl{flex:1 1 0;min-height:0;max-height:none}
-  /* 재고현황 합계(tfoot)는 표 상자 바닥에 고정해 행이 많아도 늘 보이게 합니다(모바일 뷰 `.pc-table tfoot` 과 같은 규칙). */
-  #main.v7desk #v7Body > .v7wrap.hstock tfoot td{position:sticky;bottom:0;z-index:2}
-  #main.v7desk #v7LBody > .v7foot{flex:none}
+  #main.v7desk > #v7Body{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  #main.v7desk #v7Body > .v7wrap.hstock{flex:1 1 0;min-height:0;max-height:none}
+  /* v25 (botfix1221): 품목관리·거래처관리(#masterBody)처럼 맨 밑부분을 스크롤 내용 끝에 둡니다.
+     - 재고현황: 합계(tfoot) 행의 bottom 고정을 없앴습니다. 표가 화면 바닥(여백 14px)까지 내려가고
+       스크롤을 맨 끝까지 내렸을 때만 마지막 행 아래에 `합계` 줄이 나옵니다.
+     - 입출고내역: #v7LBody가 스크롤 영역이 되고 표 상자(.v7wrap.wl)는 테두리만 담당합니다.
+       `.v7foot`(N건 중 M건 표시 · [더 보기])은 표 상자 뒤 스크롤 내용 안에 있어 평소에는 보이지 않고
+       끝까지 내렸을 때만 나타납니다. 표가 상자보다 넓은 좁은 창에서는 상자 폭이 표만큼 늘어나
+       가로 스크롤과 테두리가 유지됩니다. */
+  #main.v7desk > #v7LBody{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:auto}
+  #main.v7desk #v7LBody > .v7wrap.wl{flex:none;max-height:none;overflow:visible;width:fit-content;min-width:100%;box-sizing:border-box}
+  #main.v7desk #v7LBody > .v7foot{flex:none;position:sticky;left:0}
 }

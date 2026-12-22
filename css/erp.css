@@ -1328,9 +1328,9 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main:has(.eg3){max-width:none;width:100%;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:18px 22px 14px;box-sizing:border-box;background:#FFFFFF}
   #main:has(.eg3)>.ph{height:56px;min-height:56px;max-height:56px;flex:none;margin:0 0 10px;padding:0;display:flex;align-items:center;overflow:hidden}
 
-  /* 2단 그리드 */
+  /* 2단 그리드 — 입고입력·출고입력·이동입력·재고조정도 재고현황·입출고내역과 같은 5 : 5(50fr : 50fr) */
   #main .eg3,
-  #main .eg3.ein{flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(380px,42fr) minmax(0,58fr)}
+  #main .eg3.ein{flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(380px,50fr) minmax(0,50fr)}
   #main .eg3.lgr{grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr)}
   #main .eg3.lgr.one{grid-template-columns:minmax(0,1fr)}
 

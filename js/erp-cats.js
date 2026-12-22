@@ -201,19 +201,99 @@
   erpStockTitle = function () {
     return "재고현황 · " + (st.ui.cat === "all" ? "전체재고" : catName(st.ui.cat) || "전체재고");
   };
+  /* v20 (2026-12-22, stickytab1222): 휴대폰(≤759px) 재고현황·입출고내역 —
+     분류 탭 한 줄만 화면 위에 붙고(position:sticky), 오른쪽 끝 작은 돋보기로 검색창을 펼칩니다.
+     PC(≥760px)에서는 예전과 똑같은 마크업을 그대로 만들어 1px도 바꾸지 않습니다. */
+  var mtabOpen = { stock: false, ledger: false };
+  function mtabPhone() {
+    try { return window.matchMedia("(max-width:759px)").matches; } catch (e) { return false; }
+  }
+  var MTAB_LOOK = '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>';
+  var MTAB_X = '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function mtabQ(scope) {
+    var u = scope === "stock" ? st.ui.stock : st.ui.ledger;
+    return (u && u.q) || "";
+  }
+  /* 돋보기 버튼 + (접힌) 검색창 한 줄. 검색창 입력칸은 기존 검색과 같은 data-f 를 써서
+     상태(st.ui.stock.q · st.ui.ledger.q)와 필터링은 원래 코드가 그대로 처리합니다. */
+  function mtabExtra(scope) {
+    var q = mtabQ(scope), open = !!mtabOpen[scope];
+    var ph = scope === "stock" ? "품목명, 업체, 원산지, 브랜드 검색" : "품목명, 업체, 출고처, 용도, 비고 검색";
+    return '<button type="button" class="mtab-sbtn" data-act="mtabSearch" data-v="' + scope + '" aria-label="검색 ' + (open ? "닫기" : "열기") + '" aria-expanded="' + open + '" data-hasq="' + (String(q).trim() ? "1" : "0") + '">' + MTAB_LOOK + '</button>' +
+      '<div class="mtab-sp" data-mtab-sp="' + scope + '"><label class="srch">' + MTAB_LOOK + '<input type="search" data-f="' + scope + '.q" placeholder="' + ph + '" value="' + esc(q) + '" aria-label="검색" autocomplete="off" enterkeyhint="search"></label><button type="button" class="mtab-x" data-act="mtabSearchClose" data-v="' + scope + '" aria-label="검색 닫기">' + MTAB_X + '</button></div>';
+  }
+  function mtabNav(scope) {
+    try { return document.querySelector('#main > nav.stock-category-tabs.mtabs[data-mtab="' + scope + '"]'); } catch (e) { return null; }
+  }
+  function mtabSync(scope) {
+    var nav = mtabNav(scope), b = nav && nav.querySelector(".mtab-sbtn");
+    if (b) b.setAttribute("data-hasq", String(mtabQ(scope)).trim() ? "1" : "0");
+  }
+  function mtabSetOpen(scope, open) {
+    var nav = mtabNav(scope);
+    if (!nav) return;
+    mtabOpen[scope] = !!open;
+    nav.classList.toggle("ms-open", !!open);
+    var b = nav.querySelector(".mtab-sbtn"), inp = nav.querySelector('.mtab-sp input[data-f]');
+    if (b) {
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+      b.setAttribute("aria-label", "검색 " + (open ? "닫기" : "열기"));
+    }
+    if (inp) {
+      var v = mtabQ(scope);
+      if (inp.value !== v) inp.value = v;
+      if (open) { try { inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (e2) {} } }
+      else { try { inp.blur(); } catch (e) {} }
+    }
+    mtabSync(scope);
+  }
+  /* 돋보기: 누르면 펼침/접힘. X: 접힘. 분류 탭 상태(st.ui.cat)는 건드리지 않습니다. */
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('[data-act="mtabSearch"],[data-act="mtabSearchClose"]') : null;
+    if (!t) return;
+    var scope = t.getAttribute("data-v");
+    if (scope !== "stock" && scope !== "ledger") return;
+    if (!mtabPhone()) return;
+    var nav = t.closest(".stock-category-tabs.mtabs");
+    if (!nav) return;
+    var open = t.getAttribute("data-act") === "mtabSearch" ? !nav.classList.contains("ms-open") : false;
+    mtabSetOpen(scope, open);
+    if (open) ev.preventDefault();
+  });
+  /* 입력 중에는 돋보기 표시(파란 점)와 나머지 검색칸 값을 실시간으로 맞춥니다.
+     (실제 상태 반영·목록 필터링은 index.html 의 data-f 처리기가 먼저 끝냅니다.) */
+  document.addEventListener("input", function (ev) {
+    var el = ev.target;
+    if (!el || !el.dataset || !el.dataset.f) return;
+    var f = el.dataset.f;
+    if (f !== "stock.q" && f !== "ledger.q") return;
+    var scope = f === "stock.q" ? "stock" : "ledger";
+    var nav = mtabNav(scope);
+    if (!nav) return;
+    var main = document.getElementById("main");
+    if (main) main.querySelectorAll('[data-f="' + f + '"]').forEach(function (o) { if (o !== el && o.value !== el.value) o.value = el.value; });
+    mtabSync(scope);
+  });
+  function mtabNavHtml(base, scope, inner) {
+    var phone = mtabPhone();
+    if (!phone) return '<nav class="' + base + '"' + inner.attr + ">" + inner.btns + "</nav>";
+    return '<nav class="' + base + ' mtabs' + (mtabOpen[scope] ? " ms-open" : "") + '" data-mtab="' + scope + '"' + inner.attr + ">" + inner.btns + mtabExtra(scope) + "</nav>";
+  }
   erpStockTabs = function () {
     var list = [["all", "전체"]].concat(tabCats());
-    return '<nav class="stock-category-tabs"' + (list.length === 5 ? '' : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="재고 품목 분류">' +
-      list.map(function (o) {
-        return '<button type="button" data-act="catStock" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + "</button>";
-      }).join("") + "</nav>";
+    var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="재고 품목 분류"';
+    var btns = list.map(function (o) {
+      return '<button type="button" data-act="catStock" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + "</button>";
+    }).join("");
+    return mtabNavHtml("stock-category-tabs", "stock", { attr: attr, btns: btns });
   };
   erpLedgerTabs = function () {
     var list = [["all", "전체"]].concat(tabCats());
-    return '<nav class="stock-category-tabs ledger-cat-tabs"' + (list.length === 5 ? '' : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="입출고내역 품목 구분">' +
-      list.map(function (o) {
-        return '<button type="button" data-act="cat" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + "</button>";
-      }).join("") + "</nav>";
+    var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="입출고내역 품목 구분"';
+    var btns = list.map(function (o) {
+      return '<button type="button" data-act="cat" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + "</button>";
+    }).join("");
+    return mtabNavHtml("stock-category-tabs ledger-cat-tabs", "ledger", { attr: attr, btns: btns });
   };
   catBar = function (given) {
     var cnt = given;

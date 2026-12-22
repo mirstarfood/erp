@@ -60,3 +60,62 @@
 #erpOutInfo{scroll-margin-top:8px}
 .erp-out-selection{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;background:#F1F4F8;border:1px solid #E1E6ED;padding:10px 12px;margin-bottom:10px;color:#344054;font-size:14px;line-height:1.5}
 .erp-out-selection b{color:#191C22}
+
+/* ==========================================================================
+   2026-12-22 (stickytab1222) — 휴대폰(≤759px) 재고현황·입출고내역
+   분류 탭 한 줄만 화면 위에 붙고(position:sticky), 오른쪽 끝 작은 돋보기로
+   바로 아래에 검색창 한 줄을 펼칩니다. .mtabs 는 휴대폰에서만 erp-cats.js 가
+   붙이므로 PC(≥760px)·다른 화면에는 닿지 않습니다.
+   ========================================================================== */
+.stock-category-tabs > .mtab-sbtn,
+.stock-category-tabs > .mtab-sp{display:none}
+@media (max-width:759px){
+  #main > .stock-category-tabs.mtabs{
+    display:flex;flex-wrap:wrap;align-items:stretch;gap:2px;
+    position:-webkit-sticky;position:sticky;top:env(safe-area-inset-top,0px);z-index:15;
+    margin:0 -16px 12px;padding:0 16px;
+    background:#FFFFFF;border-bottom:1px solid #DCE2EB;
+  }
+  #main > .stock-category-tabs.mtabs > button[data-act="catStock"],
+  #main > .stock-category-tabs.mtabs > button[data-act="cat"]{
+    flex:1 1 0;min-width:0;width:auto;height:44px;min-height:44px;
+    padding:5px 0;margin:0;font-size:14px;text-align:center;
+  }
+  #main > .stock-category-tabs.mtabs > .mtab-sbtn{
+    display:flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;
+    height:44px;min-height:44px;padding:0;margin:0;
+    border:0;border-bottom:3px solid transparent;background:transparent;color:#495567;position:relative;
+  }
+  #main > .stock-category-tabs.mtabs > .mtab-sbtn .i2{width:18px;height:18px}
+  #main > .stock-category-tabs.mtabs > .mtab-sbtn[aria-expanded="true"]{color:#1F54C8;background:#EFF4FD;border-radius:8px 8px 0 0}
+  #main > .stock-category-tabs.mtabs > .mtab-sbtn[data-hasq="1"]{color:#1F54C8}
+  #main > .stock-category-tabs.mtabs > .mtab-sbtn[data-hasq="1"]::after{
+    content:"";position:absolute;top:9px;right:4px;width:6px;height:6px;border-radius:50%;background:#2F6AE8;
+  }
+  #main > .stock-category-tabs.mtabs > .mtab-sp{
+    display:none;flex:0 0 100%;width:100%;align-items:center;gap:6px;
+    padding:8px 0 10px;box-sizing:border-box;
+  }
+  #main > .stock-category-tabs.mtabs.ms-open > .mtab-sp{display:flex}
+  #main > .stock-category-tabs.mtabs > .mtab-sp > .srch{
+    flex:1 1 auto;min-width:0;width:auto;height:38px;min-height:38px;margin:0;padding:0;
+    position:relative;display:flex;align-items:center;
+  }
+  #main > .stock-category-tabs.mtabs > .mtab-sp > .srch .i2{position:absolute;left:11px;top:10px;width:18px;height:18px;color:#8A919C;pointer-events:none}
+  #main > .stock-category-tabs.mtabs > .mtab-sp > .srch input{
+    width:100%;height:38px;min-height:38px;max-height:38px;box-sizing:border-box;margin:0;
+    padding:0 12px 0 36px;font-size:14px;line-height:normal;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+  }
+  /* 브라우저 기본 지우기 X 는 숨겨 오른쪽 닫기(X) 버튼 하나만 보이게 합니다. */
+  #main > .stock-category-tabs.mtabs > .mtab-sp > .srch input::-webkit-search-cancel-button,
+  #main > .stock-category-tabs.mtabs > .mtab-sp > .srch input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+  #main > .stock-category-tabs.mtabs > .mtab-sp > .mtab-x{
+    flex:0 0 38px;width:38px;height:38px;min-height:38px;padding:0;margin:0;
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#5B6371;
+  }
+  /* 검색창을 펼친 동안에는 위쪽 툴바의 기존 검색칸을 잠시 숨겨 검색칸 두 개가 겹쳐 보이지 않게 합니다. */
+  #main > .stock-category-tabs.mtabs.ms-open ~ .tb1 .srch,
+  #main > .stock-category-tabs.mtabs.ms-open ~ .eg3 .led-side .side-tools > .srch{display:none}
+}

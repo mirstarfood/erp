@@ -1310,19 +1310,19 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 @media (max-width:759px){
   #main .eg3.mstep1>.e-main{display:none}
   #main .eg3.mstep2>.e-side{display:none}
-  #main .eg3 .es-back{display:inline-flex;align-items:center;gap:3px;height:30px;min-height:30px;padding:0 9px;border:1px solid #B9CDF5;border-radius:6px;background:#F3F7FF;color:#1F54C8;font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;flex:none;cursor:pointer}
-  #main .eg3 .es-back:active{background:#E6EFFC}
-  #main .eg3.mstep2 .e-h{padding:0 10px;gap:6px}
+  #main .eg3 .es-back{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;min-height:40px;margin:0 0 0 -10px;padding:0;border:0;border-radius:8px;background:transparent;color:#20252C;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #main .eg3 .es-back .i2{width:22px;height:22px;stroke-width:2}
+  #main .eg3 .es-back:active{background:#E9EDF3}
+  #main .eg3.mstep2 .e-h{padding:0 10px;gap:4px}
   #main .eg3.mstep2 .e-h h2{flex:1 1 auto}
-  #main .eg3.mstep2 .es-back{padding:0 8px}
   #main .eg3.mstep2 .e-h .todaybtn{padding:0 8px}
   #main .eg3 .es-h .todaybtn{display:inline-flex;align-items:center;gap:6px;height:30px;min-height:30px;padding:0 10px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#3A4250;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;flex:none;cursor:pointer}
   #main .eg3 .es-h .todaybtn b{font-size:12.5px;font-weight:700;color:#1F54C8;font-variant-numeric:tabular-nums}
 }
 @media (max-width:359px){
-  #main .eg3.mstep2 .e-h{padding:0 6px;gap:4px}
+  #main .eg3.mstep2 .e-h{padding:0 6px;gap:3px}
   #main .eg3.mstep2 .e-h h2{font-size:14px}
-  #main .eg3.mstep2 .es-back{padding:0 6px;font-size:11.5px}
+  #main .eg3.mstep2 .es-back{width:36px;height:36px;min-width:36px;min-height:36px;margin-left:-6px}
   #main .eg3.mstep2 .e-h .todaybtn{padding:0 6px;font-size:11.5px;gap:4px}
   #main .eg3.mstep2 .e-h .todaybtn b{font-size:11.5px}
 }
@@ -1804,3 +1804,43 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .entry-leave label input,.ac-discard-setting input{margin:0}
 .entry-leave-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
 .ac-sec .ac-discard-setting+p{margin:6px 0 0;font-size:12px;color:#526074}
+
+/* ==========================================================================
+   2026-12-22 (entryfix1222) — 휴대폰(≤759px) 입고·출고 등록 화면
+   1) 입고·출고 1단계(mstep1): 화면을 하단 탭 바 바로 위까지 꽉 채우고,
+      품목/로트 목록 행(#itemPickRows / #lotList)만 안쪽에서 스크롤한다.
+      '+ 새 품목 등록' 푸터는 스크롤 밖 맨 아래에 붙는다.
+   2) .e-modes(입고·출고·이동·조정) 탭 한 줄을 화면 위에 sticky 고정.
+      흰 배경 래퍼가 뒤로 지나가는 글자를 가리고, 세그먼트 박스 모양은 유지한다.
+   PC(≥760px)와 다른 모바일 화면에는 닿지 않는다.
+   ========================================================================== */
+@media (max-width:759px){
+  /* 2) 등록 종류 탭 바 고정 */
+  #main > .e-modes{
+    display:block;position:-webkit-sticky;position:sticky;
+    top:env(safe-area-inset-top,0px);z-index:15;
+    margin:0 -16px 10px;padding:8px 16px;
+    background:#FFFFFF;border-bottom:1px solid #E5E8ED;
+  }
+  #main > .e-modes > .e-modes-seg{display:flex;gap:2px;padding:3px;border-radius:8px;background:#EEF0F3}
+
+  /* 1) 입고·출고 1단계: 남는 화면 높이를 패널이 채운다 */
+  #main:has(> .eg3.mstep1){
+    height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;
+    padding-bottom:calc(var(--nav-h,68px) + env(safe-area-inset-bottom,0px));
+    box-sizing:border-box;
+  }
+  #main:has(> .eg3.mstep1) > .ph{flex:none}
+  #main:has(> .eg3.mstep1) > .e-modes{flex:none}
+  #main > .eg3.mstep1{
+    flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;
+    grid-template-rows:minmax(0,1fr);
+  }
+  #main .eg3.mstep1 > .e-side{min-height:0}
+  #main .eg3.mstep1 .e-side > #itemPick{
+    display:flex;flex-direction:column;flex:1 1 0;min-height:0;max-height:none;overflow:hidden;
+  }
+  #main .eg3.mstep1 .e-side > .es-list{flex:1 1 0;min-height:0;max-height:none;overflow:auto}
+  #main .eg3.mstep1 #itemPickRows{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;overflow:auto}
+  #main .eg3.mstep1 #itemPickFooter{flex:none}
+}

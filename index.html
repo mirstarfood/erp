@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=entryopen1222">
+<link rel="stylesheet" href="css/erp.css?v=dpall1222">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
@@ -1864,7 +1864,7 @@ function renderDisposal(){
     '<div class="fgrid">'+
       rooms+
       '<label class="f">폐기일<input type="text" class="dt" data-dp="date" value="'+esc(dShort(d.date))+'"><div class="dthint"></div></label>'+
-      '<label class="f">폐기 수량 ('+esc(un)+')<input id="dpQty" type="text" inputmode="decimal" data-dp="q" value="'+esc(d.q||'')+'" placeholder="예: 5"></label>'+
+      '<div class="f"><label class="fl" for="dpQty">폐기 수량 ('+esc(un)+')</label><div class="row nowrap"><input id="dpQty" type="text" inputmode="decimal" data-dp="q" value="'+esc(d.q||'')+'" placeholder="예: 5"><button type="button" class="btn" data-dpact="all"'+(cur<=1e-9?' disabled':'')+'>전량</button></div></div>'+
       '<label class="f full">폐기 사유 (필수)<input id="dpReason" type="text" data-dp="reason" value="'+esc(d.reason||'')+'" placeholder="예: 소비기한 경과 폐기"></label>'+
     '</div>'+
     '<div class="preview" id="dpPrev" style="margin:10px 0"></div>'+
@@ -1923,6 +1923,7 @@ document.addEventListener('click',ev=>{
   const act=b.dataset.dpact;
   if(act==='close'){st.dp=null;$('#pop').innerHTML='';return}
   if(act==='wh'){if(!st.dp)return;st.dp.wh=b.dataset.v==='R'?'R':'F';st.dp.err='';renderDisposal();return}
+  if(act==='all'){const d=st.dp;if(!d)return;const L=st.lots.get(d.lot);if(!L)return;const cur=dpCur(L);if(!(cur>1e-9))return;const hadErr=!!d.err;d.q=String(qtyDelta3(cur));d.err='';const q=$('#dpQty');if(q)q.value=d.q;if(hadErr){const er=document.querySelector('#pop .sheet.dp .err');if(er)er.remove()}updateDpPrev();return}
   if(act==='save'){saveDisposal();return}
 },true);
 document.addEventListener('input',ev=>{

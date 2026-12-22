@@ -1793,6 +1793,9 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .sheet.dp .fgrid .f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
 .sheet.dp .fgrid .full{grid-column:1/-1}
 .sheet.dp .fgrid input[type=text]{height:40px;min-height:40px;box-sizing:border-box;width:100%;min-width:0;font-size:14.5px;padding:8px 11px}
+.sheet.dp .fgrid .row.nowrap{gap:6px;flex-wrap:nowrap}
+.sheet.dp .fgrid .row.nowrap input[type=text]{flex:1 1 auto;width:auto}
+.sheet.dp .fgrid .row.nowrap .btn{height:40px;min-height:40px;flex:none;padding:0 12px;font-size:13.5px}
 .sheet.dp .sel{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 12px;border:1px solid #DBE6F8;border-radius:6px;background:#F2F6FD;font-size:14px}
 .sheet.dp .sel .r{margin-left:auto;font-weight:700}
 .sheet.dp .preview{font-size:13.5px;font-weight:600;color:#20252C;line-height:1.6;overflow-wrap:anywhere}

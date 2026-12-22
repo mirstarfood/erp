@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=eg3_ratio55_1222">
+<link rel="stylesheet" href="css/erp.css?v=morelock1222">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
@@ -2650,10 +2650,54 @@ function ph(title,sub,acts){
     '<button type="button" class="ph-acct" data-acct aria-label="내 계정">'+IC2.person+'<span class="acct-badge"'+(n?'':' hidden')+'>'+n+'</span></button></div>'+
     '<div class="ph-row"><div class="ph-t"><h1>'+esc(title)+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(acts?'<div class="ph-a">'+acts+'</div>':'')+'</div></header>';
 }
+let mmLockY=0,mmLocked=false,mmTouchY=0;
+function mmTouchStart(ev){if(ev.touches&&ev.touches[0])mmTouchY=ev.touches[0].clientY}
+function mmTouchMove(ev){
+  const t=ev.target,menu=document.getElementById('moreMenu');
+  if(!menu||!t||!t.closest)return;
+  if(t.closest('.mm-bd')){ev.preventDefault();return}
+  const panel=t.closest('.mm-panel');
+  if(!panel)return;
+  if(panel.scrollHeight<=panel.clientHeight+1){ev.preventDefault();return}
+  const y=ev.touches&&ev.touches[0]?ev.touches[0].clientY:mmTouchY;
+  const dy=y-mmTouchY;mmTouchY=y;
+  if((panel.scrollTop<=0&&dy>0)||(panel.scrollTop+panel.clientHeight>=panel.scrollHeight-1&&dy<0))ev.preventDefault();
+}
+function mmClick(ev){
+  if(!mmLocked||!ev.target||!ev.target.closest)return;
+  const menu=document.getElementById('moreMenu');
+  if(!menu||!menu.contains(ev.target))return;
+  const a=ev.target.closest('a[href^="#"]');
+  if(a){if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||a.hasAttribute('download')||(a.target&&a.target!=='_self'))return;moreMenu(false);return}
+  if(ev.target.closest('[data-acct]'))moreMenu(false);
+}
+function mmLock(){
+  if(mmLocked)return;
+  mmLocked=true;
+  mmLockY=window.scrollY||window.pageYOffset||0;
+  document.documentElement.classList.add('mm-lock');
+  document.body.classList.add('mm-lock');
+  document.addEventListener('touchstart',mmTouchStart,{passive:true});
+  document.addEventListener('touchmove',mmTouchMove,{passive:false});
+  document.addEventListener('click',mmClick);
+}
+function mmUnlock(){
+  if(!mmLocked)return;
+  mmLocked=false;
+  document.removeEventListener('touchstart',mmTouchStart);
+  document.removeEventListener('touchmove',mmTouchMove);
+  document.removeEventListener('click',mmClick);
+  document.documentElement.classList.remove('mm-lock');
+  document.body.classList.remove('mm-lock');
+  const y=mmLockY;mmLockY=0;
+  window.scrollTo(0,y);
+}
 function moreMenu(open){
   let el=$('#moreMenu');
-  if(!open){if(el)el.innerHTML='';return}
+  if(!open){if(el)el.innerHTML='';mmUnlock();return}
+  if(el&&el.querySelector('.mm-panel'))return;
   if(!el){el=document.createElement('div');el.id='moreMenu';document.body.appendChild(el)}
+  mmLock();
   const L=(h,ic,t)=>'<a href="#'+h+'">'+ic+'<span>'+t+'</span>'+IC2.chev+'</a>';
   el.innerHTML='<div class="mm-bd" data-act="moreclose"></div><div class="mm-panel" role="dialog" aria-modal="true" aria-label="더보기">'+
     '<div class="mm-h"><b>더보기</b><button type="button" class="mm-x" data-act="moreclose" aria-label="닫기">'+IC2.x+'</button></div>'+

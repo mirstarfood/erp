@@ -309,8 +309,9 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
 input[type=text]:focus,input[type=search]:focus,select:focus,textarea:focus{outline:none;border-color:#2F6AE8;box-shadow:0 0 0 3px #E7EEFD}
 
 /* phone: more menu */
-#moreMenu .mm-bd{position:fixed;inset:0;z-index:60;background:rgba(17,22,30,.42)}
-#moreMenu .mm-panel{position:fixed;left:0;right:0;bottom:0;z-index:61;background:#FFFFFF;border-radius:12px 12px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
+html.mm-lock,html.mm-lock body{overflow:hidden;overscroll-behavior:none}
+#moreMenu .mm-bd{position:fixed;inset:0;z-index:60;background:rgba(17,22,30,.42);touch-action:none;overscroll-behavior:none}
+#moreMenu .mm-panel{position:fixed;left:0;right:0;bottom:0;z-index:61;background:#FFFFFF;border-radius:12px 12px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:85vh;max-height:85dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .mm-h{display:flex;align-items:center;justify-content:space-between;min-height:48px}
 .mm-h b{font-size:17px}
 .mm-x{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;color:#5B6371;cursor:pointer}

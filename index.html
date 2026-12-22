@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=tabbarlock1222">
+<link rel="stylesheet" href="css/erp.css?v=entrystep1222">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
@@ -624,7 +624,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=guard1220b"></script>
+<script src="js/erp-nav.js?v=entrystep1222"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
 <script src="js/backend.js?v=guard1220b"></script>
 <script src="js/cal.js?v=prod1221c"></script>
@@ -1604,12 +1604,17 @@ function applyItem(it){
   const lp=itemLastPrice(it);I.p=e.itemPriceDefault=lp==null?'':String(lp);
   e.ipq='';e.err='';
 }
+/* 2026-12-22: 휴대폰(≤759px) 입고·출고는 1단계(품목/로트 선택) → 2단계(정보 입력)로 전환합니다.
+   PC(≥760px)와 이동·조정은 기존 화면 그대로입니다. */
+function entryMobileStep(e){const x=e||st.ui.entry;return !PC_W()&&(x.mode==='in'||x.mode==='out')}
+function entryRenderStep(){renderEntry();if(!PC_W())window.scrollTo(0,0)}
 function useItem(id){
-  const it=st.items.get(id);if(!it)return;applyItem(it);renderEntry();
+  const it=st.items.get(id);if(!it)return;applyItem(it);
+  const e=st.ui.entry;if(entryMobileStep(e)){e.mstep2=true;entryRenderStep()}else renderEntry();
   setTimeout(()=>{const x=document.querySelector('#entryForm [data-date="entry.inl.e"]');if(x&&!x.value){try{x.focus({preventScroll:true})}catch(_){}}},0);
 }
 function clearItem(){
-  const e=st.ui.entry;e.item='';e.q='';e.boxes='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',p:''});renderEntry();
+  const e=st.ui.entry;e.item='';e.q='';e.boxes='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',p:''});if(entryMobileStep(e))e.mstep2=false;entryRenderStep();
   setTimeout(()=>{const x=document.querySelector('#ipBox [data-f="entry.ipq"]');if(x){try{x.focus()}catch(_){}}},0);
 }
 function onNameChange(){
@@ -1810,8 +1815,9 @@ async function finishEntrySave(e,scope,sig,patches,message){
     e.q='';e.boxes='';e.nt='';e.actual='';
     e.saveUncertain=false;e.badDates={};e.savedDefaults={date:e.date,to:e.to.trim(),pr:e.pr.trim()};
     if(e.mode==='in'){e.item='';e.ipq='';Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''})}else{e.lot='';e.search=''}
+    e.mstep2=false;
   }catch(err){e.saveUncertain=err?.code==='entry_retry_pending';e.busy=false;st.entrySaving=false;if(btn)btn.disabled=false;e.err=errMsg(err);if(st.ui.route==='entry'){renderEntry();if(st.ui.entry===e)fail(e.err);else toast(e.err)}else toast(e.err);return false}
-  e.busy=false;st.entrySaving=false;if(st.ui.route==='entry')renderEntry();else refresh();
+  e.busy=false;st.entrySaving=false;if(st.ui.route==='entry')entryRenderStep();else refresh();
 }
 async function voidTx(id){
   const t=st.txs.find(x=>x.id===id);if(!t)return;
@@ -2425,11 +2431,13 @@ document.addEventListener('click',ev=>{
     case'etab':if(st.entrySaving||st.ui.cat===v)break;st.ui.cat=v;saveCat(v);e=st.ui.entry;e.err='';syncEntryTab(e,v);renderEntry();break;
     case'mcat':{const mu=st.ui.master;mu.limit=MASTER_PAGE;if(v==='U'){mu.unc=true;mu.tab='items';mu.q=''}else{mu.unc=false;st.ui.cat=v;saveCat(v);st.ui.stock.limit=150;st.ui.ledger.limit=150;st.ui.stock.flag=''}renderMaster();break}
     case'tglOff':toggleOff(a.dataset.k,a.dataset.id,a);break;
-    case'mode':if(st.entrySaving)break;e=switchDraft(v);e.err='';{const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(v!=='adj'&&v!=='in'&&v!=='out'&&!(availOf(L)>1e-9))))e.lot=''}renderEntry();break;
+    case'mode':if(st.entrySaving)break;e=switchDraft(v);e.err='';entryDrafts.forEach(d=>{d.mstep2=false});e.mstep2=false;{const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(v!=='adj'&&v!=='in'&&v!=='out'&&!(availOf(L)>1e-9))))e.lot=''}entryRenderStep();break;
     case'ecat':if(st.entrySaving||e.cat===v)break;setEntryCat(v);e.err='';e.q='';e.boxes='';e.actual='';if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot='';renderEntry();break;
     case'catStock':if(PC_W()&&st.ui.route!=='stock'){go('stock',()=>{st.ui.cat=v;saveCat(v);saveRoom('all')});break}if(st.ui.cat===v){if(st.ui.route!=='stock')go('stock');break}st.ui.cat=v;saveCat(v);freshStock();saveRoom('all');go('stock');break;
     case'meat':e.inl.t=v;a.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===a)));break;
-    case'pick':if(e.busy||st.entrySaving)break;if(e.lot!==a.dataset.id){e.q='';e.boxes='';e.actual=''}e.lot=a.dataset.id;e.err='';clearErrs($('#entryForm'));renderEntry();{const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');if(q&&PC_W())q.focus()}break;
+    case'pick':if(e.busy||st.entrySaving)break;if(e.lot!==a.dataset.id){e.q='';e.boxes='';e.actual=''}e.lot=a.dataset.id;e.err='';clearErrs($('#entryForm'));
+      if(entryMobileStep(e)){e.mstep2=true;entryRenderStep()}else renderEntry();{const q=$('[data-f="entry.q"]')||$('[data-f="entry.actual"]');if(q&&PC_W())q.focus()}break;
+    case'entryBack':if(st.entrySaving)break;e.mstep2=false;entryRenderStep();break;
     case'all':if(e.lot){e.q=String(availOf(st.lots.get(e.lot)));e.boxes='';const q=$('[data-f="entry.q"]'),b=$('[data-f="entry.boxes"]');if(q)q.value=e.q;if(b)b.value='';updateQPrev()}break;
     case'useItem':if(st.entrySaving)break;useItem(a.dataset.id);break;
     case'itemFromEntry':openItem(null,{c:e.cat,n:(e.ipq||'').trim(),u:DEF_UNIT[e.cat]},true);break;
@@ -2447,7 +2455,7 @@ document.addEventListener('click',ev=>{
     case'pcLotEdit':{if(st.canWrite===false)break;const L=st.lots.get(a.dataset.id);if(!L)break;st.sheet={id:L.id,editing:true,form:{c:catOf(L),t:L.t||'돈',n:L.n,o:L.o,v:L.v,b:L.b,i:L.i,m:L.m||'',e:L.e,u:unitOf(L),p:L.p,s:storeOf(L),packBox:L.packBox||'',packKg:L.packKg||''}};renderSheet();break}
     case'pout':{const r=stockRows(),p=groupProds(r.arr,r.val,r.ws).find(x=>x.k===v);if(!p)break;const L=p.lots.filter(x=>r.val(x)>1e-9).sort((a,b)=>String(a.e||'9999').localeCompare(String(b.e||'9999')))[0];if(L)openEntryLot1(L,'out',r.ws);else toast('출고할 재고가 없습니다.');break}
     case'pledger':{const apply=()=>Object.assign(st.ui.ledger,{q:v,f:{},from:'',to:'',limit:150,sel:null});closeSheet();if(PC_W())go('ledger',apply);else{const u=st.ui.ledger;u.q=v;u.f={};u.from='';u.to='';u.limit=150;go('ledger')}break}
-    case'ereset':if(e.busy||st.entrySaving)break;Object.assign(e,{q:'',boxes:'',nt:'',actual:'',to:'',pr:'',lot:'',err:'',search:''});e.item='';e.ipq='';e.badDates={};Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''});renderEntry();break;
+    case'ereset':if(e.busy||st.entrySaving)break;Object.assign(e,{q:'',boxes:'',nt:'',actual:'',to:'',pr:'',lot:'',err:'',search:'',mstep2:false});e.item='';e.ipq='';e.badDates={};Object.assign(e.inl,{n:'',o:'',v:'',b:'',e:'',m:'',p:''});entryRenderStep();break;
     case'eto':{e.to=v;const el=$('[data-f="entry.to"]');if(el)el.value=v;document.querySelectorAll('.qchips button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));break}
     case'moremenu':moreMenu(true);break;
     case'tsel':{if(ledgerWide()){st.ui.ledger.sel=v;updateLedger()}else openTx(v);break}
@@ -2602,6 +2610,14 @@ function route(){
       if(!fresh&&!prepare&&L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>1e-9))))next.lot='';
     }
     if(fresh)resetEntryVisit(st.ui.entry);
+    /* 휴대폰(≤759px): 입고·출고는 처음에 1단계(선택)로 시작합니다.
+       재고현황에서 특정 로트를 골라 출고로 들어온 경우(erpPendingOutLot)만 바로 2단계로 엽니다. */
+    if(!PC_W()){
+      const cur=st.ui.entry;
+      if(nextMode!==e.mode)cur.mstep2=false;
+      else if(cur.mode==='out'&&erpPendingOutLot&&cur.lot===erpPendingOutLot)cur.mstep2=true;
+      else if(changed)cur.mstep2=false;
+    }
   }else if(r==='master'&&al&&st.ui.master.tab!==al[1]){
     st.ui.master.tab=al[1];st.ui.master.q='';st.ui.master.limit=MASTER_PAGE;
   }
@@ -3128,9 +3144,11 @@ function renderEntry(){
   h+=tabs;
   /* 등록 종류 전환: PC는 왼쪽 사이드바가, 모바일은 상단 4칸 탭(.e-modes)이 맡습니다. */
   h+='<div class="e-modes" role="group" aria-label="등록 종류">'+[['in','입고'],['out','출고'],['thaw','이동'],['adj','조정']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0]||(o[0]==='thaw'&&moving))+'">'+o[1]+'</button>').join('')+'</div>';
+  const stepM=entryMobileStep(e);
+  const _tb='<button type="button" class="todaybtn" data-act="todaySheet" aria-label="오늘 등록내역 보기">오늘 등록내역 <b class="todayCnt">'+todayRows().length+'건</b></button>';
   let left;
   if(e.mode==='in'){
-    left='<aside class="e-side" aria-label="품목 선택"><div class="es-h"><h2>품목 선택</h2></div>'+
+    left='<aside class="e-side" aria-label="품목 선택"><div class="es-h"><h2>품목 선택</h2>'+(stepM?_tb:'')+'</div>'+
       '<div class="side-tools" id="ipBox"><label class="srch">'+IC2.search+'<input type="search" data-f="entry.ipq" value="'+esc(e.ipq||'')+'" placeholder="품목명, 원산지, 업체, 브랜드 (초성도 됩니다)" aria-label="품목 검색" enterkeyhint="search"></label><span class="in-pc-search-help">초성으로도 찾을 수 있습니다. 예: ㄷㅎㅈ → 돈후지</span></div>'+
       '<div class="iplist" id="itemPick"><div id="itemPickRows"></div><div id="itemPickFooter"></div></div></aside>';
   }else{
@@ -3138,14 +3156,13 @@ function renderEntry(){
     const segRoom=(!moving&&entryCatOK('M'))?'<div class="side-row"><div class="seg2" role="group" aria-label="창고">'+[['F','냉동고'],['R','냉장고']].map(o=>'<button type="button" data-act="set" data-k="entry.wh" data-v="'+o[0]+'" aria-pressed="'+(e.wh===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>':'';
     const catButtons=moving?'':CATS.map(x=>'<button type="button" data-act="ecat" data-v="'+x.k+'" aria-pressed="'+(e.cat===x.k)+'">'+x.label+'</button>').join('');
     const segCat=moving?'':'<div class="side-row"><div class="e-cats" role="group" aria-label="구분">'+catButtons+'</div></div>';
-    left='<aside class="e-side" aria-label="로트 선택"><div class="es-h"><h2>'+(moving?ROOM[entryWh()]+' 원료육 로트':'로트 선택')+'</h2><small>'+(moving?'원료육만 옮길 수 있습니다':'소비기한 빠른 순')+'</small></div>'+
+    left='<aside class="e-side" aria-label="로트 선택"><div class="es-h"><h2>'+(moving?ROOM[entryWh()]+' 원료육 로트':'로트 선택')+'</h2>'+(stepM?_tb:'<small>'+(moving?'원료육만 옮길 수 있습니다':'소비기한 빠른 순')+'</small>')+'</div>'+
       '<div class="side-tools" id="entryLotTools"><label class="srch">'+IC2.search+'<input type="search" data-f="entry.search" value="'+esc(e.search)+'" placeholder="품목명, 업체, 브랜드 검색" aria-label="로트 검색"></label>'+segMove+segRoom+segCat+
       (e.mode==='adj'?'<small class="es-note">검색하면 재고가 0인 로트도 보입니다</small>':'')+'</div>'+
       '<div class="es-list" id="pickWrap"><div class="entry-pc-head"><span>품목명 / 업체</span><span>재고</span></div><div id="lotList"></div></div></aside>';
   }
   const secT={in:'입고 정보',out:'출고 정보',thaw:'해동 정보',refreeze:'재냉동 정보',adj:'조정 정보'}[e.mode];
-  let _tb='<button type="button" class="todaybtn" data-act="todaySheet" aria-label="오늘 등록내역 보기">오늘 등록내역 <b id="todayCnt">'+todayRows().length+'건</b></button>';
-  let f='<section class="e-main"'+(e.mode==='out'?' id="erpOutInfo"':'')+' aria-label="'+secT+'"><div class="e-h"><h2>'+secT+'</h2>'+(PC_W()?'<div class="e-hacts">'+((e.mode==='in'||e.mode==='out')?'<button type="button" class="b1 sm needs-write" data-act="impIo" data-v="'+e.mode+'">'+IC2.up+'엑셀 일괄등록</button>':'')+_tb+'</div>':_tb)+'</div>'+rToolsHtml(e)+'<form class="e-form" id="entryForm" autocomplete="off" novalidate><div class="e-formbody"><div class="fgrid">';
+  let f='<section class="e-main"'+(e.mode==='out'?' id="erpOutInfo"':'')+' aria-label="'+secT+'"><div class="e-h">'+(stepM?'<button type="button" class="es-back" data-act="entryBack" aria-label="선택 화면으로 돌아가기">← 다시 선택</button>':'')+'<h2>'+secT+'</h2>'+(PC_W()?'<div class="e-hacts">'+((e.mode==='in'||e.mode==='out')?'<button type="button" class="b1 sm needs-write" data-act="impIo" data-v="'+e.mode+'">'+IC2.up+'엑셀 일괄등록</button>':'')+_tb+'</div>':_tb)+'</div>'+rToolsHtml(e)+'<form class="e-form" id="entryForm" autocomplete="off" novalidate><div class="e-formbody"><div class="fgrid">';
   const storeSeg='<div class="f"><span class="fl">보관방법</span>'+seg('entry.wh',[['F','냉동'],['R','냉장'],['A','실온']])+'</div>';
   if(e.mode==='in'){
     const I=e.inl,it=st.items.get(e.item),c=it?it.c:e.cat;
@@ -3183,7 +3200,7 @@ function renderEntry(){
   const btnSubmit='<button type="submit" class="b1 p" id="submitBtn"'+(e.busy||st.entrySaving||entryTabBlocked()?' disabled':'')+'>'+label+'</button>';
   if(PC_W()) f+='</div><div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span>'+btnDispose+btnReset+btnSubmit+'</div></form></section>';
   else f+='</div>'+resultBox+'<div class="err" id="formErr" role="alert">'+esc(e.err)+'</div></div><div class="e-btns"><span class="grow"></span>'+btnDispose+btnReset+btnSubmit+'</div></form></section>';
-  m.innerHTML=h+'<div class="eg3'+(moving?' mv':'')+(e.mode==='in'?' ein':'')+'">'+left+f+'</div>'+(e.mode==='in'?'':datalists(''));
+  m.innerHTML=h+'<div class="eg3'+(moving?' mv':'')+(e.mode==='in'?' ein':'')+(stepM?(e.mstep2?' mstep2':' mstep1'):'')+'">'+left+f+'</div>'+(e.mode==='in'?'':datalists(''));
   document.querySelectorAll('#entryForm .dt').forEach(dtHint);
   updateEntry();
 }
@@ -3192,7 +3209,8 @@ function todayRows(){
   return st.txs.filter(t=>!t.vd&&t.by&&t.by!=='import'&&t.at&&localDay(t.at)===T&&t.k!=='이동출고'&&(!moving||t.k==='이동입고')).sort((a,b)=>(b.at||'')<(a.at||'')?-1:1);
 }
 function updateToday(){
-  const c=$('#todayCnt');if(c)c.textContent=todayRows().length+'건';
+  const n=todayRows().length+'건';
+  document.querySelectorAll('#main .todaybtn .todayCnt').forEach(c=>c.textContent=n);
 }
 function todaySheet(){
   const e=st.ui.entry,moving=e.mode==='thaw'||e.mode==='refreeze',arr=todayRows();

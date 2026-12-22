@@ -1296,6 +1296,36 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main .eg3 #itemPickFooter{display:block;flex:none;min-width:0;background:#fff}
   #main .eg3 #itemPickFooter>.ipnew{position:static;inset:auto;flex:none;min-height:44px}
 }
+/* 2026-12-22: 휴대폰(≤759px) 입고 품목 목록 — 행(#itemPickRows)만 스크롤하고
+   '+ 새 품목 등록'은 스크롤 상자 밖 아래쪽에 불투명 배경으로 고정한다.
+   (sticky 버튼 아래로 목록 행이 비쳐 보이던 문제 수정) */
+@media (max-width:759px){
+  #main .eg3 .e-side>#itemPick{padding:0;overflow:hidden;scrollbar-gutter:auto}
+  #main .eg3 #itemPickRows{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;min-width:0;overflow:auto;scrollbar-gutter:stable;padding:8px 0 10px}
+  #main .eg3 #itemPickFooter{display:block;flex:none;min-width:0;background:#FFFFFF;border-top:1px solid #E5E8ED}
+  #main .eg3 #itemPickFooter>.ipnew{position:static;inset:auto;flex:none;min-height:44px;border-top:0}
+}
+/* 2026-12-22: 휴대폰(≤759px) 입고·출고 2단계 전환 —
+   1단계(mstep1)는 품목/로트 선택만, 2단계(mstep2)는 정보 입력만 표시한다. */
+@media (max-width:759px){
+  #main .eg3.mstep1>.e-main{display:none}
+  #main .eg3.mstep2>.e-side{display:none}
+  #main .eg3 .es-back{display:inline-flex;align-items:center;gap:3px;height:30px;min-height:30px;padding:0 9px;border:1px solid #B9CDF5;border-radius:6px;background:#F3F7FF;color:#1F54C8;font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;flex:none;cursor:pointer}
+  #main .eg3 .es-back:active{background:#E6EFFC}
+  #main .eg3.mstep2 .e-h{padding:0 10px;gap:6px}
+  #main .eg3.mstep2 .e-h h2{flex:1 1 auto}
+  #main .eg3.mstep2 .es-back{padding:0 8px}
+  #main .eg3.mstep2 .e-h .todaybtn{padding:0 8px}
+  #main .eg3 .es-h .todaybtn{display:inline-flex;align-items:center;gap:6px;height:30px;min-height:30px;padding:0 10px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#3A4250;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;flex:none;cursor:pointer}
+  #main .eg3 .es-h .todaybtn b{font-size:12.5px;font-weight:700;color:#1F54C8;font-variant-numeric:tabular-nums}
+}
+@media (max-width:359px){
+  #main .eg3.mstep2 .e-h{padding:0 6px;gap:4px}
+  #main .eg3.mstep2 .e-h h2{font-size:14px}
+  #main .eg3.mstep2 .es-back{padding:0 6px;font-size:11.5px}
+  #main .eg3.mstep2 .e-h .todaybtn{padding:0 6px;font-size:11.5px;gap:4px}
+  #main .eg3.mstep2 .e-h .todaybtn b{font-size:11.5px}
+}
 #main .eg3 .side-tools+.es-list,
 #main .eg3 .side-tools+#itemPick{border-top:0}
 #main .eg3 .iplist .ip,#main .eg3 #lotList .pick{min-height:54px;padding:9px 12px}

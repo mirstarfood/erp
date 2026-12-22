@@ -29,7 +29,7 @@ const entryDrafts=new Map();
 function newEntryDraft(mode){
   const date=todayStr();
   return {mode,cat:'M',wh:'F',date,defaultDate:date,lot:'',q:'',boxes:'',to:'',pr:'',nt:'',search:'',actual:'',busy:false,err:'',
-    item:'',ipq:'',itemPriceDefault:'',badDates:{},saveUncertain:false,savedDefaults:null,
+    item:'',ipq:'',itemPriceDefault:'',badDates:{},saveUncertain:false,savedDefaults:null,mstep2:false,
     inl:{t:'돈',n:'',o:'',v:'',b:'',e:'',m:'',p:'',u:'kg'}};
 }
 // Private to this account in this browser; opting out never changes other people's settings.
@@ -232,6 +232,8 @@ function erpOpenEntryLot(L,mode,ws){
     if(e.lot!==L.id||e.wh!==targetWh){e.q='';e.actual=''}
     setEntryCat(catOf(L));if(isM&&(mode==='out'||mode==='adj'))e.wh=targetWh;
     e.lot=L.id;e.search=String(L.n||'');e.err='';
+    /* 휴대폰(≤759px) 출고: 재고현황에서 고른 로트로 바로 2단계(출고 정보)를 엽니다. */
+    if(!window.matchMedia('(min-width:760px)').matches&&mode==='out')e.mstep2=true;
     closeSheet();
     if(mode==='out')erpPendingOutLot=L.id;
   };
@@ -256,6 +258,8 @@ function erpScrollToOutInfo(){
     const rect=target.getBoundingClientRect();
     const top=0;
     const narrow=window.matchMedia('(max-width:759px)').matches;
-    if(narrow||rect.top<top||rect.top+80>window.innerHeight)target.scrollIntoView({block:'start',behavior:'instant'});
+    /* 휴대폰은 2단계(출고 정보)만 보이므로 페이지 맨 위로 (머리글·탭과 함께 출고 정보가 바로 보이도록) */
+    if(narrow)window.scrollTo(0,0);
+    else if(rect.top<top||rect.top+80>window.innerHeight)target.scrollIntoView({block:'start',behavior:'instant'});
   });
 }

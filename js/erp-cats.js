@@ -205,9 +205,36 @@
      분류 탭 한 줄만 화면 위에 붙고(position:sticky), 오른쪽 끝 작은 돋보기로 검색창을 펼칩니다.
      PC(≥760px)에서는 예전과 똑같은 마크업을 그대로 만들어 1px도 바꾸지 않습니다. */
   var mtabOpen = { stock: false, ledger: false };
+  var mtabStuck = { stock: false, ledger: false };
   function mtabPhone() {
     try { return window.matchMedia("(max-width:759px)").matches; } catch (e) { return false; }
   }
+  /* v21 (2026-12-22, tabbarlock1222): 돋보기(.mtab-sbtn)는 분류 탭 바가 화면 맨 위에
+     고정(sticky)됐을 때만 보입니다. 고정 전에는 검색창이 화면에 보이므로 돋보기를 숨깁니다.
+     판정: 휴대폰(≤759px) + scrollY > 0 + 분류 탭 상단이 sticky 기준선(top)에 닿음.
+     검색창을 펼친 동안(.ms-open)에는 CSS 가 돋보기를 그대로 유지합니다. */
+  var mtabStuckRaf = 0;
+  function mtabStuckSync() {
+    mtabStuckRaf = 0;
+    var navs = document.querySelectorAll('#main > nav.stock-category-tabs.mtabs');
+    var phone = mtabPhone();
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    for (var i = 0; i < navs.length; i++) {
+      var nav = navs[i];
+      var topCss = parseFloat(window.getComputedStyle(nav).top) || 0;
+      var r = nav.getBoundingClientRect();
+      var stuck = phone && y > 0 && r.top <= topCss + 1.5;
+      var sc = nav.getAttribute("data-mtab") || "";
+      if (sc in mtabStuck) mtabStuck[sc] = stuck;
+      if (nav.classList.contains("is-stuck") !== stuck) nav.classList.toggle("is-stuck", stuck);
+    }
+  }
+  function mtabScheduleStuck() {
+    if (mtabStuckRaf) return;
+    mtabStuckRaf = window.requestAnimationFrame ? window.requestAnimationFrame(mtabStuckSync) : setTimeout(mtabStuckSync, 16);
+  }
+  window.addEventListener("scroll", mtabScheduleStuck, { passive: true });
+  window.addEventListener("resize", mtabScheduleStuck, { passive: true });
   var MTAB_LOOK = '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>';
   var MTAB_X = '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   function mtabQ(scope) {
@@ -246,6 +273,7 @@
       else { try { inp.blur(); } catch (e) {} }
     }
     mtabSync(scope);
+    mtabScheduleStuck();
   }
   /* 돋보기: 누르면 펼침/접힘. X: 접힘. 분류 탭 상태(st.ui.cat)는 건드리지 않습니다. */
   document.addEventListener("click", function (ev) {
@@ -334,7 +362,7 @@
   function mtabNavHtml(base, scope, inner) {
     var phone = mtabPhone();
     if (!phone) return '<nav class="' + base + '"' + inner.attr + ">" + inner.btns + "</nav>";
-    return '<nav class="' + base + ' mtabs' + (mtabOpen[scope] ? " ms-open" : "") + '" data-mtab="' + scope + '"' + inner.attr + ">" + inner.btns + mtabExtra(scope) + "</nav>";
+    return '<nav class="' + base + ' mtabs' + (mtabStuck[scope] ? " is-stuck" : "") + (mtabOpen[scope] ? " ms-open" : "") + '" data-mtab="' + scope + '"' + inner.attr + ">" + inner.btns + mtabExtra(scope) + "</nav>";
   }
   erpStockTabs = function () {
     var list = [["all", "전체"]].concat(tabCats());
@@ -385,6 +413,17 @@
     renderLedger = wrappedLedger;
     try { window.renderLedger = wrappedLedger; } catch (e) {}
   }
+  /* 화면이 다시 그려질 때(renderPage) 새로 만들어진 분류 탭에도 is-stuck 상태를 바로 맞춥니다. */
+  if (typeof renderPage === "function") {
+    var baseRenderPageMtab = renderPage;
+    var wrappedRenderPageMtab = function () {
+      baseRenderPageMtab.apply(this, arguments);
+      mtabScheduleStuck();
+    };
+    if (typeof baseRenderPageMtab.w !== "undefined") wrappedRenderPageMtab.w = baseRenderPageMtab.w;
+    renderPage = wrappedRenderPageMtab;
+    try { window.renderPage = wrappedRenderPageMtab; } catch (e) {}
+  }
   /* 이름을 쓰는 다른 화면(엑셀 파일명·입고 품목 고르기)이 새 이름을 그대로 쓰도록 */
   window.erpTabCats = tabCats;
   window.erpCatLabel = function (id) {
@@ -401,6 +440,7 @@
     if (st.ui.cat !== "all" && !byId(st.ui.cat)) st.ui.cat = "all";
     renderSidebar();
     try { renderPage(); } catch (e) {}
+    mtabScheduleStuck();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

@@ -83,11 +83,16 @@
     flex:1 1 0;min-width:0;width:auto;height:44px;min-height:44px;
     padding:5px 0;margin:0;font-size:14px;text-align:center;
   }
+  /* 돋보기는 분류 탭 바가 화면 맨 위에 고정(is-stuck)됐을 때만 보입니다.
+     맨 위(고정 전)에는 검색창이 화면에 있으므로 숨겨 5개 탭이 폭을 꽉 채웁니다.
+     검색창을 펼친 동안(ms-open)에는 사용자가 조작 중이므로 그대로 유지합니다. */
   #main > .stock-category-tabs.mtabs > .mtab-sbtn{
-    display:flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;
+    display:none;align-items:center;justify-content:center;flex:0 0 34px;width:34px;
     height:44px;min-height:44px;padding:0;margin:0;
     border:0;border-bottom:3px solid transparent;background:transparent;color:#495567;position:relative;
   }
+  #main > .stock-category-tabs.mtabs.is-stuck > .mtab-sbtn,
+  #main > .stock-category-tabs.mtabs.ms-open > .mtab-sbtn{display:flex}
   #main > .stock-category-tabs.mtabs > .mtab-sbtn .i2{width:18px;height:18px}
   #main > .stock-category-tabs.mtabs > .mtab-sbtn[aria-expanded="true"]{color:#1F54C8;background:#EFF4FD;border-radius:8px 8px 0 0}
   #main > .stock-category-tabs.mtabs > .mtab-sbtn[data-hasq="1"]{color:#1F54C8}

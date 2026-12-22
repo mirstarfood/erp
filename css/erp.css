@@ -7,8 +7,8 @@
 .i2{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 body{font-family:Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;color:#191C22}
 .nav{display:none!important}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;height:var(--nav-h);padding-bottom:env(safe-area-inset-bottom,0px);background:#FFFFFF;border-top:1px solid #E5E8ED}
-.tabbar>a,.tabbar>button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:none;color:#69717E;font:inherit;font-size:11px;font-weight:500;text-decoration:none;cursor:pointer}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;height:var(--nav-h);padding-bottom:env(safe-area-inset-bottom,0px);background:#FFFFFF;border-top:1px solid #E5E8ED;touch-action:none;overscroll-behavior:none}
+.tabbar>a,.tabbar>button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:none;color:#69717E;font:inherit;font-size:11px;font-weight:500;text-decoration:none;cursor:pointer;touch-action:none}
 .tabbar .i2{width:22px;height:22px}
 .tabbar [aria-current="page"]{color:#2F6AE8;font-weight:700}
 .tabbar .tb-plus{color:#3A4250;font-weight:600;gap:3px}

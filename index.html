@@ -548,12 +548,12 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=morelock1222">
+<link rel="stylesheet" href="css/erp.css?v=tabbarlock1222">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
 <link rel="stylesheet" href="css/samtask.css?v=prod1221c">
-<link rel="stylesheet" href="css/erp-nav.css?v=stickytab2_1222">
+<link rel="stylesheet" href="css/erp-nav.css?v=tabbarlock1222">
 <link rel="stylesheet" href="css/erp-cats.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-v7.css?v=eg3_ratio55_1222">
 <style id="stock-in-pc-alignment">
@@ -2692,6 +2692,12 @@ function mmUnlock(){
   const y=mmLockY;mmLockY=0;
   window.scrollTo(0,y);
 }
+/* 하단 탭 바(.tabbar) 위 손가락 밀기·휠은 뒷 목록 스크롤을 막습니다. 탭 누름(click)은 그대로 둡니다. */
+(function(){
+  const tb=document.querySelector('.tabbar');if(!tb)return;
+  tb.addEventListener('touchmove',function(ev){if(!ev.cancelable)return;ev.preventDefault();ev.stopPropagation()},{passive:false});
+  tb.addEventListener('wheel',function(ev){ev.preventDefault();ev.stopPropagation()},{passive:false});
+})();
 function moreMenu(open){
   let el=$('#moreMenu');
   if(!open){if(el)el.innerHTML='';mmUnlock();return}
@@ -3407,7 +3413,7 @@ route();
 connect();
 </script>
 <script src="js/erp-v2.js?v=inventory-fix1221"></script>
-<script src="js/erp-cats.js?v=stickytab2_1222"></script>
+<script src="js/erp-cats.js?v=tabbarlock1222"></script>
 <script src="js/erp-nav7.js?v=logic1221a"></script>
 <script src="js/erp-v7.js?v=table-restore1220"></script>
 </body>

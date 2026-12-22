@@ -1304,6 +1304,10 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main .eg3 #itemPickRows{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;min-width:0;overflow:auto;scrollbar-gutter:stable;padding:8px 0 10px}
   #main .eg3 #itemPickFooter{display:block;flex:none;min-width:0;background:#FFFFFF;border-top:1px solid #E5E8ED}
   #main .eg3 #itemPickFooter>.ipnew{position:static;inset:auto;flex:none;min-height:44px;border-top:0}
+  /* 2026-12-22: 휴대폰 입고 — 평소에는 새 품목 등록 푸터를 숨기고(1px 테두리도 없앰),
+     검색 결과 0건일 때 목록 안에 버튼을 보여 준다. */
+  #main .eg3 #itemPickFooter:empty{display:none}
+  #main .eg3 #itemPickRows>.ipnew{position:static;inset:auto;flex:none;min-height:44px;border-top:0}
 }
 /* 2026-12-22: 휴대폰(≤759px) 입고·출고 2단계 전환 —
    1단계(mstep1)는 품목/로트 선택만, 2단계(mstep2)는 정보 입력만 표시한다. */

@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=entryfix1222">
+<link rel="stylesheet" href="css/erp.css?v=innew0_1222">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
@@ -2989,17 +2989,21 @@ function ipSelCard(it){
 }
 function updateItemPick(){
   const box=$('#itemPick');if(!box)return;const e=st.ui.entry,q=e.ipq||'';
-  const g=PC_W()?entryTabCodes():null;
+  const pc=PC_W();
+  const g=pc?entryTabCodes():null;
   const r=itemSearch(q,40,g),S=itemStats();
+  const newBtn='<button type="button" class="ipnew needs-write" data-act="itemFromEntry">'+IC2.plus+(q.trim()?'"'+esc(q.trim())+'" ':'')+'새 품목 등록</button>';
+  /* 휴대폰(≤759px) 입고: 평소에는 새 품목 등록 버튼을 숨기고, 검색 결과가 0건일 때만 빈 안내 아래에 보여 줍니다. */
+  const mobileEmpty=!pc&&!r.list.length;
   let h='';
   if(r.list.length){
-    const used=PC_W()?(g?r.list.some(it=>S.has(it.id)):S.size>0):S.size>0;
+    const used=pc?(g?r.list.some(it=>S.has(it.id)):S.size>0):S.size>0;
     h+='<div class="iph">'+(r.recent?(used?'최근 입고한 품목':'등록된 품목'):'검색 결과 '+r.total+'개')+'</div>';
     h+=r.list.map(it=>{const w=itemWh(it),lp=itemLastPrice(it);return '<button type="button" class="ip" data-act="useItem" data-id="'+esc(it.id)+'" aria-pressed="'+(it.id===e.item)+'">'+tileOf(it.c,it.t)+'<span><b>'+esc(it.n)+'</b><small>'+esc(itemDesc(it)||CATN[it.c])+'</small></span><em><span class="whp '+w+'">'+WHN[w]+'</span>'+esc(itemUnit(it))+(lp?' · '+won.format(lp)+'원':'')+'</em></button>'}).join('');
     if(r.total>r.list.length)h+='<div class="iph">'+(r.total-r.list.length)+'개 더 있습니다. 검색어를 더 넣어 주세요.</div>';
-  }else h+='<p class="dempty">'+(st.items.size?(q.trim()?'"'+esc(q.trim())+'"에 맞는 품목이 없습니다.':(g?entryCatName()+' 품목이 없습니다.':'사용 중인 품목이 없습니다.')):'등록된 품목이 없습니다. 품목을 먼저 등록하면 여기서 검색해 고를 수 있어요.')+'</p>';
+  }else h+='<p class="dempty">'+(st.items.size?(q.trim()?'"'+esc(q.trim())+'"에 맞는 품목이 없습니다.':(g?entryCatName()+' 품목이 없습니다.':'사용 중인 품목이 없습니다.')):'등록된 품목이 없습니다. 품목을 먼저 등록하면 여기서 검색해 고를 수 있어요.')+'</p>'+(mobileEmpty?newBtn:'');
   setHtml($('#itemPickRows'),h);
-  setHtml($('#itemPickFooter'),'<button type="button" class="ipnew needs-write" data-act="itemFromEntry">'+IC2.plus+(q.trim()?'"'+esc(q.trim())+'" ':'')+'새 품목 등록</button>');
+  setHtml($('#itemPickFooter'),pc?newBtn:'');
 }
 /* ---------- 오른쪽(정보) 검색창: 바로 아래 후보 드롭다운 (PC ≥760px 전용, 휴대폰 ≤759px 원본 유지) ---------- */
 function rToolsHtml(e){

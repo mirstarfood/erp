@@ -260,6 +260,62 @@
     mtabSetOpen(scope, open);
     if (open) ev.preventDefault();
   });
+  /* v20b (2026-12-22, stickytab2_1222): 펼친 검색줄은 분류 탭 바로 아래에 덮어 띄우고
+     (문서 흐름 밖 → 높이 변화·스크롤 튐 0), 사용자가 목록을 실제로 스크롤(터치 이동/휠)할
+     때만 자동으로 접어 분류 탭 한 줄(44px)만 남깁니다. 검색어·필터 결과·파란 점은 그대로
+     두고, 다시 돋보기를 누르면 바로 다시 펼쳐집니다. 입력칸 안 터치·조합(IME)·입력 직후는
+     접지 않습니다. */
+  var mtabTouch = null, mtabComp = false, mtabTypedAt = 0;
+  function mtabOpenScope() {
+    for (var i = 0; i < 2; i++) {
+      var sc = i ? "ledger" : "stock";
+      if (!mtabOpen[sc]) continue;
+      var nav = mtabNav(sc);
+      if (nav && nav.classList.contains("ms-open")) return sc;
+    }
+    return "";
+  }
+  function mtabCollapseByScroll() {
+    if (mtabComp) return;
+    var sc = mtabOpenScope();
+    if (!sc) return;
+    mtabSetOpen(sc, false);
+  }
+  function mtabInPanel(ev) {
+    var t = ev.target;
+    return !!(t && t.closest && t.closest(".mtab-sp, input, textarea, select, [contenteditable]"));
+  }
+  document.addEventListener("touchstart", function (ev) {
+    if (!mtabPhone() || !mtabOpenScope()) return;
+    if (mtabInPanel(ev)) { mtabTouch = null; return; }
+    var t = ev.touches && ev.touches[0];
+    if (!t) return;
+    mtabTouch = { y: t.clientY };
+  }, { passive: true });
+  document.addEventListener("touchmove", function (ev) {
+    if (!mtabTouch) return;
+    var t = ev.touches && ev.touches[0];
+    if (!t) return;
+    if (mtabComp || mtabTypedAt && Date.now() - mtabTypedAt < 120) return;
+    if (Math.abs(t.clientY - mtabTouch.y) >= 10) { mtabTouch = null; mtabCollapseByScroll(); }
+  }, { passive: true });
+  function mtabTouchEnd() { mtabTouch = null; }
+  document.addEventListener("touchend", mtabTouchEnd, { passive: true });
+  document.addEventListener("touchcancel", mtabTouchEnd, { passive: true });
+  window.addEventListener("wheel", function (ev) {
+    if (!mtabPhone() || !mtabOpenScope()) return;
+    if (mtabInPanel(ev)) return;
+    if (mtabComp || mtabTypedAt && Date.now() - mtabTypedAt < 120) return;
+    mtabCollapseByScroll();
+  }, { passive: true });
+  document.addEventListener("compositionstart", function (ev) {
+    var t = ev.target;
+    if (t && t.closest && t.closest(".mtab-sp")) mtabComp = true;
+  }, true);
+  document.addEventListener("compositionend", function (ev) {
+    var t = ev.target;
+    if (t && t.closest && t.closest(".mtab-sp")) { mtabComp = false; mtabTypedAt = Date.now(); }
+  }, true);
   /* 입력 중에는 돋보기 표시(파란 점)와 나머지 검색칸 값을 실시간으로 맞춥니다.
      (실제 상태 반영·목록 필터링은 index.html 의 data-f 처리기가 먼저 끝냅니다.) */
   document.addEventListener("input", function (ev) {
@@ -270,6 +326,7 @@
     var scope = f === "stock.q" ? "stock" : "ledger";
     var nav = mtabNav(scope);
     if (!nav) return;
+    if (el.closest && el.closest(".mtab-sp")) mtabTypedAt = Date.now();
     var main = document.getElementById("main");
     if (main) main.querySelectorAll('[data-f="' + f + '"]').forEach(function (o) { if (o !== el && o.value !== el.value) o.value = el.value; });
     mtabSync(scope);

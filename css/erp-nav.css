@@ -62,16 +62,18 @@
 .erp-out-selection b{color:#191C22}
 
 /* ==========================================================================
-   2026-12-22 (stickytab1222) — 휴대폰(≤759px) 재고현황·입출고내역
+   2026-12-22 (stickytab2_1222) — 휴대폰(≤759px) 재고현황·입출고내역
    분류 탭 한 줄만 화면 위에 붙고(position:sticky), 오른쪽 끝 작은 돋보기로
-   바로 아래에 검색창 한 줄을 펼칩니다. .mtabs 는 휴대폰에서만 erp-cats.js 가
-   붙이므로 PC(≥760px)·다른 화면에는 닿지 않습니다.
+   바로 아래에 검색창 한 줄을 펼칩니다. 펼친 검색줄은 흐름 밖(absolute)이라
+   문서 높이·스크롤 위치를 바꾸지 않고, 목록을 스크롤하면 erp-cats.js 가
+   검색줄을 접어 분류 탭 한 줄만 남깁니다. .mtabs 는 휴대폰에서만
+   erp-cats.js 가 붙이므로 PC(≥760px)·다른 화면에는 닿지 않습니다.
    ========================================================================== */
 .stock-category-tabs > .mtab-sbtn,
 .stock-category-tabs > .mtab-sp{display:none}
 @media (max-width:759px){
   #main > .stock-category-tabs.mtabs{
-    display:flex;flex-wrap:wrap;align-items:stretch;gap:2px;
+    display:flex;flex-wrap:nowrap;align-items:stretch;gap:2px;
     position:-webkit-sticky;position:sticky;top:env(safe-area-inset-top,0px);z-index:15;
     margin:0 -16px 12px;padding:0 16px;
     background:#FFFFFF;border-bottom:1px solid #DCE2EB;
@@ -92,9 +94,15 @@
   #main > .stock-category-tabs.mtabs > .mtab-sbtn[data-hasq="1"]::after{
     content:"";position:absolute;top:9px;right:4px;width:6px;height:6px;border-radius:50%;background:#2F6AE8;
   }
+  /* 펼친 검색줄: 분류 탭 바로 아래에 덮어 띄우는 층(문서 흐름 밖). 문서 높이가
+     변하지 않아 열고 닫을 때 스크롤 위치가 0px도 움직이지 않고, 기존 검색칸이
+     있던 자리(탭 아래 12px 여백 + 38px 칸)를 그대로 덮습니다. */
   #main > .stock-category-tabs.mtabs > .mtab-sp{
-    display:none;flex:0 0 100%;width:100%;align-items:center;gap:6px;
-    padding:8px 0 10px;box-sizing:border-box;
+    display:none;position:absolute;top:100%;left:0;right:0;width:auto;
+    align-items:center;gap:6px;
+    padding:12px 16px 0;box-sizing:border-box;
+    background:#FFFFFF;border-bottom:1px solid #DCE2EB;
+    box-shadow:0 8px 14px -10px rgba(17,22,30,.14);
   }
   #main > .stock-category-tabs.mtabs.ms-open > .mtab-sp{display:flex}
   #main > .stock-category-tabs.mtabs > .mtab-sp > .srch{
@@ -115,7 +123,8 @@
     display:flex;align-items:center;justify-content:center;
     border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#5B6371;
   }
-  /* 검색창을 펼친 동안에는 위쪽 툴바의 기존 검색칸을 잠시 숨겨 검색칸 두 개가 겹쳐 보이지 않게 합니다. */
+  /* 검색창을 펼친 동안에는 위쪽 툴바의 기존 검색칸을 잠시 가려 검색칸 두 개가
+     겹쳐 보이지 않게 합니다. 자리(높이)는 그대로 두어 화면이 덜컹거리지 않습니다. */
   #main > .stock-category-tabs.mtabs.ms-open ~ .tb1 .srch,
-  #main > .stock-category-tabs.mtabs.ms-open ~ .eg3 .led-side .side-tools > .srch{display:none}
+  #main > .stock-category-tabs.mtabs.ms-open ~ .eg3 .led-side .side-tools > .srch{visibility:hidden}
 }

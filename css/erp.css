@@ -1810,41 +1810,101 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .ac-sec .ac-discard-setting+p{margin:6px 0 0;font-size:12px;color:#526074}
 
 /* ==========================================================================
-   2026-12-22 (entryfix1222) — 휴대폰(≤759px) 입고·출고 등록 화면
-   1) 입고·출고 1단계(mstep1): 화면을 하단 탭 바 바로 위까지 꽉 채우고,
-      품목/로트 목록 행(#itemPickRows / #lotList)만 안쪽에서 스크롤한다.
-      '+ 새 품목 등록' 푸터는 스크롤 밖 맨 아래에 붙는다.
-   2) .e-modes(입고·출고·이동·조정) 탭 한 줄을 화면 위에 sticky 고정.
-      흰 배경 래퍼가 뒤로 지나가는 글자를 가리고, 세그먼트 박스 모양은 유지한다.
+   2026-12-22 (entryopen1222) — 휴대폰(≤759px) 입고·출고 등록 화면
+   재고현황·입출고내역과 같은 디자인·스크롤 규칙으로 통일합니다.
+   1) .e-modes(입고·출고·이동·조정)를 분류 탭(.stock-category-tabs)과 같은
+      파란 밑줄 탭으로 바꾸고 화면 맨 위에 sticky 고정.
+   2) 입고·출고 1단계(mstep1): 바깥 카드 테두리와 '품목 선택/로트 선택'
+      머리글(.es-h)을 없애고 검색창·목록 행·섹션 띠를 좌우 끝까지 펼친다.
+   3) entryfix1222의 100dvh 내부 스크롤 잠금을 풀어 화면 전체가 스크롤된다.
+      스크롤하면 제목·검색창은 위로 사라지고 .e-modes 탭 한 줄만 남는다.
    PC(≥760px)와 다른 모바일 화면에는 닿지 않는다.
    ========================================================================== */
 @media (max-width:759px){
-  /* 2) 등록 종류 탭 바 고정 */
+  /* 1) 등록 종류 탭: 파란 밑줄 탭 — 재고현황 .stock-category-tabs.mtabs 와 같은 규격 */
   #main > .e-modes{
-    display:block;position:-webkit-sticky;position:sticky;
+    display:flex;align-items:stretch;gap:2px;
+    position:-webkit-sticky;position:sticky;
     top:env(safe-area-inset-top,0px);z-index:15;
-    margin:0 -16px 10px;padding:8px 16px;
-    background:#FFFFFF;border-bottom:1px solid #E5E8ED;
+    margin:0 -16px 12px;padding:0 16px;
+    background:#FFFFFF;border-bottom:1px solid #DCE2EB;
   }
-  #main > .e-modes > .e-modes-seg{display:flex;gap:2px;padding:3px;border-radius:8px;background:#EEF0F3}
+  #main > .e-modes > .e-modes-seg{
+    display:flex;flex:1 1 auto;gap:2px;min-width:0;
+    padding:0;border-radius:0;background:transparent;
+  }
+  #main > .e-modes button{
+    flex:1 1 0;min-width:0;width:auto;height:44px;min-height:44px;
+    padding:5px 0;margin:0;
+    border:0;border-bottom:3px solid transparent;border-radius:0;
+    background:transparent;color:#495567;
+    font:inherit;font-size:14px;font-weight:500;text-align:center;white-space:nowrap;
+    box-shadow:none;cursor:pointer;
+  }
+  #main > .e-modes button[aria-pressed="true"]{
+    color:#1F54C8;background:#F0F5FF;border-bottom-color:#2F6AE8;
+    font-weight:500;box-shadow:none;
+  }
 
-  /* 1) 입고·출고 1단계: 남는 화면 높이를 패널이 채운다 */
-  #main:has(> .eg3.mstep1){
-    height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;
-    padding-bottom:calc(var(--nav-h,68px) + env(safe-area-inset-bottom,0px));
-    box-sizing:border-box;
+  /* 1단계 제목 줄 오른쪽 '오늘 등록내역' 버튼 (.ph-a 는 모바일에서 원래 숨김) */
+  #main:has(> .eg3.mstep1) > .ph .ph-row{align-items:center}
+  #main:has(> .eg3.mstep1) > .ph .ph-a{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
+  #main > .ph .ph-a .todaybtn{
+    display:inline-flex;align-items:center;gap:6px;height:30px;min-height:30px;
+    padding:0 10px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+    color:#3A4250;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;flex:none;cursor:pointer;
   }
-  #main:has(> .eg3.mstep1) > .ph{flex:none}
-  #main:has(> .eg3.mstep1) > .e-modes{flex:none}
-  #main > .eg3.mstep1{
-    flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;
-    grid-template-rows:minmax(0,1fr);
+  #main > .ph .ph-a .todaybtn b{font-size:12.5px;font-weight:700;color:#1F54C8;font-variant-numeric:tabular-nums}
+
+  /* 2) 입고·출고 1단계: 오픈(풀폭) 목록 — 바깥 카드 상자·중복 머리글 제거 */
+  #main .eg3.mstep1 > .e-side{
+    display:block;padding:0;border:0;border-radius:0;background:transparent;overflow:visible;
   }
-  #main .eg3.mstep1 > .e-side{min-height:0}
+  #main .eg3.mstep1 > .e-side > .es-h{display:none}
+  #main .eg3.mstep1 > .e-side > .side-tools{
+    padding:0;margin:0 0 14px;border-bottom:0;background:transparent;
+  }
+  #main .eg3.mstep1 > .e-side > .side-tools > .srch{
+    flex:1 1 100%;width:100%;min-width:0;
+    height:38px;min-height:38px;max-height:38px;margin:0;
+  }
+  #main .eg3.mstep1 > .e-side > .side-tools > .srch input{
+    width:100%;height:38px;min-height:38px;max-height:38px;
+    box-sizing:border-box;margin:0;padding:0 12px 0 36px;
+    font-size:14px;line-height:normal;
+  }
+  #main .eg3.mstep1 #entryLotTools > .side-row{flex:1 1 100%;width:100%;min-width:0}
+
+  /* 입고: 품목 목록 — 좌우 끝까지 펼치고 페이지와 함께 스크롤 */
   #main .eg3.mstep1 .e-side > #itemPick{
-    display:flex;flex-direction:column;flex:1 1 0;min-height:0;max-height:none;overflow:hidden;
+    display:block;flex:none;min-height:0;max-height:none;overflow:visible;
+    margin:0 -16px;padding:0;
+    border:0;border-top:1px solid #E5E8ED;border-bottom:1px solid #E5E8ED;
+    border-radius:0;background:#FFFFFF;
   }
-  #main .eg3.mstep1 .e-side > .es-list{flex:1 1 0;min-height:0;max-height:none;overflow:auto}
-  #main .eg3.mstep1 #itemPickRows{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;overflow:auto}
-  #main .eg3.mstep1 #itemPickFooter{flex:none}
+  #main .eg3.mstep1 #itemPickRows{
+    display:block;flex:none;min-height:0;min-width:0;max-height:none;overflow:visible;
+    padding:0;
+  }
+  #main .eg3.mstep1 #itemPickFooter{display:none}
+
+  /* 출고: 로트 목록 — 좌우 끝까지 펼치고 페이지와 함께 스크롤 */
+  #main .eg3.mstep1 .e-side > .es-list{
+    display:block;flex:none;min-height:0;max-height:none;overflow:visible;
+    margin:0 -16px;padding:0;
+    border:0;border-top:1px solid #E5E8ED;border-bottom:1px solid #E5E8ED;
+    background:#FFFFFF;
+  }
+
+  /* 섹션 띠(최근 입고한 품목 등)는 입출고내역 날짜 띠와 같은 회색 띠로 */
+  #main .eg3.mstep1 #itemPickRows > .iph{
+    margin:0;padding:8px 12px 7px;
+    font-size:12.5px;font-weight:700;line-height:1.4;letter-spacing:-0.01em;
+    color:#495567;background:#F5F7FA;border-bottom:1px solid #EEF0F3;
+  }
+  /* 목록 행: 입출고내역 목록과 같은 밀도·여백 */
+  #main .eg3.mstep1 #itemPickRows > .ip,
+  #main .eg3.mstep1 #lotList > .pick{min-height:56px;padding:10px 12px;box-sizing:border-box}
+  #main .eg3.mstep1 #itemPickRows > .dempty{padding:16px 12px}
+  #main .eg3.mstep1 #itemPickRows > .ipnew{min-height:48px;padding:12px;border-top:0}
 }

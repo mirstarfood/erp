@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=innew0_1222">
+<link rel="stylesheet" href="css/erp.css?v=entryopen1222">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
@@ -3142,15 +3142,17 @@ function renderEntry(){
   const moving=e.mode==='thaw'||e.mode==='refreeze';
   const TT={in:['입고','들어온 원료·제품을 로트 단위로 등록합니다'],out:['출고','소비기한이 빠른 로트부터 보여 줍니다'],thaw:['이동 · 해동/재냉동','원료육을 냉동고와 냉장고 사이에서 옮깁니다'],refreeze:['이동 · 해동/재냉동','원료육을 냉동고와 냉장고 사이에서 옮깁니다'],adj:['재고 조정','실제로 잰 수량으로 장부 재고를 맞춥니다']}[e.mode];
   const tabs=PC_W()?erpEntryTabs():'';
-  let h=ph(TT[0],TT[1],'');
+  const stepM=entryMobileStep(e);
+  const _tb='<button type="button" class="todaybtn" data-act="todaySheet" aria-label="오늘 등록내역 보기">오늘 등록내역 <b class="todayCnt">'+todayRows().length+'건</b></button>';
+  /* 2026-12-22: 휴대폰 입고·출고 1단계(mstep1)는 패널 머리글(.es-h)을 숨기므로 오늘 등록내역 버튼을 제목 줄(.ph-row) 오른쪽에 둡니다. */
+  const _phTb=(!PC_W()&&stepM&&!e.mstep2)?_tb:'';
+  let h=ph(TT[0],TT[1],_phTb);
   const nd=noData();if(nd){m.innerHTML=h+tabs+nd;return}
   if(st.canWrite===false){m.innerHTML=h+tabs+'<section class="dc"><p class="dempty">보기 전용 권한이라 등록할 수 없습니다.</p></section>';return}
   /* v23: PC(≥760px)는 재고현황·입출고내역과 같은 상단 분류 탭을 .ph 바로 아래에 둡니다. 모바일(≤759px)은 기존 그대로. */
   h+=tabs;
   /* 등록 종류 전환: PC는 왼쪽 사이드바가, 모바일은 상단 4칸 탭(.e-modes)이 맡습니다. */
   h+='<div class="e-modes" role="group" aria-label="등록 종류"><div class="e-modes-seg">'+[['in','입고'],['out','출고'],['thaw','이동'],['adj','조정']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0]||(o[0]==='thaw'&&moving))+'">'+o[1]+'</button>').join('')+'</div></div>';
-  const stepM=entryMobileStep(e);
-  const _tb='<button type="button" class="todaybtn" data-act="todaySheet" aria-label="오늘 등록내역 보기">오늘 등록내역 <b class="todayCnt">'+todayRows().length+'건</b></button>';
   let left;
   if(e.mode==='in'){
     left='<aside class="e-side" aria-label="품목 선택"><div class="es-h"><h2>품목 선택</h2>'+(stepM?_tb:'')+'</div>'+

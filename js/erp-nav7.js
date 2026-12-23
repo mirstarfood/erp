@@ -25,6 +25,7 @@
     stock: "M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5",
     in: "M12 3v11M7.5 9.5L12 14l4.5-4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5",
     out: "M12 14V3M7.5 7.5L12 3l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5",
+    parcel: "M3 7h11v8H3zM14 10h4l3 3v2h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
     move: "M4 8h15M15.5 4.5L19 8l-3.5 3.5M20 16H5M8.5 12.5L5 16l3.5 3.5",
     ledger: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
     adj: "M5 4v6M5 14v6M12 4v3M12 11v9M19 4v9M19 17v3M3 10h4M10 7h4M17 13h4",
@@ -120,6 +121,7 @@
           { id: "ledger", k: "link", label: "입출고내역", href: "#ledger", r: "ledger", ic: "ledger", on: true },
           { id: "in", k: "link", label: "입고입력", href: "#in", r: "in", ic: "in", on: true },
           { id: "out", k: "link", label: "출고입력", href: "#out", r: "out", ic: "out", on: true },
+          { id: "parcel", k: "link", label: "택배출고", href: "#parcel", r: "parcel", ic: "parcel", on: true },
           { id: "move", k: "link", label: "이동입력", href: "#move", r: "move", ic: "move", on: true },
           { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true }
         ]
@@ -237,6 +239,32 @@
         if (at >= 0) out.splice(at + 1, 0, inv); else out.unshift(inv);
       }
     }
+    /* v27 (parcel_out1224): 예전에 저장해 둔 메뉴(erp.nav9)에는 없던 택배출고를 출고입력 바로 밑에 자동으로 끼워 넣습니다.
+       저장된 다른 메뉴 순서·이름·표시는 그대로 두고, 이미 저장값에 택배출고가 있으면(위치·숨김 포함) 건드리지 않습니다. */
+    var savedHadParcel = false;
+    (Array.isArray(saved) ? saved : []).forEach(function (s) {
+      if (!s || !Array.isArray(s.kids)) return;
+      s.kids.forEach(function (k) { if (k && k.id === "parcel") savedHadParcel = true; });
+    });
+    if (!savedHadParcel) {
+      var parcelDef = null, stockDef = null;
+      def.forEach(function (z) {
+        if (z.id === "g_stock") {
+          stockDef = z;
+          z.kids.forEach(function (k) { if (k.id === "parcel") parcelDef = k; });
+        }
+      });
+      if (parcelDef) {
+        out.forEach(function (n) {
+          if (n.id !== "g_stock" || n.k !== "group" || !n.kids) return;
+          n.kids = n.kids.filter(function (k) { return k.id !== "parcel"; });
+          var at = -1;
+          n.kids.forEach(function (k, i) { if (k.id === "out") at = i; });
+          var node = nodeFromDef(parcelDef, null, used);
+          if (at >= 0) n.kids.splice(at + 1, 0, node); else n.kids.push(node);
+        });
+      }
+    }
     return out;
   }
   /* 복제할 때 겹치지 않는 고유 ID: 원래 id + _2, _3 ... */
@@ -279,7 +307,8 @@
     a.href = n.href;
     if (n.r) a.setAttribute("data-r", n.r);
     a.innerHTML = svg(ICON[n.ic] || ICON.stock) + "<span>" + E(n.label) + "</span>" +
-      (n.r === "cal" ? '<span class="cl-badge" data-cl-badge hidden></span>' : "");
+      (n.r === "cal" ? '<span class="cl-badge" data-cl-badge hidden></span>' : "") +
+      (n.r === "parcel" ? '<span class="pc-nav-badge" hidden></span>' : "");
     return a;
   }
   function groupEl(n) {

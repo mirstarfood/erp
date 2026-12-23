@@ -1,0 +1,213 @@
+/* =====================================================================
+   MirstarFood ERP — 택배출고 (parcel_out1224)
+   로젠택배 송장 엑셀 업로드 → 미리보기(확실/확인 필요/중복/제외) → 일괄 출고등록
+   PC(≥760px): 넓은 표 / 휴대폰(≤759px): 카드형 목록(가로 넘침 0)
+   ===================================================================== */
+
+/* ---------- 사이드바 · 더보기 배지 ---------- */
+.erp-nav a[data-r="parcel"] .pc-nav-badge{flex:none;margin-left:auto;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;
+  background:#F5A524;color:#FFFFFF;font-size:11px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.erp-nav a[data-r="parcel"] .pc-nav-badge[hidden]{display:none}
+#moreMenu .mm-panel .mm-badge{flex:0 0 auto !important;margin-left:auto;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;
+  background:#F5A524;color:#FFFFFF;font-size:11.5px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+#moreMenu .mm-panel .mm-badge[hidden]{display:none}
+
+/* ---------- 공통 ---------- */
+.pp{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:100%;box-sizing:border-box}
+.pp *,.pp *::before,.pp *::after{box-sizing:border-box}
+.pp-tabs{display:flex;gap:2px;border-bottom:1px solid #DCE2EB;margin:0;min-width:0}
+.pp-tabs button{flex:1 1 0;min-width:0;min-height:44px;border:0;border-bottom:3px solid transparent;background:transparent;color:#495567;
+  font:inherit;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;cursor:pointer;padding:5px 4px}
+.pp-tabs button[aria-selected="true"]{color:#1F54C8;background:#F0F5FF;border-bottom-color:#2F6AE8;font-weight:600}
+.pp-tabs button:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+.pp-tabs .pp-n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+  background:#EEF1F5;color:#546072;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.pp-tabs button[aria-selected="true"] .pp-n{background:#DCE8FF;color:#1F54C8}
+.pp-tabs .pp-n.badge-wait{background:#F5A524;color:#FFFFFF}
+.pp-tabs .pp-n[hidden]{display:none}
+.pp-msg{font-size:13px;font-weight:600;padding:9px 12px;border-radius:8px;background:#EEF4FF;color:#1F54C8;overflow-wrap:anywhere}
+.pp-msg.err{background:#FDECEC;color:#B01E1E}
+.pp-note{font-size:12.5px;color:#667181;line-height:1.55;margin:0;overflow-wrap:anywhere}
+.pp-empty{padding:26px 12px;text-align:center;color:#7A828F;font-size:13.5px;border:1px dashed #D9DFE8;border-radius:8px;background:#FAFBFD}
+
+/* ---------- 업로드 ---------- */
+.pp-top{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;min-width:0}
+.pp-drop{flex:1 1 320px;min-width:0;display:flex;align-items:center;gap:12px;min-height:76px;padding:12px 16px;
+  border:1.5px dashed #B9C6DA;border-radius:10px;background:#F7FAFF;color:#33405A;cursor:pointer;text-decoration:none}
+.pp-drop:hover,.pp-drop.drag{border-color:#2F6AE8;background:#EDF3FF}
+.pp-drop:focus-within{outline:2px solid #2F6AE8;outline-offset:1px}
+.pp-drop .pp-dic{width:40px;height:40px;flex:none;border-radius:10px;background:#E7EEFD;color:#2F6AE8;display:flex;align-items:center;justify-content:center}
+.pp-drop .pp-dic svg{width:22px;height:22px}
+.pp-dt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pp-dt b{font-size:15px;overflow-wrap:anywhere}
+.pp-dt small{font-size:12.5px;color:#667181;overflow-wrap:anywhere}
+.pp-date{flex:none;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5C6779;justify-content:center;
+  padding:8px 12px;border:1px solid #DFE4EB;border-radius:10px;background:#FFFFFF;min-width:0}
+.pp-date input{height:34px;border:1px solid #D5DAE1;border-radius:6px;padding:0 8px;font:inherit;font-size:14px;color:#191C22;background:#FFFFFF;max-width:100%}
+.pp-sum{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+.pp-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid #D5DAE1;border-radius:999px;background:#FFFFFF;
+  color:#3A4250;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pp-chip b{font-variant-numeric:tabular-nums}
+.pp-chip[aria-pressed="true"]{border-color:#2F6AE8;background:#F0F5FF;color:#1F54C8;box-shadow:inset 0 0 0 1px #2F6AE8}
+.pp-chip .dot{width:9px;height:9px;border-radius:50%;flex:none;background:#C3C9D2}
+.pp-chip.ready .dot{background:#22A05A}
+.pp-chip.check .dot{background:#F5A524}
+.pp-chip.duplicate .dot{background:#A0A8B4}
+.pp-chip.excluded .dot{background:#C3C9D2}
+.pp-bar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;justify-content:space-between;min-width:0}
+.pp-bar .pp-info{font-size:13px;color:#5C6779;overflow-wrap:anywhere}
+.pp-bar>.b1{flex:none}
+
+/* ---------- PC 표 ---------- */
+.pp-wrap{border:1px solid #D9DFE8;border-radius:8px;background:#FFFFFF;overflow:auto;max-width:100%}
+.pp-t{width:100%;min-width:860px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px;line-height:1.35;color:#28303C}
+.pp-t th{position:sticky;top:0;z-index:2;background:#F1F4F8;color:#3C4657;font-weight:600;font-size:12px;letter-spacing:-.01em;text-align:left;
+  padding:8px 7px;border-bottom:1px solid #D6DDE7;white-space:nowrap;vertical-align:middle}
+.pp-t th.c{text-align:center}
+.pp-t td{padding:8px 7px;border-bottom:1px solid #EEF1F5;vertical-align:top;min-width:0}
+.pp-t tbody tr:last-child td{border-bottom:0}
+.pp-t th+th,.pp-t td+td{border-left:1px solid #F1F4F8}
+.pp-t tr.st-ready td:first-child{box-shadow:inset 3px 0 0 #22A05A}
+.pp-t tr.st-check td:first-child{box-shadow:inset 3px 0 0 #F5A524}
+.pp-t tr.st-duplicate td:first-child{box-shadow:inset 3px 0 0 #B4BCC8}
+.pp-t tr.st-excluded td:first-child{box-shadow:inset 3px 0 0 #CDD3DB}
+.pp-t tr.st-duplicate td{background:#FAFBFC;color:#6F7785}
+.pp-t tr.st-excluded td{background:#FAFBFC;color:#7A828F}
+.pp-t .pp-selc{text-align:center}
+.pp-t .pp-selc input{width:16px;height:16px;margin:2px 0 0;accent-color:#2F6AE8}
+
+/* ---------- 상태 칩 ---------- */
+.pp-st{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:2px 7px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;line-height:1.25}
+.pp-st.ready{background:#E4F6EA;color:#18733F}
+.pp-st.check{background:#FFF1CC;color:#8A5A00}
+.pp-st.duplicate{background:#EDF0F4;color:#5E6876}
+.pp-st.excluded{background:#F1F3F6;color:#6F7785}
+
+/* ---------- 행 내용 ---------- */
+.pp-no b{display:block;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em;overflow-wrap:anywhere}
+.pp-no small{display:block;font-size:11px;color:#7A828F;margin-top:2px;overflow-wrap:anywhere}
+.pp-tag{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:4px;background:#E7EEFD;color:#1F54C8;font-size:10.5px;font-weight:700;vertical-align:middle;white-space:nowrap}
+.pp-recip{font-weight:600;color:#191C22;overflow-wrap:anywhere;word-break:break-word}
+.pp-prod b{display:block;font-weight:600;color:#191C22;overflow-wrap:anywhere;word-break:break-word;font-size:12.5px;line-height:1.4}
+.pp-prod small{display:block;color:#7A828F;font-size:11px;margin-top:2px;overflow-wrap:anywhere}
+.pp-why{margin-top:4px;font-size:11.5px;color:#9A6200;font-weight:600;overflow-wrap:anywhere;line-height:1.4}
+.pp-why.gray{color:#6F7785;font-weight:500}
+.pp-why.blue{color:#5C6779;font-weight:500}
+.pp-dup{font-size:11.5px;color:#6F7785;overflow-wrap:anywhere}
+
+/* ---------- 입력 컨트롤 ---------- */
+.pp-itembtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:36px;padding:5px 8px;border:1px solid #D5DAE1;border-radius:6px;
+  background:#FFFFFF;text-align:left;font:inherit;color:#191C22;cursor:pointer;min-width:0}
+.pp-itembtn b{font-size:12.5px;font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.pp-itembtn small{font-size:11px;color:#7A828F;line-height:1.3}
+.pp-itembtn.empty{border-style:dashed;color:#8A5A00;border-color:#E6C36A;background:#FFFBF0}
+.pp-itembtn:hover{border-color:#9DB7EA}
+.pp-itembtn:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+.pp-qrow{display:flex;align-items:center;gap:4px;min-width:0}
+.pp-qty{width:48px;height:32px;border:1px solid #D5DAE1;border-radius:6px;padding:0 5px;font:inherit;font-size:13px;text-align:right;font-variant-numeric:tabular-nums;background:#FFFFFF;color:#191C22;min-width:0}
+.pp-qty:focus{outline:none;border-color:#2F6AE8;box-shadow:0 0 0 2px #E7EEFD}
+.pp-qrow span{font-size:12px;color:#5C6779;flex:none}
+.pp-fac{display:flex;align-items:center;flex-wrap:wrap;gap:2px 3px;margin-top:4px;font-size:11px;color:#5C6779;white-space:nowrap}
+.pp-fac input{width:44px;height:26px;border:1px solid #D5DAE1;border-radius:5px;padding:0 4px;font:inherit;font-size:11.5px;text-align:right;background:#FFFFFF;color:#191C22;min-width:0}
+.pp-fac input:focus{outline:none;border-color:#2F6AE8;box-shadow:0 0 0 2px #E7EEFD}
+.pp-whs{display:inline-flex;border:1px solid #D5DAE1;border-radius:6px;overflow:hidden;flex:none}
+.pp-whs button{border:0;background:#FFFFFF;color:#5A6678;height:28px;padding:0 8px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pp-whs button+button{border-left:1px solid #E0E5EC}
+.pp-whs button[aria-pressed="true"]{background:#E7EEFD;color:#1F54C8}
+.pp-lot{width:100%;height:30px;margin-top:4px;border:1px solid #D5DAE1;border-radius:6px;font:inherit;font-size:11.5px;color:#28303C;background:#FFFFFF;padding:0 4px;min-width:0}
+.pp-lot:focus{outline:none;border-color:#2F6AE8;box-shadow:0 0 0 2px #E7EEFD}
+.pp-nolot{display:block;margin-top:4px;font-size:11px;color:#8A93A0}
+.pp-acts{display:flex;flex-direction:column;gap:5px;align-items:stretch;min-width:0}
+.pp-chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#3A4250;cursor:pointer;white-space:nowrap}
+.pp-chk input{width:15px;height:15px;margin:0;accent-color:#2F6AE8;flex:none}
+.pp-mini{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 9px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;
+  color:#3A4250;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pp-mini:hover{background:#F4F7FB}
+.pp-mini.danger{color:#B01E1E;border-color:#E9B8B8}
+.pp-mini.p{background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF}
+.pp-mini.p:hover{background:#1F54C8}
+.pp-mini:disabled{opacity:.5;cursor:default}
+.pp-mini:focus-visible,.pp-chip:focus-visible,.pp-tabs button:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+.pp-dim{color:#9AA3B0;font-size:12px}
+.pp-lottxt{font-size:11.5px;color:#4C5869;overflow-wrap:anywhere;line-height:1.4}
+
+/* ---------- 휴대폰 카드 ---------- */
+.pp-cards{display:grid;gap:10px;min-width:0}
+.pp-card{border:1px solid #DCE2EA;border-radius:10px;background:#FFFFFF;padding:12px;min-width:0;display:flex;flex-direction:column;gap:9px;overflow-wrap:anywhere}
+.pp-card.st-ready{border-left:4px solid #22A05A}
+.pp-card.st-check{border-left:4px solid #F5A524}
+.pp-card.st-duplicate{border-left:4px solid #B4BCC8;background:#FAFBFC}
+.pp-card.st-excluded{border-left:4px solid #CDD3DB;background:#FAFBFC}
+.pp-ch{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;min-width:0}
+.pp-ch .pp-no{flex:1 1 120px;min-width:0}
+.pp-ch>.pp-sel{width:18px;height:18px;margin:2px 0 0;accent-color:#2F6AE8;flex:none}
+.pp-card .pp-prod b{font-size:14px}
+.pp-card .pp-prod small{font-size:12px}
+.pp-card .pp-why{font-size:12.5px}
+.pp-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pp-f>.fl{font-size:11.5px;color:#667181;font-weight:600}
+.pp-frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
+.pp-frow .pp-lot{flex:1 1 160px;width:auto;margin-top:0;height:36px;font-size:13px}
+.pp-card .pp-itembtn{min-height:44px;padding:7px 10px}
+.pp-card .pp-itembtn b{font-size:14px}
+.pp-card .pp-itembtn small{font-size:11.5px}
+.pp-card .pp-qty{width:74px;height:38px;font-size:16px}
+.pp-card .pp-fac{font-size:12.5px;flex-wrap:wrap}
+.pp-card .pp-fac input{width:60px;height:36px;font-size:15px}
+.pp-card .pp-qrow span{font-size:13.5px}
+.pp-card .pp-mini{min-height:38px;font-size:13px;padding:0 12px}
+.pp-card .pp-acts{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-top:2px;border-top:1px solid #EEF1F5}
+.pp-card .pp-whs button{height:36px;padding:0 14px;font-size:13px}
+.pp-card .pp-chk{font-size:13px;min-height:34px}
+
+/* ---------- 매칭 규칙 ---------- */
+.pp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 10px;align-items:end;border:1px solid #DFE4EB;border-radius:8px;padding:12px;background:#F9FBFE;min-width:0}
+.pp-form>label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:#667181;font-weight:600;min-width:0}
+.pp-form input[type="text"],.pp-form input[type="number"],.pp-form select{height:36px;border:1px solid #D5DAE1;border-radius:6px;padding:0 8px;font:inherit;font-size:13.5px;font-weight:400;color:#191C22;background:#FFFFFF;width:100%;min-width:0}
+.pp-form label.pp-chk{flex-direction:row;align-items:center;min-height:36px;font-size:12.5px;color:#3A4250;white-space:normal}
+.pp-form .pp-fitem{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pp-form .pp-fitem>.fl{font-size:11.5px;color:#667181;font-weight:600}
+.pp-form .pp-fbtns{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pp-rules{display:grid;gap:8px;min-width:0}
+.pp-rule{border:1px solid #DFE4EB;border-radius:8px;padding:10px 12px;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;background:#FFFFFF;min-width:0}
+.pp-rule .pp-ra{flex:1 1 190px;min-width:0}
+.pp-rule .pp-ra b{display:block;font-size:13.5px;overflow-wrap:anywhere}
+.pp-rule .pp-ra small{display:block;color:#7A828F;font-size:11.5px;overflow-wrap:anywhere}
+.pp-rmeta{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:#4C5869;align-items:center;min-width:0}
+.pp-rmeta .neg{color:#B01E1E}
+.pp-fbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+/* ---------- 품목 검색 창 ---------- */
+.pp-pick{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.pp-pick-bd{position:absolute;inset:0;background:rgba(17,22,30,.45)}
+.pp-pick-panel{position:relative;width:min(560px,100%);max-height:min(80vh,660px);background:#FFFFFF;border-radius:12px;display:flex;flex-direction:column;padding:12px 14px;box-shadow:0 20px 50px rgba(0,0,0,.25);box-sizing:border-box}
+.pp-pick-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pp-pick-h b{font-size:16px}
+.pp-pick-x{border:0;background:transparent;font-size:18px;padding:6px 8px;cursor:pointer;color:#5B6371}
+.pp-pick .srch{flex:none;min-width:0;margin:8px 0 6px}
+.pp-pick-sub{font-size:12px;color:#667181;margin-bottom:6px;overflow-wrap:anywhere}
+.pp-pick-list{overflow:auto;display:grid;gap:4px;padding:2px;min-height:80px;-webkit-overflow-scrolling:touch}
+.pp-pick-it{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:6px 8px;border:1px solid #E5E9F0;border-radius:8px;background:#FFFFFF;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.pp-pick-it:hover{border-color:#9DB7EA;background:#F5F9FF}
+.pp-pick-it .pp-pi{flex:1;min-width:0}
+.pp-pick-it b{display:block;font-size:13.5px;overflow-wrap:anywhere}
+.pp-pick-it small{display:block;font-size:11.5px;color:#7A828F;overflow-wrap:anywhere}
+
+/* ---------- 휴대폰 미세 조정 ---------- */
+@media (max-width:759px){
+  .pp-date{flex:1 1 100%;flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .pp-date input{flex:1 1 160px;min-width:0;height:38px;font-size:15px}
+  .pp-drop{padding:12px;flex-basis:100%}
+  .pp-bar>.b1{width:100%}
+  .pp-chip{min-height:38px;padding:0 11px;font-size:13px}
+  .pp-form{grid-template-columns:minmax(0,1fr)}
+  .pp-pick{padding:10px}
+  .pp-pick-panel{max-height:84vh}
+}
+@media (max-width:420px){
+  .pp-tabs button{font-size:13px;gap:4px;padding:5px 2px}
+  .pp-tabs .pp-n{min-width:18px;height:18px;padding:0 5px;font-size:11px}
+}
+@media (max-width:359px){
+  .pp-tabs button{font-size:12px;gap:3px}
+}

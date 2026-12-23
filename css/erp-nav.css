@@ -384,7 +384,7 @@
   .erp-nav.erp-editing .erpE-row.cat{min-height:46px;padding:4px 2px 4px 0;align-items:center}
   .erp-nav.erp-editing .erpE-catmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
   .erp-nav.erp-editing .erpE-catmain .erpE-name{flex:none;width:100%;height:22px;line-height:22px;font-size:13.5px;font-weight:500}
-  .erp-nav.erp-editing .erpE-badge{display:inline-flex;align-items:center;max-width:100%;height:18px;padding:0 6px;margin-left:3px;border:0;border-radius:4px;background:#EEF1F5;color:#6B7586;font:inherit;font-size:10.5px;font-weight:600;line-height:18px;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-sizing:border-box}
+  .erp-nav.erp-editing .erpE-badge{display:inline-flex;align-items:center;max-width:100%;height:18px;padding:0 5px;margin-left:3px;border:0;border-radius:4px;background:#EEF1F5;color:#6B7586;font:inherit;font-size:10px;font-weight:600;line-height:18px;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-sizing:border-box}
   .erp-nav.erp-editing .erpE-badge:hover{background:#E2E9F6;color:#1F54C8}
   .erp-nav.erp-editing .erpE-badge.on{background:#E7EEFD;color:#1F54C8}
   .erp-nav.erp-editing .erpE-item.cat.open > .erpE-row.cat{background:#F5F8FE}

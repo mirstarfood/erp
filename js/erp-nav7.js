@@ -515,7 +515,7 @@
       handleHtml() +
       '<span class="erpE-ic">' + svg(ICON[catIconOf(c)] || ICON.cat) + "</span>" +
       '<span class="erpE-catmain">' + nameHtml(c.name) +
-      '<button type="button" class="erpE-badge' + (open ? " on" : "") + '" data-edit="chips" data-id="' + E(c.id) + '" aria-expanded="' + open + '" title="연결 분류 편집">' + E(catBadge(c)) + "</button></span>" +
+      '<button type="button" class="erpE-badge' + (open ? " on" : "") + '" data-edit="chips" data-id="' + E(c.id) + '" aria-expanded="' + open + '" title="' + E(catBadge(c)) + ' · 연결 분류 편집">' + E(catBadge(c)) + "</button></span>" +
       eyeBtn(true, "cat", c.id, null) + "</div>" +
       (open ? chipsHtml(c, openTab) : "") + "</div>";
   }

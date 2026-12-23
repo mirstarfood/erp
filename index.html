@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=dpall1222">
+<link rel="stylesheet" href="css/erp.css?v=mvadj_step1223">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
@@ -624,7 +624,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=entryfix1222"></script>
+<script src="js/erp-nav.js?v=mvadj_step1223"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
 <script src="js/backend.js?v=guard1220b"></script>
 <script src="js/cal.js?v=prod1221c"></script>
@@ -1605,8 +1605,8 @@ function applyItem(it){
   e.ipq='';e.err='';
 }
 /* 2026-12-22: 휴대폰(≤759px) 입고·출고는 1단계(품목/로트 선택) → 2단계(정보 입력)로 전환합니다.
-   PC(≥760px)와 이동·조정은 기존 화면 그대로입니다. */
-function entryMobileStep(e){const x=e||st.ui.entry;return !PC_W()&&(x.mode==='in'||x.mode==='out')}
+   2026-12-23: 같은 2단계 규칙을 이동(해동·재냉동)·조정에도 적용합니다. PC(≥760px)는 기존 화면 그대로입니다. */
+function entryMobileStep(e){const x=e||st.ui.entry;return !PC_W()&&(x.mode==='in'||x.mode==='out'||x.mode==='thaw'||x.mode==='refreeze'||x.mode==='adj')}
 function entryRenderStep(){renderEntry();if(!PC_W())window.scrollTo(0,0)}
 function useItem(id){
   const it=st.items.get(id);if(!it)return;applyItem(it);
@@ -2611,12 +2611,12 @@ function route(){
       if(!fresh&&!prepare&&L&&(!pickable(L)||(m!=='adj'&&m!=='in'&&!(availOf(L)>1e-9))))next.lot='';
     }
     if(fresh)resetEntryVisit(st.ui.entry);
-    /* 휴대폰(≤759px): 입고·출고는 처음에 1단계(선택)로 시작합니다.
-       재고현황에서 특정 로트를 골라 출고로 들어온 경우(erpPendingOutLot)만 바로 2단계로 엽니다. */
+    /* 휴대폰(≤759px): 입고·출고·이동·조정은 처음에 1단계(선택)로 시작합니다.
+       재고현황에서 특정 로트를 골라 출고·해동·재냉동·조정으로 들어온 경우(erpPendingStep2)만 바로 2단계로 엽니다. */
     if(!PC_W()){
-      const cur=st.ui.entry;
+      const cur=st.ui.entry, pend=erpPendingStep2;
       if(nextMode!==e.mode)cur.mstep2=false;
-      else if(cur.mode==='out'&&erpPendingOutLot&&cur.lot===erpPendingOutLot)cur.mstep2=true;
+      else if(pend&&cur.mode===pend.mode&&cur.lot===pend.lot)cur.mstep2=true;
       else if(changed)cur.mstep2=false;
     }
   }else if(r==='master'&&al&&st.ui.master.tab!==al[1]){

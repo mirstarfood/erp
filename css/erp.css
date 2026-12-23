@@ -1310,7 +1310,8 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main .eg3 #itemPickRows>.ipnew{position:static;inset:auto;flex:none;min-height:44px;border-top:0}
 }
 /* 2026-12-22: 휴대폰(≤759px) 입고·출고 2단계 전환 —
-   1단계(mstep1)는 품목/로트 선택만, 2단계(mstep2)는 정보 입력만 표시한다. */
+   1단계(mstep1)는 품목/로트 선택만, 2단계(mstep2)는 정보 입력만 표시한다.
+   2026-12-23: 같은 mstep1/mstep2 규칙을 이동(해동·재냉동)·조정에도 그대로 씁니다. */
 @media (max-width:759px){
   #main .eg3.mstep1>.e-main{display:none}
   #main .eg3.mstep2>.e-side{display:none}
@@ -1814,6 +1815,8 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 
 /* ==========================================================================
    2026-12-22 (entryopen1222) — 휴대폰(≤759px) 입고·출고 등록 화면
+   2026-12-23 (mvadj_step1223): 같은 규칙을 이동(해동·재냉동)·조정 화면에도
+   그대로 적용했습니다(화면마다 새로 딴 규칙 없이 아래 선택자 공통 사용).
    재고현황·입출고내역과 같은 디자인·스크롤 규칙으로 통일합니다.
    1) .e-modes(입고·출고·이동·조정)를 분류 탭(.stock-category-tabs)과 같은
       파란 밑줄 탭으로 바꾸고 화면 맨 위에 sticky 고정.
@@ -1910,4 +1913,14 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main .eg3.mstep1 #lotList > .pick{min-height:56px;padding:10px 12px;box-sizing:border-box}
   #main .eg3.mstep1 #itemPickRows > .dempty{padding:16px 12px}
   #main .eg3.mstep1 #itemPickRows > .ipnew{min-height:48px;padding:12px;border-top:0}
+}
+@media (max-width:359px){
+  /* 320px 폭: 이동 1단계 제목('이동 · 해동/재냉동')이 길어 '오늘 등록내역' 버튼이
+     둘째 줄로 내려가지 않도록 한 줄에 맞춥니다(입고·출고·조정 제목은 그대로). */
+  #main:has(> .eg3.mv.mstep1) > .ph .ph-row{flex-wrap:nowrap;gap:8px}
+  #main:has(> .eg3.mv.mstep1) > .ph .ph-t{flex:1 1 auto;min-width:0}
+  #main:has(> .eg3.mv.mstep1) > .ph h1{font-size:19px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #main:has(> .eg3.mv.mstep1) > .ph .ph-a{flex:0 0 auto}
+  #main:has(> .eg3.mv.mstep1) > .ph .ph-a .todaybtn{padding:0 8px;font-size:11.5px;gap:4px}
+  #main:has(> .eg3.mv.mstep1) > .ph .ph-a .todaybtn b{font-size:11.5px}
 }

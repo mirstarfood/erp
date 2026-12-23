@@ -232,23 +232,27 @@ function erpOpenEntryLot(L,mode,ws){
     if(e.lot!==L.id||e.wh!==targetWh){e.q='';e.actual=''}
     setEntryCat(catOf(L));if(isM&&(mode==='out'||mode==='adj'))e.wh=targetWh;
     e.lot=L.id;e.search=String(L.n||'');e.err='';
-    /* 휴대폰(≤759px) 출고: 재고현황에서 고른 로트로 바로 2단계(출고 정보)를 엽니다. */
-    if(!window.matchMedia('(min-width:760px)').matches&&mode==='out')e.mstep2=true;
+    /* 휴대폰(≤759px): 재고현황에서 고른 로트로 출고·해동·재냉동·조정을 바로 2단계(정보 입력)로 엽니다. */
+    const narrow=!window.matchMedia('(min-width:760px)').matches;
+    if(narrow){e.mstep2=true;erpPendingStep2={mode,lot:L.id}}else erpPendingStep2=null;
     closeSheet();
     if(mode==='out')erpPendingOutLot=L.id;
   };
   if(PC_W()&&menuScreen!==h)go(h,apply);
   else{
     apply();
-    if(st.ui.route==='entry'&&location.hash==='#'+h){renderEntry();erpScrollToOutInfo()}else go(h);
+    if(st.ui.route==='entry'&&location.hash==='#'+h){entryRenderStep();erpScrollToOutInfo()}else go(h);
   }
   return true;
 }
 function erpPrioritizeLot(arr,e){const i=arr.findIndex(L=>L.id===e.lot);if(i>0)arr.unshift(arr.splice(i,1)[0]);return arr}
 
-/* One-shot navigation after a stock-detail 출고 shortcut. Keep the lot picker available above. */
+/* One-shot navigation after a stock-detail shortcut. Keep the lot picker available above. */
 let erpPendingOutLot=null;
+/* 휴대폰(≤759px): 재고현황에서 고른 로트로 출고·해동·재냉동·조정을 2단계로 열기 위한 1회성 표시. */
+let erpPendingStep2=null;
 function erpScrollToOutInfo(){
+  erpPendingStep2=null; /* route()의 모바일 2단계 판정에서 이미 썼으므로 1회성으로 지웁니다. */
   if(erpPendingOutLot===null)return;
   const id=erpPendingOutLot;erpPendingOutLot=null;
   if(st.ui.route!=='entry'||st.ui.entry.mode!=='out'||st.ui.entry.lot!==id)return;

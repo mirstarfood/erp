@@ -29,6 +29,7 @@
     items: "M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5L12 11.5l8.5-4M12 11.5v9",
     parts: "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7",
     edit: "M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4",
+    gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
     dup: "M8.5 8.5h10.5a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H8.5a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1zM5 15.5H4.5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1H15a1 1 0 0 1 1 1v.5"
   };
   var GROUP = [["M", "원료육"], ["P", "완제품"], ["S", "부재료"], ["K", "부자재"]];
@@ -73,7 +74,7 @@
           { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true }
         ]
       },
-      { id: "g_cat", k: "catgroup", label: "품목구분", ic: "cat", on: false },
+      { id: "g_cat", k: "catgroup", label: "재고분류", ic: "cat", on: true },
       { id: "report", k: "link", label: "분석·마감", href: "#report", r: "report", ic: "report", on: true },
       {
         id: "g_base", k: "group", label: "기초정보", ic: "base", on: true, kids: [
@@ -139,6 +140,9 @@
     });
     (Array.isArray(saved) ? saved : []).forEach(function (s) {
       if (!s || typeof s !== "object") return;
+      /* v22 (invcat1223): 예전에 꺼져 있던 [품목구분] 그룹은 저장값을 버리고
+         새 [재고분류] 기본값(표시 켬, 재고관리 바로 아래)으로 바꿔 넣습니다. */
+      if (s.id === "g_cat" && s.label === "품목구분") return;
       var d = null;
       def.forEach(function (z) { if (z.id === s.id) d = z; });
       if (d) {
@@ -150,7 +154,19 @@
         if (nd) { seen[nd.id] = 1; used[nd.id] = 1; out.push(nd); }
       }
     });
+    var hadInv = !!seen["g_cat"];
     def.forEach(function (d) { if (!seen[d.id]) out.push(nodeFromDef(d, null, used)); });
+    /* v22 (invcat1223): 예전에 저장해 둔 메뉴에는 없던 [재고분류]를 재고관리 바로 아래에 끼워 넣습니다.
+       (저장된 다른 메뉴 순서·표시는 그대로 지킵니다.) */
+    if (!hadInv) {
+      var inv = null;
+      out = out.filter(function (n) { if (n.id === "g_cat") { inv = n; return false; } return true; });
+      if (inv) {
+        var at = -1;
+        out.forEach(function (n, i) { if (n.id === "g_stock") at = i; });
+        if (at >= 0) out.splice(at + 1, 0, inv); else out.unshift(inv);
+      }
+    }
     return out;
   }
   /* 복제할 때 겹치지 않는 고유 ID: 원래 id + _2, _3 ... */
@@ -203,17 +219,44 @@
     /* v10: 품목구분 옆 작은 [편집]은 없앱니다(맨 위 [메뉴 편집] 하나로 통일). */
     return d;
   }
-  function editBtn() {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "erp-nav-edit";
-    b.id = "erpNavEditBtn";
-    b.setAttribute("data-nav", "open");
-    b.setAttribute("aria-haspopup", "dialog");
-    b.title = "사이드바 메뉴 편집(이름·순서·표시)";
-    b.setAttribute("aria-label", "사이드바 메뉴 편집");
-    b.innerHTML = svg(ICON.edit) + "<span>편집</span>";
-    return b;
+  /* v22 (invcat1223): 로고 옆 [편집] 버튼은 없앴고, 맨 아래 톱니바퀴(계정 줄)를 누르면
+     작은 메뉴 [전체설정] / [메뉴편집] 이 뜨도록 옮겼습니다. */
+  var acctPop = null;
+  function acctBtn() { return document.querySelector(".erp-nav .acct"); }
+  function closeAcctPop() {
+    if (acctPop && acctPop.parentNode) acctPop.parentNode.removeChild(acctPop);
+    acctPop = null;
+    var b = acctBtn();
+    if (b) b.setAttribute("aria-expanded", "false");
+  }
+  function placeAcctPop() {
+    if (!acctPop) return;
+    var b = acctBtn();
+    if (!b) { closeAcctPop(); return; }
+    var r = b.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) { closeAcctPop(); return; }
+    acctPop.style.left = Math.round(r.left) + "px";
+    acctPop.style.width = Math.round(r.width) + "px";
+    acctPop.style.bottom = Math.round(window.innerHeight - r.top + 6) + "px";
+  }
+  function openAcctPop() {
+    closeAcctPop();
+    var b = acctBtn();
+    if (!b) return;
+    var pop = document.createElement("div");
+    pop.id = "erpAcctPop";
+    pop.className = "erp-acct-pop";
+    pop.setAttribute("role", "menu");
+    pop.setAttribute("aria-label", "설정 메뉴");
+    pop.innerHTML =
+      '<button type="button" role="menuitem" data-acct data-nav="acctsettings">' + svg(ICON.gear) + "<span>전체설정</span></button>" +
+      '<button type="button" role="menuitem" data-nav="open" id="erpNavEditBtn">' + svg(ICON.edit) + "<span>메뉴편집</span></button>";
+    document.body.appendChild(pop);
+    acctPop = pop;
+    placeAcctPop();
+    b.setAttribute("aria-expanded", "true");
+    var first = pop.querySelector("button");
+    if (first) first.focus({ preventScroll: true });
   }
 
   function renderNav() {
@@ -227,12 +270,10 @@
       catBox.id = "erpCatList";
     }
     var frag = document.createDocumentFragment();
-    /* v13: 로고 헤더 줄(`MirstarFood ERP`) 오른쪽 끝에 작은 [✎ 편집] 하나만 둡니다.
-       아래 한 줄을 통째로 차지하던 큰 [메뉴 편집] 버튼은 없앴습니다(캘린더부터 바로 시작). */
+    /* v22: 로고 줄에는 로고와 이름만 둡니다(예전의 [✎ 편집] 버튼은 하단 톱니바퀴 메뉴로 이동). */
     var head = document.createElement("div");
     head.className = "erp-brandrow";
     if (brand) head.appendChild(brand);
-    head.appendChild(editBtn());
     frag.appendChild(head);
     model.forEach(function (n) {
       if (!n.on) return;
@@ -244,7 +285,16 @@
         frag.appendChild(catBox);
       }
     });
-    if (acct) frag.appendChild(acct);
+    if (acct) {
+      /* 하단 계정 줄 클릭은 바로 계정 창을 열지 않고 전체설정/메뉴편집 팝오버를 엽니다. */
+      acct.removeAttribute("data-acct");
+      acct.setAttribute("data-nav", "acctmenu");
+      acct.setAttribute("aria-haspopup", "menu");
+      acct.setAttribute("aria-expanded", acctPop ? "true" : "false");
+      acct.setAttribute("aria-label", "계정·설정 메뉴");
+      acct.title = "전체설정 · 메뉴편집";
+      frag.appendChild(acct);
+    }
     nav.replaceChildren(frag);
     if (window.ERPCats && ERPCats.render) ERPCats.render();
     if (typeof hiNav === "function") hiNav();
@@ -273,7 +323,7 @@
     draft = null; cats = null; err = "";
     var m = document.getElementById("modal");
     if (m) m.innerHTML = "";
-    var b = document.getElementById("erpNavEditBtn") || document.getElementById("erpCatEdit");
+    var b = document.getElementById("erpNavEditBtn") || document.getElementById("erpCatEdit") || acctBtn();
     if (b && b.focus) b.focus({ preventScroll: true });
   }
   function isOpen() {
@@ -348,15 +398,15 @@
     if (!m || !draft) return;
     m.innerHTML = '<div class="sheet modal v6 v7nav"><div class="bd" data-nav="close"></div>' +
       '<div class="panel" role="dialog" aria-modal="true" aria-labelledby="v7navT" tabindex="-1">' +
-      '<div class="sh-h"><h2 id="v7navT">사이드바 메뉴 편집<small>왼쪽 메뉴 전체의 이름·순서·표시를 바꿉니다. 품목구분 항목은 연결할 품목군도 고릅니다.</small></h2>' +
+      '<div class="sh-h"><h2 id="v7navT">사이드바 메뉴 편집<small>왼쪽 메뉴 전체의 이름·순서·표시를 바꿉니다. 재고분류 항목은 연결할 품목군도 고릅니다.</small></h2>' +
       '<button type="button" class="x" data-nav="close" aria-label="닫기">✕</button></div>' +
       '<div class="v7rows">' + rowsHtml() + "</div>" +
-      '<button type="button" class="v6-add" data-nav="addcat">+ 품목구분 카테고리 추가</button>' +
+      '<button type="button" class="v6-add" data-nav="addcat">+ 재고분류 항목 추가</button>' +
       (err ? '<p class="v6-err" role="alert">' + E(err) + "</p>" : "") +
       '<div class="v6-foot"><button type="button" class="b1" data-nav="reset">기본값 복원</button><span class="v6-grow"></span>' +
       '<button type="button" class="b1" data-nav="cancel">취소</button>' +
       '<button type="button" class="b1 p" data-nav="apply">적용</button></div>' +
-      '<p class="v6-note">그룹을 끄면 그 하위 항목도 함께 숨깁니다. 품목구분 카테고리를 왼쪽 목록에 보이려면 [품목구분] 그룹의 표시를 켜야 합니다. [기본값 복원]은 누르는 즉시 왼쪽 메뉴에 적용됩니다.</p>' +
+      '<p class="v6-note">그룹을 끄면 그 하위 항목도 함께 숨깁니다. 재고분류 항목을 왼쪽 목록에 보이려면 [재고분류] 그룹의 표시를 켜야 합니다. [기본값 복원]은 누르는 즉시 왼쪽 메뉴에 적용됩니다.</p>' +
       "</div></div>";
     var pnl = m.querySelector(".panel");
     if (pnl) pnl.focus({ preventScroll: true });
@@ -402,15 +452,15 @@
       }
     }
     for (var k = 0; k < cats.length; k++) {
-      if (!String(cats[k].name || "").trim()) return setErr("품목구분 " + (k + 1) + "번째 카테고리의 이름을 입력하세요.");
+      if (!String(cats[k].name || "").trim()) return setErr("재고분류 " + (k + 1) + "번째 항목의 이름을 입력하세요.");
       if (!cats[k].codes || !cats[k].codes.length) return setErr('"' + cats[k].name + '"의 연결 품목군을 하나 이상 고르세요.');
     }
-    /* v19: 왼쪽 목록에 보이려면 품목구분 그룹이 켜져 있어야 합니다(그룹 OFF + 카테고리 ON 이라는 보이지 않는 상태 방지). */
-    if (!cats.length) return setErr("품목구분 카테고리를 하나 이상 남겨 두세요.");
+    /* v19: 왼쪽 목록에 보이려면 재고분류 그룹이 켜져 있어야 합니다(그룹 OFF + 항목 ON 이라는 보이지 않는 상태 방지). */
+    if (!cats.length) return setErr("재고분류 항목을 하나 이상 남겨 두세요.");
     var catGrpOn = false, anyCatOn = false;
     draft.forEach(function (n) { if (n.k === "catgroup" && n.on !== false) catGrpOn = true; });
     cats.forEach(function (c) { if (c.on !== false) anyCatOn = true; });
-    if (anyCatOn && !catGrpOn) return setErr("왼쪽 목록에 표시할 카테고리가 켜져 있습니다. '품목구분' 그룹의 표시를 켜거나, 카테고리 표시를 끄세요.");
+    if (anyCatOn && !catGrpOn) return setErr("왼쪽 목록에 표시할 항목이 켜져 있습니다. '재고분류' 그룹의 표시를 켜거나, 항목 표시를 끄세요.");
     var next = draft.map(function (n) {
       var o = { id: n.id, k: n.k, ic: n.ic, label: cleanLabel(n.label), on: n.on !== false };
       if (n.href) o.href = n.href;
@@ -455,7 +505,7 @@
     cats.forEach(function (c) { used[c.id] = 1; });
     var id;
     do { id = "c" + Math.random().toString(36).slice(2, 7); } while (used[id]);
-    cats.push({ id: id, name: "새 카테고리", codes: [], on: true });
+    cats.push({ id: id, name: "새 분류", codes: [], on: true });
     err = "";
     renderModal();
     var p = 0;
@@ -468,8 +518,15 @@
     var el = ev.target.closest("[data-nav]");
     if (!el) return;
     var act = el.getAttribute("data-nav");
+    if (act === "acctmenu") {
+      ev.preventDefault();
+      if (acctPop) closeAcctPop(); else openAcctPop();
+      return;
+    }
+    if (act === "acctsettings") { closeAcctPop(); return; }
     if (act === "open") {
       ev.preventDefault();
+      closeAcctPop();
       try { if (typeof moreMenu === "function") moreMenu(false); } catch (e) {}
       openEditor();
       return;
@@ -577,8 +634,34 @@
     focusRow(l.t, l.i, l.t === "top" ? null : l.p, "on");
   });
 
+  /* 하단 톱니바퀴 팝오버: 바깥 클릭·Escape 로 닫기.
+     재고현황·입출고내역 표 행 클릭은 erp-v7.js 가 캡처 단계에서 전파를 멈추므로,
+     이 닫기 처리도 캡처 단계로 먼저 받습니다(erp-nav7 이 erp-v7 보다 먼저 등록됨). */
+  document.addEventListener("click", function (ev) {
+    if (!acctPop) return;
+    var t = ev.target;
+    if (t && acctPop.contains(t)) return;
+    if (t && t.closest && t.closest(".erp-nav .acct")) return;
+    closeAcctPop();
+  }, true);
+  document.addEventListener("scroll", function (ev) {
+    if (!acctPop) return;
+    var t = ev.target;
+    if (t === document || (t && t.closest && t.closest(".erp-nav"))) placeAcctPop();
+  }, true);
+  window.addEventListener("resize", function () { if (acctPop) placeAcctPop(); });
+
   document.addEventListener("keydown", function (ev) {
-    if (ev.key !== "Escape" || !isOpen()) return;
+    if (ev.key !== "Escape") return;
+    if (acctPop && !isOpen()) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var b = acctBtn();
+      closeAcctPop();
+      if (b && b.focus) b.focus({ preventScroll: true });
+      return;
+    }
+    if (!isOpen()) return;
     ev.preventDefault();
     ev.stopPropagation();
     closeEditor();

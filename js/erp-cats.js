@@ -8,7 +8,9 @@
 (function () {
   "use strict";
 
-  var KEY = "erp.cats7";
+  /* v22 (2026-12-23, invcat1223): 왼쪽 [재고분류] 기본 두 항목(원료육·규격제품)이 켜진 상태로 시작하도록
+     저장 키를 올립니다. 예전에 켜 둔 적 없는 기본값(전부 꺼짐)이 저장돼 있어도 새 기본값을 씁니다. */
+  var KEY = "erp.cats8";
   var SELKEY = "erp.cat";
   var GROUP = [["M", "원료육"], ["P", "완제품"], ["S", "부재료"], ["K", "부자재"]];
   var GN = { M: "원료육", P: "완제품", S: "부재료", K: "부자재" };
@@ -46,15 +48,15 @@
 
   /* ---------------------------------------------------------------- 저장·불러오기 */
   function defaults() {
-    /* v14: 왼쪽 [품목구분]은 상단 분류 탭과 겹치지 않게 기본값을 꺼짐(OFF)으로 둡니다.
-       메뉴 편집에서 스위치를 켜면 왼쪽 사이드바에 나타납니다.
-       규격제품(경리나라 바코드 기준 = 완제품 + 부재료 + 부자재)도 미리 만들어 둡니다. */
+    /* v22 (invcat1223): 왼쪽 [재고분류] 기본 표시 = 원료육 · 규격제품 딱 두 개.
+       완제품 · 부재료 · 부자재는 꺼 둔 상태로 두고, 메뉴편집에서 켜면 왼쪽에 나타납니다.
+       규격제품은 저장할 때도 기존 코드(P·S·K) 그대로라 4대 분류 규칙은 바뀌지 않습니다. */
     return [
-      { id: "M", name: "원료육", codes: ["M"], on: false },
+      { id: "M", name: "원료육", codes: ["M"], on: true },
+      { id: "G", name: "규격제품", codes: ["P", "S", "K"], on: true },
       { id: "P", name: "완제품", codes: ["P"], on: false },
       { id: "S", name: "부재료", codes: ["S"], on: false },
-      { id: "K", name: "부자재", codes: ["K"], on: false },
-      { id: "G", name: "규격제품", codes: ["P", "S", "K"], on: false }
+      { id: "K", name: "부자재", codes: ["K"], on: false }
     ];
   }
   function isGroup(k) {
@@ -140,19 +142,19 @@
   function visible() {
     return cats.filter(function (c) { return c.on; }).map(function (c) { return [c.id, c.name || autoName(c.codes)]; });
   }
-  /* v14: 사이드바 [품목구분] 표시(on)는 왼쪽 메뉴에만 쓰고, 화면 안 분류 탭
-     (전체·원료육·완제품·부재료·부자재)은 기본 품목군 4개를 늘 보여 줍니다(휴대폰도 그대로).
-     규격제품·새 카테고리는 왼쪽에서 켠 경우에만 탭에도 더해집니다. */
+  /* v22: 화면 안 상단 분류 탭(전체·원료육·완제품·부재료·부자재)은 늘 4대 품목군 그대로 둡니다.
+     왼쪽 [재고분류]에 켠 항목(규격제품·완제품 등)은 사이드바 필터로만 쓰이고,
+     상단 탭 구성은 바꾸지 않습니다(휴대폰·PC 탭 모양 그대로). */
   function isBuiltinCat(c) { return !!c && (c.id === "M" || c.id === "P" || c.id === "S" || c.id === "K"); }
   function tabCats() {
-    return cats.filter(function (c) { return isBuiltinCat(c) || c.on; })
+    return cats.filter(isBuiltinCat)
       .map(function (c) { return [c.id, c.name || autoName(c.codes)]; });
   }
 
   /* ---------------------------------------------------------------- 사이드바 */
   function listHtml() {
     var on = cats.filter(function (c) { return c.on; });
-    if (!on.length) return '<div class="erp-cat-empty">표시하는 카테고리가 없습니다. 위 [편집]에서 켜세요.</div>';
+    if (!on.length) return '<div class="erp-cat-empty">표시하는 항목이 없습니다. 위 톱니바퀴의 [메뉴편집]에서 켜세요.</div>';
     return on.map(function (c) {
       var name = c.name || autoName(c.codes);
       return '<a class="erp-mid" href="#stock" data-r="cat" data-act="catStock" data-v="' + esc(c.id) + '" title="' + esc(name) + '">' +
@@ -460,6 +462,11 @@
       persist();
       var target = st.ui.cat;
       if (!known(target)) target = "all";
+      /* v22: 왼쪽에서 숨긴 항목이 계속 필터로 남지 않도록, 고른 항목이 꺼졌으면 전체로 돌립니다. */
+      if (target !== "all") {
+        var tc = byId(target);
+        if (!tc || tc.on === false) target = "all";
+      }
       st.ui.cat = target;
       saveCat(target);
       renderSidebar();

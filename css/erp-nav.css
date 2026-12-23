@@ -133,3 +133,25 @@
   #main > .stock-category-tabs.mtabs.ms-open ~ .tb1 .srch,
   #main > .stock-category-tabs.mtabs.ms-open ~ .eg3 .led-side .side-tools > .srch{visibility:hidden}
 }
+
+/* ==========================================================================
+   2026-12-23 (invcat1223) — 하단 계정 줄 톱니바퀴 팝오버(전체설정 / 메뉴편집)
+   로고 옆 [편집] 버튼을 없애고 이곳으로 옮겼습니다. 팝오버는 클릭할 때만
+   body 에 붙으므로 PC(≥760px) 밖 화면에는 아무 영향이 없습니다.
+   ========================================================================== */
+@media (min-width:760px){
+  /* v22: 재고분류 섹션이 더해져도 1280×720 화면에서 맨 아래 계정 줄까지 한 번에 보이도록
+     사이드바 안쪽 여백만 조금 줄입니다(항목 간격·글자 크기는 그대로). */
+  .nav.erp-nav{padding-top:12px;padding-bottom:6px}
+  .erp-nav .erp-major-group{margin-top:6px}
+  .erp-nav .acct[aria-expanded="true"]{background:#E9EDF3}
+}
+.erp-acct-pop{position:fixed;z-index:75;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;
+  min-width:150px;padding:5px;border:1px solid #DCE2EA;border-radius:10px;background:#FFFFFF;
+  box-shadow:0 12px 28px -10px rgba(17,22,30,.28),0 2px 6px rgba(17,22,30,.06)}
+.erp-acct-pop button{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 9px;border:0;border-radius:7px;
+  background:transparent;color:#283243;font:inherit;font-size:13.5px;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer}
+.erp-acct-pop button:hover{background:#EEF2F7;color:#1F54C8}
+.erp-acct-pop button:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+.erp-acct-pop .i2{width:16px;height:16px;color:#6B7586}
+.erp-acct-pop button:hover .i2{color:#1F54C8}

@@ -1675,3 +1675,13 @@
     border-bottom-left-radius:0 !important;border-bottom-right-radius:0 !important;
   }
 }
+
+/* ===== catcol_navedit1223 (2026-12-23): 품목관리 PC 표 대분류·소분류 열 =====
+   구분 옆에 대분류·소분류를 추가하면서 12열이 됩니다. 1280px에서도 가로로 넘치지 않게
+   셀 좌우 여백을 조금 줄이고, 긴 분류 이름은 말줄임으로 자릅니다. */
+@media (min-width:900px){
+  #masterBody .mitems th,#masterBody .mitems td{padding-left:10px}
+  #masterBody .mitems th:first-child,#masterBody .mitems td:first-child{padding-left:0}
+  #masterBody .mitems td.mcat{white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:ellipsis;color:#3A4250}
+  #masterBody .stk-body:has(.mitems){overflow-x:auto}
+}

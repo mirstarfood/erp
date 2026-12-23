@@ -226,3 +226,82 @@
 .erp-acct-pop button:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
 .erp-acct-pop .i2{width:16px;height:16px;color:#6B7586}
 .erp-acct-pop button:hover .i2{color:#1F54C8}
+
+/* ==========================================================================
+   2026-12-23 (catcol_navedit1223) — 사이드바 인라인 메뉴편집 모드
+   .erp-nav.erp-editing 일 때만 적용되어 일반 사이드바·모바일에는 닿지 않습니다.
+   ========================================================================== */
+@media (min-width:760px){
+  .nav.erp-nav.erp-editing{position:relative;padding:10px 8px 10px;gap:0}
+  .nav.erp-nav.erp-editing > .erp-brandrow{margin:0 4px 6px;padding:0}
+  .nav.erp-nav.erp-editing > .erp-brandrow > a.brand{min-height:40px}
+  .erp-nav .erpE-banner{display:flex;align-items:center;gap:6px;flex:none;margin:0 0 6px;padding:6px 8px;border:1px solid #C9D6F0;border-radius:6px;background:#EEF4FF;color:#1F54C8;font-size:12.5px;font-weight:700;line-height:1.2}
+  .erp-nav .erpE-banner small{margin-left:auto;font-size:11px;font-weight:500;color:#5C76A8}
+  .erp-nav .erpE-banner .i2{width:15px;height:15px}
+  .erp-nav .erpE-toplist{display:flex;flex-direction:column;flex:none;min-width:0}
+  .erp-nav .erpE-item{min-width:0}
+  .erp-nav .erpE-row{display:flex;align-items:center;gap:4px;min-width:0;height:34px;padding:0 4px 0 2px;border-radius:6px;box-sizing:border-box;background:transparent}
+  .erp-nav .erpE-row:hover{background:#EEF2F7}
+  .erp-nav .erpE-row.top{height:36px}
+  .erp-nav .erpE-row.top .erpE-name{font-size:15px;font-weight:700;color:#283243}
+  .erp-nav .erpE-row.kid,.erp-nav .erpE-row.cat{height:32px;padding-left:0}
+  .erp-nav .erpE-row.dragging{opacity:.35}
+  .erp-nav .erpE-handle{display:grid;place-items:center;width:14px;height:28px;flex:none;color:#A0A8B5;cursor:grab}
+  .erp-nav .erpE-handle.pad{visibility:hidden}
+  .erp-nav .erpE-handle .i2{width:14px;height:14px;stroke-width:2.6}
+  .erp-nav .erpE-row:active .erpE-handle{cursor:grabbing}
+  .erp-nav .erpE-ic{display:grid;place-items:center;width:18px;height:18px;flex:none;color:#7A828F}
+  .erp-nav .erpE-ic .i2{width:17px;height:17px}
+  .erp-nav .erpE-name{flex:1 1 auto;min-width:0;display:block;padding:0 2px;border:0;background:transparent;text-align:left;font:inherit;font-size:14px;font-weight:500;color:#3A4250;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text;height:26px;line-height:26px;border-radius:4px}
+  .erp-nav .erpE-name:hover{background:#E7EEFD}
+  .erp-nav .erpE-name.static{cursor:default;font-weight:600;color:#5A6678}
+  .erp-nav .erpE-name.static:hover{background:transparent}
+  .erp-nav .erpE-nameinp{flex:1 1 auto;min-width:0;width:100%;height:26px;box-sizing:border-box;padding:0 4px;border:1px solid #2F6AE8;border-radius:5px;background:#FFFFFF;color:#191C22;font:inherit;font-size:14px;font-weight:600;line-height:24px;box-shadow:0 0 0 2px #E7EEFD;outline:none}
+  .erp-nav .erpE-act,.erp-nav .erpE-eye{flex:none;display:grid;place-items:center;width:22px;height:26px;padding:0;border:0;border-radius:5px;background:transparent;color:#7A828F;cursor:pointer}
+  .erp-nav .erpE-act:hover,.erp-nav .erpE-eye:hover{background:#E1E8F5;color:#1F54C8}
+  .erp-nav .erpE-act .i2,.erp-nav .erpE-eye .i2{width:15px;height:15px;stroke-width:1.8}
+  .erp-nav .erpE-act.on{color:#1F54C8;background:#E7EEFD}
+  .erp-nav .erpE-x:hover{background:#FBE9E9;color:#B23B3B}
+  .erp-nav .erpE-eye.off{color:#A9B1BE}
+  .erp-nav .erpE-fixedtag{flex:none;margin-right:22px;padding:1px 5px;border-radius:4px;background:#EEF2F7;color:#8A94A6;font-size:10.5px;font-weight:600}
+  .erp-nav .erpE-children{display:flex;flex-direction:column;min-width:0;margin:0 0 2px 10px;padding-left:8px;border-left:1px solid #E1E5EB}
+  .erp-nav .erpE-catlist{margin-left:10px}
+  .erp-nav .erpE-empty{padding:4px 6px;font-size:11.5px;color:#9AA3B2}
+  .erp-nav .erpE-chips{margin:0 0 4px 2px;padding:6px;border:1px solid #D6E2F8;border-radius:6px;background:#F3F7FE}
+  .erp-nav .erpE-chiprow{display:flex;flex-wrap:wrap;gap:4px}
+  .erp-nav .erpE-chip{height:24px;padding:0 8px;border:1px solid #CBD5E1;border-radius:12px;background:#FFFFFF;color:#5A6678;font:inherit;font-size:11.5px;font-weight:500;white-space:nowrap;cursor:pointer}
+  .erp-nav .erpE-chip:hover{background:#F0F5FF}
+  .erp-nav .erpE-chip[aria-pressed="true"]{background:#E7EEFD;border-color:#A9C0F2;color:#1F54C8;font-weight:700}
+  .erp-nav .erpE-chipfoot{display:flex;align-items:center;gap:6px;margin-top:5px;min-width:0}
+  .erp-nav .erpE-chipsum{flex:1 1 auto;min-width:0;font-size:11px;color:#6B7A91;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .erp-nav .erpE-chipdel{flex:none;display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 6px;border:1px solid #E5C7C7;border-radius:5px;background:#FFFFFF;color:#B23B3B;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+  .erp-nav .erpE-chipdel:hover{background:#FDF1F1}
+  .erp-nav .erpE-chipdel .i2{width:11px;height:11px}
+  .erp-nav .erpE-hidden{flex:none;margin-top:auto;border-top:1px solid #E1E5EB;padding-top:5px}
+  .erp-nav .erpE-hiddenhead{display:flex;align-items:center;justify-content:space-between;width:100%;height:32px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:#5A6678;font:inherit;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer}
+  .erp-nav .erpE-hiddenhead:hover{background:#EEF2F7}
+  .erp-nav .erpE-chevs{display:grid;place-items:center;transition:transform .12s}
+  .erp-nav .erpE-hiddenhead[aria-expanded="false"] .erpE-chevs{transform:rotate(-90deg)}
+  .erp-nav .erpE-chevs .i2{width:14px;height:14px}
+  .erp-nav .erpE-hiddenlist{display:flex;flex-direction:column;padding:2px 0 4px}
+  .erp-nav .erpE-hrow{display:flex;align-items:center;gap:5px;min-width:0;height:30px;padding:0 4px 0 8px;border-radius:5px;color:#7C8798}
+  .erp-nav .erpE-hrow:hover{background:#EEF2F7}
+  .erp-nav .erpE-hrow .erpE-ic{width:16px;height:16px;color:#9AA3B2}
+  .erp-nav .erpE-hrow .erpE-ic .i2{width:15px;height:15px}
+  .erp-nav .erpE-hname{flex:1 1 auto;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .erp-nav .erpE-hctx{flex:none;font-size:10.5px;color:#A0A8B5}
+  .erp-nav .erpE-bar{position:sticky;bottom:-10px;z-index:6;display:flex;flex-direction:column;gap:6px;flex:none;margin:8px -8px -10px;padding:8px;background:#F7F8FA;border-top:1px solid #E1E5EB}
+  .erp-nav .erpE-add{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;border:1px dashed #A9BEE6;border-radius:6px;background:#F8FBFF;color:#1F54C8;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+  .erp-nav .erpE-add:hover{background:#EDF4FF}
+  .erp-nav .erpE-add .i2{width:14px;height:14px}
+  .erp-nav .erpE-bar2{display:flex;align-items:center;gap:5px}
+  .erp-nav .erpE-grow{flex:1 1 auto}
+  .erp-nav .erpE-btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:31px;padding:0 8px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#3A4250;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+  .erp-nav .erpE-btn:hover{background:#EEF2F7}
+  .erp-nav .erpE-btn.primary{background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF}
+  .erp-nav .erpE-btn.primary:hover{background:#1F54C8}
+  .erp-nav .erpE-reset{padding:0 6px}
+  .erp-nav .erpE-reset .i2{width:12px;height:12px}
+  .erp-nav .erpE-dropline{position:absolute;left:14px;right:10px;height:2px;margin-top:-1px;border-radius:1px;background:#2F6AE8;box-shadow:0 0 0 1px rgba(47,106,232,.18);pointer-events:none;z-index:9;display:none}
+  .erp-nav .erpE-dropline::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#2F6AE8}
+}

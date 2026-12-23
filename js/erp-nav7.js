@@ -49,7 +49,9 @@
     P: "M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5L12 11.5l8.5-4M12 11.5v9",
     S: "M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0c0-4.4 6-10.8 6-10.8z",
     K: "M3 10.5L12 4l9 6.5V20H3zM7.5 20v-5.5h9V20M7.5 17.2h9",
-    G: "M4 5v14M7.5 5v14M11 5v14M14.5 5v14M18 5v14M20.5 5v14"
+    G: "M4 5v14M7.5 5v14M11 5v14M14.5 5v14M18 5v14M20.5 5v14",
+    BIG: "M3.5 6.5h5.2l1.8 2h10V19.5h-17z",
+    SMALL: "M4 7h16M4 12h16M4 17h10"
   };
   var GROUP = [["M", "원료육"], ["P", "완제품"], ["S", "부재료"], ["K", "부자재"]];
   var GN = { M: "원료육", P: "완제품", S: "부재료", K: "부자재" };
@@ -79,7 +81,30 @@
     return codes && codes.length ? codes.map(function (k) { return GN[k] || k; }).join("+") : "연결 없음";
   }
   function catIconOf(c) {
-    return c && isSpec(c.codes) ? "G" : (c && c.codes && c.codes[0]) || "";
+    if (!c) return "";
+    if (c.kind === "big") return "BIG";
+    if (c.kind === "small") return "SMALL";
+    return isSpec(c.codes) ? "G" : (c.codes && c.codes[0]) || "";
+  }
+  /* v26 (tabedit_navpro1223): 대분류·소분류 분류도 사이드바 항목이 됩니다. */
+  function catBadge(c) {
+    if (!c) return "";
+    if (c.kind === "big") return "대분류:" + (c.bigCat || "");
+    if (c.kind === "small") return "소분류:" + (c.smallCat || "");
+    return codesName(c.codes || []);
+  }
+  function catKindLabel(c) {
+    return c && c.kind === "big" ? "대분류" : c && c.kind === "small" ? "소분류" : "기본";
+  }
+  function catAutoName(c) {
+    if (c.kind === "big") return c.bigCat || "";
+    if (c.kind === "small") return c.smallCat || "";
+    return isSpec(c.codes) ? "규격제품" : (c.codes && c.codes.length ? codesName(c.codes) : "");
+  }
+  function catValues(kind) {
+    if (window.ERPCats && ERPCats.values) return ERPCats.values(kind);
+    return kind === "big" ? ["수리·유지보수", "비품·설비", "소모품", "물류비", "용역·기타비용", "임가공", "기타"]
+      : ["돈육", "우육", "계육", "양육", "향신료", "소스", "포장필름·봉투", "라벨", "보냉재"];
   }
   function svg(d) {
     return '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -110,13 +135,8 @@
     ];
   }
   function catDefaults() {
-    return [
-      { id: "M", name: "원료육", codes: ["M"], on: true },
-      { id: "P", name: "완제품", codes: ["P"], on: true },
-      { id: "S", name: "부재료", codes: ["S"], on: true },
-      { id: "K", name: "부자재", codes: ["K"], on: true },
-      { id: "G", name: "규격제품", codes: ["P", "S", "K"], on: false }
-    ];
+    if (window.ERPCats && ERPCats.defaults) return ERPCats.defaults();
+    return [];
   }
   function cleanLabel(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 20); }
   function cloneModel(list) {
@@ -132,7 +152,7 @@
   }
   function cloneCats() {
     return (window.ERPCats ? ERPCats.list() : []).map(function (c) {
-      return { id: c.id, name: c.name, codes: c.codes.slice(), on: c.on !== false };
+      return { id: c.id, name: c.name, kind: c.kind || "code", codes: (c.codes || []).slice(), bigCat: c.bigCat || "", smallCat: c.smallCat || "", on: c.on !== false };
     });
   }
 
@@ -357,12 +377,14 @@
 
   /* ================================================================ 인라인 편집 모드 */
   var editing = false, draft = null, catsDraft = null;
-  var expandedChips = {}, hiddenOpen = false;
+  var catPanel = {}, hiddenOpen = false;
   var dstate = null, dropTarget = null;
   var lastDownBtn = false;
 
   function cloneCatsFrom(list) {
-    return (list || []).map(function (c) { return { id: c.id, name: c.name, codes: (c.codes || []).slice(), on: c.on !== false }; });
+    return (list || []).map(function (c) {
+      return { id: c.id, name: c.name, kind: c.kind || "code", codes: (c.codes || []).slice(), bigCat: c.bigCat || "", smallCat: c.smallCat || "", on: c.on !== false };
+    });
   }
   function findTop(id) { for (var i = 0; i < draft.length; i++) if (draft[i].id === id) return draft[i]; return null; }
   function findKid(parentId, id) {
@@ -380,7 +402,7 @@
     accountEl = document.querySelector(".erp-nav .acct") || accountEl;
     draft = cloneModel(model);
     catsDraft = cloneCats();
-    expandedChips = {};
+    catPanel = {};
     hiddenOpen = false;
     dstate = null; dropTarget = null;
     editing = true;
@@ -391,7 +413,7 @@
   }
   function teardown() {
     editing = false; draft = null; catsDraft = null;
-    expandedChips = {}; hiddenOpen = false;
+    catPanel = {}; hiddenOpen = false;
     dstate = null; dropTarget = null; lastDownBtn = false;
     hideDropLine();
     var nav = document.querySelector(".erp-nav");
@@ -461,36 +483,56 @@
       vis.map(catRowHtml).join("") +
       (vis.length ? "" : '<div class="erpE-empty">표시하는 재고분류가 없습니다</div>') + "</div>";
   }
-  function chipsHtml(c) {
-    return '<div class="erpE-chips" data-cat="' + E(c.id) + '"><div class="erpE-chiprow">' +
-      CHIPS.map(function (g) {
-        return '<button type="button" class="erpE-chip" data-edit="chip" data-g="' + g[0] + '" aria-pressed="' + chipOn(g[0], c.codes) + '">' + g[1] + "</button>";
-      }).join("") +
-      '</div><div class="erpE-chipfoot"><span class="erpE-chipsum">' + E(codesName(c.codes)) + "</span>" +
+  function chipsHtml(c, tab) {
+    var tabs = [["code", "구분"], ["big", "대분류"], ["small", "소분류"]];
+    var body;
+    if (tab === "code") {
+      body = CHIPS.map(function (g) {
+        var on = c.kind === "code" && chipOn(g[0], c.codes);
+        return '<button type="button" class="erpE-chip" data-edit="chip" data-tab="code" data-g="' + g[0] + '" aria-pressed="' + on + '">' + g[1] + "</button>";
+      }).join("");
+    } else {
+      var field = tab === "big" ? "bigCat" : "smallCat";
+      var cur = c.kind === tab ? (c[field] || "") : "";
+      body = catValues(tab).map(function (v) {
+        return '<button type="button" class="erpE-chip" data-edit="chip" data-tab="' + tab + '" data-v="' + E(v) + '" aria-pressed="' + (cur === v) + '">' + E(v) + "</button>";
+      }).join("");
+    }
+    return '<div class="erpE-chips" data-cat="' + E(c.id) + '">' +
+      '<div class="erpE-ctabs" role="tablist" aria-label="분류 방식">' +
+      tabs.map(function (t) {
+        return '<button type="button" class="erpE-ctab" role="tab" data-edit="ctab" data-id="' + E(c.id) + '" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + "</button>";
+      }).join("") + "</div>" +
+      '<div class="erpE-chiprow" role="group">' + body + "</div>" +
+      '<div class="erpE-chipfoot"><span class="erpE-chipsum">' + E(catBadge(c)) + "</span>" +
       '<button type="button" class="erpE-chipdel" data-edit="delcat" data-id="' + E(c.id) + '" aria-label="분류 삭제" title="이 재고분류 항목 삭제">' + svg(ICON.x) + "<span>삭제</span></button></div></div>";
   }
   function catRowHtml(c) {
-    var open = !!expandedChips[c.id];
-    return '<div class="erpE-item cat" data-item-id="' + E(c.id) + '">' +
+    var openTab = catPanel[c.id] || "";
+    var open = !!openTab;
+    return '<div class="erpE-item cat' + (open ? " open" : "") + '" data-item-id="' + E(c.id) + '">' +
       '<div class="erpE-row cat" draggable="true" data-row-level="cat" data-id="' + E(c.id) + '" data-parent="g_cat">' +
       handleHtml() +
       '<span class="erpE-ic">' + svg(ICON[catIconOf(c)] || ICON.cat) + "</span>" +
-      nameHtml(c.name) +
-      '<button type="button" class="erpE-act' + (open ? " on" : "") + '" data-edit="chips" data-id="' + E(c.id) + '" aria-label="연결 품목군 편집" aria-expanded="' + open + '" title="연결 품목군">' + svg(ICON.tag) + "</button>" +
+      '<span class="erpE-catmain">' + nameHtml(c.name) +
+      '<button type="button" class="erpE-badge' + (open ? " on" : "") + '" data-edit="chips" data-id="' + E(c.id) + '" aria-expanded="' + open + '" title="연결 분류 편집">' + E(catBadge(c)) + "</button></span>" +
       eyeBtn(true, "cat", c.id, null) + "</div>" +
-      (open ? chipsHtml(c) : "") + "</div>";
+      (open ? chipsHtml(c, openTab) : "") + "</div>";
   }
   function hiddenItems() {
     var out = [];
     draft.forEach(function (n) {
-      if (n.on === false) { out.push({ level: "top", id: n.id, parent: null, label: n.label, ic: n.ic, ctx: "" }); return; }
+      if (n.on === false) {
+        out.push({ level: "top", id: n.id, parent: null, label: n.label, ic: n.ic, type: n.k === "group" || n.k === "catgroup" ? "그룹" : "메뉴" });
+        return;
+      }
       if (n.k === "group") {
         n.kids.forEach(function (k) {
-          if (k.on === false) out.push({ level: "kid", id: k.id, parent: n.id, label: k.label, ic: k.ic, ctx: n.label });
+          if (k.on === false) out.push({ level: "kid", id: k.id, parent: n.id, label: k.label, ic: k.ic, type: cleanLabel(n.label) });
         });
       } else if (n.k === "catgroup") {
         catsDraft.forEach(function (c) {
-          if (c.on === false) out.push({ level: "cat", id: c.id, parent: null, label: c.name, ic: catIconOf(c) || "cat", ctx: n.label });
+          if (c.on === false) out.push({ level: "cat", id: c.id, parent: null, label: c.name, ic: catIconOf(c) || "cat", type: catKindLabel(c) });
         });
       }
     });
@@ -499,14 +541,14 @@
   function hiddenHtml() {
     var hid = hiddenItems();
     var h = '<div class="erpE-hidden"><button type="button" class="erpE-hiddenhead" data-edit="hidden" aria-expanded="' + hiddenOpen + '">' +
-      "<span>숨긴 메뉴 (" + hid.length + ")</span>" + '<span class="erpE-chevs">' + svg(ICON.chev) + "</span></button>";
+      '<span>숨긴 메뉴</span><span class="erpE-hcount">' + hid.length + '</span><span class="erpE-chevs">' + svg(ICON.chev) + "</span></button>";
     if (hiddenOpen) {
       h += '<div class="erpE-hiddenlist">' +
         (hid.length ? hid.map(function (x) {
           return '<div class="erpE-hrow" data-item-id="' + E(x.id) + '">' +
             '<span class="erpE-ic">' + svg(ICON[x.ic] || ICON.stock) + "</span>" +
             '<span class="erpE-hname" title="' + E(x.label) + '">' + E(x.label) + "</span>" +
-            (x.ctx ? '<span class="erpE-hctx">' + E(x.ctx) + "</span>" : "") +
+            (x.type ? '<span class="erpE-htype">' + E(x.type) + "</span>" : "") +
             eyeBtn(false, x.level, x.id, x.parent) + "</div>";
         }).join("") : '<div class="erpE-empty">숨긴 메뉴가 없습니다</div>') + "</div>";
     }
@@ -524,7 +566,7 @@
     frag.appendChild(head);
     var banner = document.createElement("div");
     banner.className = "erpE-banner";
-    banner.innerHTML = svg(ICON.edit) + "<span>메뉴 편집 중</span><small>끌어서 순서 변경</small>";
+    banner.innerHTML = '<span class="erpE-btop"><span class="erpE-livedot"></span><span>메뉴 편집 중</span></span><small>끌어서 순서·그룹 이동</small>';
     frag.appendChild(banner);
     var top = document.createElement("div");
     top.className = "erpE-toplist";
@@ -536,7 +578,7 @@
     var bar = document.createElement("div");
     bar.className = "erpE-bar";
     bar.innerHTML =
-      '<button type="button" class="erpE-add" data-edit="addcat">' + svg(ICON.plus) + "+ 분류 추가</button>" +
+      '<button type="button" class="erpE-add" data-edit="addcat">' + svg(ICON.plus) + "<span>분류 추가</span></button>" +
       '<div class="erpE-bar2">' +
       '<button type="button" class="erpE-btn erpE-reset" data-edit="reset" title="기본값 복원">' + svg(ICON.reset) + "<span>기본값 복원</span></button>" +
       '<span class="erpE-grow"></span>' +
@@ -546,6 +588,7 @@
     frag.appendChild(bar);
     nav.replaceChildren(frag);
     nav.scrollTop = st0;
+    /* 편집 중 스크롤 위치·포커스 유지: 분류 이름 입력칸이 비어 있으면 다시 포커스 */
   }
 
   /* ---------------------------------------------------------------- 이름 인라인 수정 */
@@ -626,8 +669,12 @@
     }
     if (!catsDraft.length) return "재고분류 항목을 하나 이상 남겨 두세요.";
     for (var k = 0; k < catsDraft.length; k++) {
-      if (!String(catsDraft[k].name || "").trim()) return "재고분류 " + (k + 1) + "번째 항목의 이름을 입력하세요.";
-      if (!catsDraft[k].codes || !catsDraft[k].codes.length) return '"' + catsDraft[k].name + '"의 연결 품목군을 하나 이상 고르세요.';
+      var cc = catsDraft[k];
+      if (!String(cc.name || "").trim()) return "재고분류 " + (k + 1) + "번째 항목의 이름을 입력하세요.";
+      var ok = cc.kind === "big" ? !!String(cc.bigCat || "").trim()
+        : cc.kind === "small" ? !!String(cc.smallCat || "").trim()
+        : !!(cc.codes && cc.codes.length);
+      if (!ok) return '"' + cc.name + '"의 ' + (cc.kind === "big" ? "대분류" : cc.kind === "small" ? "소분류" : "연결 품목군") + "을(를) 하나 이상 고르세요.";
     }
     var catGrpOn = false, anyCatOn = false;
     draft.forEach(function (n) { if (n.k === "catgroup" && n.on !== false) catGrpOn = true; });
@@ -647,7 +694,13 @@
     model = next;
     save(model);
     var cleanedCats = catsDraft.map(function (c) {
-      return { id: c.id, name: cleanLabel(c.name), codes: c.codes.slice(), on: c.on !== false };
+      return {
+        id: c.id, name: cleanLabel(c.name), kind: c.kind || "code",
+        codes: (c.codes || []).slice(),
+        bigCat: c.kind === "big" ? String(c.bigCat || "").trim() : "",
+        smallCat: c.kind === "small" ? String(c.smallCat || "").trim() : "",
+        on: c.on !== false
+      };
     });
     teardown();
     if (window.ERPCats && ERPCats.set) ERPCats.set(cleanedCats);
@@ -658,7 +711,7 @@
   function resetDraft() {
     draft = cloneModel(defaults());
     catsDraft = cloneCatsFrom(catDefaults());
-    expandedChips = {};
+    catPanel = {};
     hiddenOpen = false;
     renderEdit();
     if (typeof toast === "function") toast("기본값을 불러왔습니다. [완료]를 누르면 저장됩니다.");
@@ -671,7 +724,7 @@
     if (editing) {
       draft = cloneModel(model);
       catsDraft = cloneCats();
-      expandedChips = {}; hiddenOpen = false;
+      catPanel = {}; hiddenOpen = false;
       renderEdit();
     } else {
       renderNav();
@@ -685,10 +738,11 @@
     catsDraft.forEach(function (c) { used[c.id] = 1; });
     var id;
     do { id = "c" + Math.random().toString(36).slice(2, 7); } while (used[id]);
-    catsDraft.push({ id: id, name: "새 분류", codes: [], on: true });
+    catsDraft.push({ id: id, name: "새 분류", kind: "code", codes: [], bigCat: "", smallCat: "", on: true });
     var g = findTop("g_cat");
     if (g) g.on = true;
-    expandedChips[id] = true;
+    catPanel = {};
+    catPanel[id] = "code";
     renderEdit();
     var el = findNameEl("cat", id, null);
     if (el) { try { el.scrollIntoView({ block: "nearest" }); } catch (e) {} startNameEdit(el); }
@@ -844,7 +898,7 @@
       var lvl = el.getAttribute("data-level"), id = el.getAttribute("data-id"), par = el.getAttribute("data-parent");
       if (lvl === "top") { var tn = findTop(id); if (tn) tn.on = tn.on === false; }
       else if (lvl === "kid") { var tk = findKid(par, id); if (tk) tk.on = tk.on === false; }
-      else if (lvl === "cat") { var tc = findCat(id); if (tc) tc.on = tc.on === false; }
+      else if (lvl === "cat") { var tc = findCat(id); if (tc) { tc.on = tc.on === false; delete catPanel[id]; } }
       renderEdit();
       return;
     }
@@ -852,28 +906,48 @@
     if (act === "chips") {
       ev.preventDefault(); ev.stopPropagation();
       var cid = el.getAttribute("data-id");
-      expandedChips[cid] = !expandedChips[cid];
+      if (catPanel[cid]) { delete catPanel[cid]; }
+      else {
+        var cc0 = findCat(cid);
+        catPanel = {};
+        catPanel[cid] = cc0 && cc0.kind === "big" ? "big" : cc0 && cc0.kind === "small" ? "small" : "code";
+      }
       renderEdit();
+      return;
+    }
+    if (act === "ctab") {
+      ev.preventDefault(); ev.stopPropagation();
+      var tid = el.getAttribute("data-id");
+      if (findCat(tid)) { catPanel[tid] = el.getAttribute("data-tab") || "code"; renderEdit(); }
       return;
     }
     if (act === "chip") {
       ev.preventDefault(); ev.stopPropagation();
       var box = el.closest(".erpE-chips");
       var cat = box ? findCat(box.getAttribute("data-cat")) : null;
+      var itab = el.getAttribute("data-tab") || "code";
       if (!cat) return;
-      cat.codes = toggleChip(cat.codes, el.getAttribute("data-g"));
-      box.querySelectorAll(".erpE-chip").forEach(function (b) {
-        b.setAttribute("aria-pressed", String(chipOn(b.getAttribute("data-g"), cat.codes)));
-      });
-      var sum = box.querySelector(".erpE-chipsum");
-      if (sum) sum.textContent = codesName(cat.codes);
+      if (itab === "code") {
+        var codes = cat.kind === "code" ? (cat.codes || []) : [];
+        var nextCodes = toggleChip(codes, el.getAttribute("data-g"));
+        cat.kind = "code"; cat.codes = nextCodes; cat.bigCat = ""; cat.smallCat = "";
+        if (!cat.name || cat.name === "새 분류") cat.name = catAutoName(cat) || cat.name;
+      } else {
+        var val = el.getAttribute("data-v") || "";
+        if (cat.kind === itab && (itab === "big" ? cat.bigCat : cat.smallCat) === val) { renderEdit(); return; }
+        cat.kind = itab; cat.codes = [];
+        if (itab === "big") { cat.bigCat = val; cat.smallCat = ""; }
+        else { cat.smallCat = val; cat.bigCat = ""; }
+        if (!cat.name || cat.name === "새 분류") cat.name = val || cat.name;
+      }
+      renderEdit();
       return;
     }
     if (act === "delcat") {
       ev.preventDefault(); ev.stopPropagation();
       var did = el.getAttribute("data-id");
       for (var i = 0; i < catsDraft.length; i++) if (catsDraft[i].id === did) { catsDraft.splice(i, 1); break; }
-      delete expandedChips[did];
+      delete catPanel[did];
       renderEdit();
       return;
     }

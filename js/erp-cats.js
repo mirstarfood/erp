@@ -1,24 +1,37 @@
 /* =====================================================================
-   ERP v6: 왼쪽 사이드바 [품목구분] 카테고리 편집
-   - 기본값(원료육 · 완제품 · 부재료 · 부자재)은 그대로 쓰고,
-     사이드바 [편집] 창에서 이름 · 연결 품목군 · 표시 ON/OFF · 순서 · 삭제를 바꿔 저장한다.
-   - 저장한 카테고리를 고르면 그 연결 품목군으로 재고 · 품목 · 입출고내역이 실제로 걸러진다.
-   - 미리보기 브라우저 저장소(localStorage)에만 쓴다. 원격 저장소·운영 Supabase는 건드리지 않는다.
+   ERP v6: 왼쪽 사이드바 [재고분류] 카테고리 · 상단 분류 탭
+   - 재고분류는 4대 품목군(코드)뿐 아니라 대분류(bigCat) · 소분류(smallCat)
+     기준 분류도 가질 수 있습니다(kind: code | big | small).
+   - 기본 표시: 원료육 · 완제품 · 부재료 · 부자재 (사이드바 on=true).
+     규격제품 · 대분류 7종 · 소분류 9종은 기본 꺼짐(숨긴 메뉴)으로 두고,
+     메뉴편집에서 켜면 사이드바에 나타납니다.
+   - 상단 분류 탭(재고현황·입출고내역)은 별도 순서/표시 설정(erp.tabs11)을 쓰며
+     기본은 전체 · 원료육 · 완제품 · 부재료 · 부자재(5개) 그대로입니다.
+   - 오른쪽 끝 [탭 편집] 아이콘을 누르면 모든 분류를 켜고/끄고/순서 변경할 수 있습니다.
+   - 저장은 이 브라우저의 localStorage에만 씁니다. 원격 저장소·운영 Supabase는 건드리지 않습니다.
    ===================================================================== */
 (function () {
   "use strict";
 
-  /* v24 (2026-12-23, invcat3_1223): 왼쪽 [재고분류] 기본 표시를 원료육·완제품·부재료·부자재
-     네 개로 확정하면서 저장 키를 erp.cats10 으로 올립니다. invcat2_1223 에서 이미 열어 보아
-     브라우저에 erp.cats9(원료육·부재료·부자재 켬)가 저장돼 있어도 새 기본값 4개가 바로 적용됩니다. */
+  /* v26 (2026-12-23, tabedit_navpro1223): 저장 키는 erp.cats10 그대로 두고, 기존 저장값에
+     없던 새 기본 분류(대분류·소분류)는 clean() 에서 숨김 상태로 채워 넣습니다.
+     상단 탭 설정은 새 키 erp.tabs11 에 따로 저장합니다. */
   var KEY = "erp.cats10";
+  var TKEY = "erp.tabs11";
   var SELKEY = "erp.cat";
   var GROUP = [["M", "원료육"], ["P", "완제품"], ["S", "부재료"], ["K", "부자재"]];
   var GN = { M: "원료육", P: "완제품", S: "부재료", K: "부자재" };
-  /* v13: 경리나라 바코드 기준 `규격제품` = 완제품 + 부재료 + 부자재(원료육 제외).
-     저장은 기존 코드(P·S·K) 그대로 하므로, 고른 카테고리는 지금까지처럼 실제로 걸러집니다. */
+  /* v13: 경리나라 바코드 기준 `규격제품` = 완제품 + 부재료 + 부자재(원료육 제외). */
   var SPEC = ["P", "S", "K"];
   var CHIPS = GROUP.concat([["G", "규격제품"]]);
+  /* 2026-12-23 오늘 품목정보에 채운 대분류·소분류 중 자주 쓰는 값(기본 숨김 목록). */
+  var BIGS = ["수리·유지보수", "비품·설비", "소모품", "물류비", "용역·기타비용", "임가공", "기타"];
+  var SMALLS = ["돈육", "우육", "계육", "양육", "향신료", "소스", "포장필름·봉투", "라벨", "보냉재"];
+  var BIG_IDS = ["bg1", "bg2", "bg3", "bg4", "bg5", "bg6", "bg7"];
+  var SMALL_IDS = ["sm1", "sm2", "sm3", "sm4", "sm5", "sm6", "sm7", "sm8", "sm9"];
+  var MEAT_BY_LABEL = { "돈육": "돈", "우육": "우", "계육": "계", "양육": "양" };
+  var DEFAULT_TABS = ["M", "P", "S", "K"];
+
   function isSpec(codes) {
     if (!codes || codes.length !== SPEC.length) return false;
     for (var i = 0; i < SPEC.length; i++) if (codes.indexOf(SPEC[i]) < 0) return false;
@@ -36,69 +49,110 @@
     if (set[g]) delete set[g]; else set[g] = 1;
     return GROUP.map(function (x) { return x[0]; }).filter(function (k) { return set[k]; });
   }
+  function codesName(codes) {
+    if (isSpec(codes)) return "규격제품";
+    return codes && codes.length ? codes.map(function (k) { return GN[k] || k; }).join("+") : "연결 없음";
+  }
   var ICON = {
     M: "M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5",
     P: "M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5L12 11.5l8.5-4M12 11.5v9",
     S: "M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0c0-4.4 6-10.8 6-10.8z",
-    K: "M3 10.5L12 4l9 6.5V20H3zM7.5 20v-5.5h9V20M7.5 17.2h9"
+    K: "M3 10.5L12 4l9 6.5V20H3zM7.5 20v-5.5h9V20M7.5 17.2h9",
+    G: "M4 5v14M7.5 5v14M11 5v14M14.5 5v14M18 5v14M20.5 5v14",
+    BIG: "M3.5 6.5h5.2l1.8 2h10V19.5h-17z",
+    SMALL: "M4 7h16M4 12h16M4 17h10",
+    eye: "M2.5 12s3.6-6.2 9.5-6.2S21.5 12 21.5 12s-3.6 6.2-9.5 6.2S2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+    eyeOff: "M3 3l18 18M10.5 6.1A9.9 9.9 0 0 1 12 6c5.9 0 9.5 6 9.5 6a16.5 16.5 0 0 1-3.3 3.8M6.4 7.5A16.3 16.3 0 0 0 2.5 12s3.6 6 9.5 6c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2",
+    grip: "M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01",
+    chev: "M6 9l6 6 6-6",
+    x: "M6 6l12 12M18 6L6 18",
+    reset: "M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v5h5"
   };
-  /* v13: 규격제품(완제품+부재료+부자재)은 바코드 모양 아이콘을 씁니다. */
-  ICON.G = "M4 5v14M7.5 5v14M11 5v14M14.5 5v14M18 5v14M20.5 5v14";
   var ICON_DEF = ICON.P;
   var IDCH = /[^A-Za-z0-9_]/g;
+  function svg(d) {
+    return '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+  }
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
 
-  /* ---------------------------------------------------------------- 저장·불러오기 */
+  /* ---------------------------------------------------------------- 기본값·정규화 */
   function defaults() {
-    /* v24 (2026-12-23, invcat3_1223): 왼쪽 [재고분류] 기본 표시 = 원료육 · 완제품 · 부재료 · 부자재
-       네 개(이 순서 그대로). 규격제품은 꺼 둔 상태로 두고, 메뉴편집에서 켜면 왼쪽에 나타납니다.
-       규격제품은 저장할 때도 기존 코드(P·S·K) 그대로라 4대 분류 규칙은 바뀌지 않습니다. */
-    return [
-      { id: "M", name: "원료육", codes: ["M"], on: true },
-      { id: "P", name: "완제품", codes: ["P"], on: true },
-      { id: "S", name: "부재료", codes: ["S"], on: true },
-      { id: "K", name: "부자재", codes: ["K"], on: true },
-      { id: "G", name: "규격제품", codes: ["P", "S", "K"], on: false }
+    /* v26: 기본 표시(사이드바) = 원료육 · 완제품 · 부재료 · 부자재.
+       규격제품 · 대분류 7종 · 소분류 9종은 꺼진 상태로 목록에 올려 둡니다. */
+    var out = [
+      { id: "M", name: "원료육", kind: "code", codes: ["M"], bigCat: "", smallCat: "", on: true },
+      { id: "P", name: "완제품", kind: "code", codes: ["P"], bigCat: "", smallCat: "", on: true },
+      { id: "S", name: "부재료", kind: "code", codes: ["S"], bigCat: "", smallCat: "", on: true },
+      { id: "K", name: "부자재", kind: "code", codes: ["K"], bigCat: "", smallCat: "", on: true },
+      { id: "G", name: "규격제품", kind: "code", codes: ["P", "S", "K"], bigCat: "", smallCat: "", on: false }
     ];
+    BIGS.forEach(function (v, i) {
+      out.push({ id: BIG_IDS[i], name: v, kind: "big", codes: [], bigCat: v, smallCat: "", on: false });
+    });
+    SMALLS.forEach(function (v, i) {
+      out.push({ id: SMALL_IDS[i], name: v, kind: "small", codes: [], bigCat: "", smallCat: v, on: false });
+    });
+    return out;
   }
-  function isGroup(k) {
-    for (var i = 0; i < GROUP.length; i++) if (GROUP[i][0] === k) return true;
-    return false;
-  }
-  function autoName(codes) {
-    if (isSpec(codes)) return "규격제품";
-    return codes && codes.length ? codes.map(function (k) { return GN[k] || k; }).join("+") : "연결 없음";
-  }
-  function catIcon(c) {
-    return c && isSpec(c.codes) ? "G" : (c && c.codes && c.codes[0]) || "";
+  function isGroup(k) { return k === "M" || k === "P" || k === "S" || k === "K"; }
+  function groupIndex(k) {
+    for (var i = 0; i < GROUP.length; i++) if (GROUP[i][0] === k) return i;
+    return 9;
   }
   function cleanName(v) {
     return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 20);
   }
-  function clean(list) {
-    var out = [], used = {};
-    (list || []).forEach(function (c) {
-      if (!c || typeof c !== "object") return;
-      var codes = [];
-      (Array.isArray(c.codes) ? c.codes : []).forEach(function (k) {
-        if (isGroup(k) && codes.indexOf(k) < 0) codes.push(k);
-      });
-      codes.sort(function (a, b) { return groupIndex(a) - groupIndex(b); });
-      var id = String(c.id == null ? "" : c.id).replace(IDCH, "").slice(0, 24);
-      if (!id || used[id]) id = genId(used);
-      used[id] = 1;
-      var name = cleanName(c.name) || autoName(codes);
-      out.push({ id: id, name: name, codes: codes, on: c.on !== false });
-    });
-    return out.length ? out : defaults();
+  function autoName(c) {
+    if (!c) return "연결 없음";
+    if (c.kind === "big") return c.bigCat || "대분류";
+    if (c.kind === "small") return c.smallCat || "소분류";
+    return codesName(c.codes || []);
   }
-  function groupIndex(k) {
-    for (var i = 0; i < GROUP.length; i++) if (GROUP[i][0] === k) return i;
-    return 9;
+  function badgeName(c) {
+    if (!c) return "";
+    if (c.kind === "big") return "대분류:" + (c.bigCat || "");
+    if (c.kind === "small") return "소분류:" + (c.smallCat || "");
+    return codesName(c.codes || []);
   }
   function genId(used) {
     var id;
     do { id = "c" + Math.random().toString(36).slice(2, 7); } while (used && used[id]);
     return id;
+  }
+  function clean(list) {
+    var out = [], used = {};
+    var defs = defaults();
+    (Array.isArray(list) ? list : []).forEach(function (c) {
+      if (!c || typeof c !== "object") return;
+      var kind = c.kind === "big" || c.kind === "small" ? c.kind : (c.bigCat ? "big" : (c.smallCat ? "small" : "code"));
+      var codes = [];
+      (Array.isArray(c.codes) ? c.codes : []).forEach(function (k) {
+        if (isGroup(k) && codes.indexOf(k) < 0) codes.push(k);
+      });
+      codes.sort(function (a, b) { return groupIndex(a) - groupIndex(b); });
+      var bigCat = kind === "big" ? String(c.bigCat == null ? (c.name || "") : c.bigCat).trim() : "";
+      var smallCat = kind === "small" ? String(c.smallCat == null ? (c.name || "") : c.smallCat).trim() : "";
+      if (kind === "big" && !bigCat) kind = "code";
+      if (kind === "small" && !smallCat) kind = "code";
+      if (kind !== "code") { codes = []; bigCat = kind === "big" ? bigCat : ""; smallCat = kind === "small" ? smallCat : ""; }
+      else { bigCat = ""; smallCat = ""; }
+      var id = String(c.id == null ? "" : c.id).replace(IDCH, "").slice(0, 24);
+      if (!id || used[id]) id = genId(used);
+      used[id] = 1;
+      var name = cleanName(c.name) || autoName({ kind: kind, codes: codes, bigCat: bigCat, smallCat: smallCat });
+      out.push({ id: id, name: name, kind: kind, codes: codes, bigCat: bigCat, smallCat: smallCat, on: c.on !== false });
+    });
+    /* 기존 저장값(erp.cats10)에 없던 새 기본 분류(대분류·소분류)는 숨김 상태로 채웁니다. */
+    defs.forEach(function (d) {
+      if (used[d.id]) return;
+      used[d.id] = 1;
+      out.push({ id: d.id, name: d.name, kind: d.kind, codes: d.codes.slice(), bigCat: d.bigCat, smallCat: d.smallCat, on: d.on });
+    });
+    return out.length ? out : defaults();
   }
   function load() {
     try {
@@ -124,39 +178,156 @@
   function known(id) { return id === "all" || !!byId(id); }
   function catName(id) {
     var c = byId(id);
-    if (c) return c.name || autoName(c.codes);
+    if (c) return c.name || autoName(c);
     if (id === "all") return "전체재고";
     return GN[id] || "";
   }
   function codesOf(id) {
     var c = byId(id);
-    if (c) return c.codes.slice();
+    if (c) {
+      if (c.kind === "big" || c.kind === "small") {
+        if (typeof st === "undefined" || !st.items) return null;
+        var out = [], seen = {};
+        st.items.forEach(function (it) {
+          if (matchItem(c, it) && isGroup(it.c) && !seen[it.c]) { seen[it.c] = 1; out.push(it.c); }
+        });
+        out.sort(function (a, b) { return groupIndex(a) - groupIndex(b); });
+        return out;
+      }
+      return c.codes.slice();
+    }
     if (GN[id]) return [id];
     return null;
   }
+
+  /* ---------------------------------------------------------------- lot <-> 품목 연결·필터 */
+  var _iMapRef = null, _iMap = null;
+  function itemMapKeyed() {
+    if (_iMapRef === st.items && _iMap) return _iMap;
+    var m = {};
+    if (st.items && st.items.forEach) {
+      st.items.forEach(function (it) {
+        if (typeof itemKey !== "function") return;
+        var k = itemKey(it);
+        if (!(k in m)) m[k] = it;
+      });
+    }
+    _iMapRef = st.items; _iMap = m; return m;
+  }
+  function itemOfLotCat(L) {
+    if (!L) return null;
+    if (L.it && st.items && st.items.has(L.it)) return st.items.get(L.it);
+    if (typeof catOf !== "function" || typeof itemKey !== "function") return null;
+    var S = function (x) { return String(x == null ? "" : x).trim(); };
+    var c = catOf(L);
+    var k = itemKey({ c: c, t: c === "M" ? (L.t || "") : "", n: S(L.n), o: S(L.o), v: S(L.v), b: S(L.b) });
+    return itemMapKeyed()[k] || null;
+  }
+  function matchItem(c, it) {
+    if (!c || !it) return false;
+    if (c.kind === "big") return String(it.bigCat == null ? "" : it.bigCat).trim() === c.bigCat;
+    if (c.kind === "small") {
+      if (String(it.smallCat == null ? "" : it.smallCat).trim() === c.smallCat) return true;
+      if (it.c === "M" && MEAT_BY_LABEL[c.smallCat] === it.t) return true;
+      return false;
+    }
+    return (c.codes || []).indexOf(it.c) >= 0;
+  }
+  function matchLot(c, L) {
+    if (!c || !L) return false;
+    if (c.kind === "big" || c.kind === "small") {
+      var it = itemOfLotCat(L);
+      if (it && matchItem(c, it)) return true;
+      if (c.kind === "small" && typeof catOf === "function" && catOf(L) === "M" && MEAT_BY_LABEL[c.smallCat] === L.t) return true;
+      return false;
+    }
+    return (c.codes || []).indexOf(typeof catOf === "function" ? catOf(L) : L.c) >= 0;
+  }
+  function matchItemById(id, it) {
+    if (id === "all" || id == null || id === "") return true;
+    var c = byId(id);
+    if (c) return matchItem(c, it);
+    return !!it && (it.c === id);
+  }
+  function matchLotById(id, L) {
+    if (id === "all" || id == null || id === "") return true;
+    var c = byId(id);
+    if (c) return matchLot(c, L);
+    if (GN[id] && typeof catOf === "function") return catOf(L) === id;
+    return false;
+  }
+  function values(kind) {
+    var pref = kind === "big" ? BIGS : SMALLS;
+    var field = kind === "big" ? "bigCat" : "smallCat";
+    var seen = {}, extra = [];
+    if (typeof st !== "undefined" && st.items && st.items.forEach) {
+      st.items.forEach(function (it) {
+        var v = String(it[field] == null ? "" : it[field]).trim();
+        if (v && pref.indexOf(v) < 0 && !seen[v]) { seen[v] = 1; extra.push(v); }
+      });
+    }
+    extra.sort(function (a, b) { return a.localeCompare(b, "ko"); });
+    return pref.concat(extra);
+  }
   function inCodes(L, id) {
     if (id === "all") return true;
-    var g = codesOf(id);
-    if (!g) return false;
-    return g.indexOf(catOf(L)) >= 0;
+    return matchLotById(id, L);
   }
   function visible() {
-    return cats.filter(function (c) { return c.on; }).map(function (c) { return [c.id, c.name || autoName(c.codes)]; });
+    return cats.filter(function (c) { return c.on; }).map(function (c) { return [c.id, c.name || autoName(c)]; });
   }
-  /* v22: 화면 안 상단 분류 탭(전체·원료육·완제품·부재료·부자재)은 늘 4대 품목군 그대로 둡니다.
-     왼쪽 [재고분류]에 켠 항목(규격제품·완제품 등)은 사이드바 필터로만 쓰이고,
-     상단 탭 구성은 바꾸지 않습니다(휴대폰·PC 탭 모양 그대로). */
+  /* v22: 다른 화면(입고·출고·이동·조정·품목관리·분석)은 4대 품목군 탭 그대로 둡니다. */
   function isBuiltinCat(c) { return !!c && (c.id === "M" || c.id === "P" || c.id === "S" || c.id === "K"); }
   function tabCats() {
     return cats.filter(isBuiltinCat)
-      .map(function (c) { return [c.id, c.name || autoName(c.codes)]; });
+      .map(function (c) { return [c.id, c.name || autoName(c)]; });
+  }
+
+  /* ---------------------------------------------------------------- 상단 분류 탭 설정 (erp.tabs11) */
+  function defaultTabs() {
+    return DEFAULT_TABS.filter(function (id) { return !!byId(id); });
+  }
+  function cleanTabs(list) {
+    var out = [], seen = {};
+    (Array.isArray(list) ? list : []).forEach(function (id) {
+      id = String(id == null ? "" : id).trim();
+      if (!id || seen[id] || !byId(id)) return;
+      seen[id] = 1; out.push(id);
+    });
+    return out;
+  }
+  function loadTabs() {
+    try {
+      var raw = localStorage.getItem(TKEY);
+      if (raw != null) {
+        var a = JSON.parse(raw);
+        if (Array.isArray(a)) return cleanTabs(a);
+      }
+    } catch (e) {}
+    return defaultTabs();
+  }
+  function persistTabs() {
+    try { localStorage.setItem(TKEY, JSON.stringify(tabs)); } catch (e) {}
+  }
+  var tabs = loadTabs();
+  function stockTabCats() {
+    var out = [];
+    tabs.forEach(function (id) {
+      var c = byId(id);
+      if (c) out.push([c.id, c.name || autoName(c)]);
+    });
+    return out;
   }
 
   /* ---------------------------------------------------------------- 사이드바 */
-  /* v25 (2026-12-23, invcat_all1223): 왼쪽 [재고분류] 맨 위에 `전체`를 고정으로 둡니다.
-     저장값(erp.cats10)과 무관하게 늘 보이므로 기존 사용자에게도 바로 나타나고,
-     메뉴편집에서 켜고 끄거나 지우는 목록에는 넣지 않습니다. 클릭하면 cat='all'로 전체를 보여 줍니다. */
+  /* v25: 왼쪽 [재고분류] 맨 위에 `전체`를 고정으로 둡니다. */
   var ICON_ALL = "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z";
+  function catIcon(c) {
+    if (!c) return "";
+    if (c.kind === "big") return "BIG";
+    if (c.kind === "small") return "SMALL";
+    return isSpec(c.codes) ? "G" : (c.codes && c.codes[0]) || "";
+  }
   function listHtml() {
     var all = '<a class="erp-mid" href="#stock" data-r="cat" data-act="catStock" data-v="all" title="전체">' +
       '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICON_ALL + '"/></svg>' +
@@ -164,7 +335,7 @@
     var on = cats.filter(function (c) { return c.on; });
     if (!on.length) return all + '<div class="erp-cat-empty">표시하는 항목이 없습니다. 위 톱니바퀴의 [메뉴편집]에서 켜세요.</div>';
     return all + on.map(function (c) {
-      var name = c.name || autoName(c.codes);
+      var name = c.name || autoName(c);
       return '<a class="erp-mid" href="#stock" data-r="cat" data-act="catStock" data-v="' + esc(c.id) + '" title="' + esc(name) + '">' +
         '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICON[catIcon(c)] || ICON_DEF) + '"/></svg>' +
         "<span>" + esc(name) + "</span></a>";
@@ -175,8 +346,7 @@
     if (box) box.innerHTML = listHtml();
   }
 
-  /* v19: 품목구분 편집은 사이드바 전체 편집(js/erp-nav7.js) 하나로 통일했습니다.
-     예전 v6 편집 창(도달 불가)은 지웠습니다. */
+  /* v19: 품목구분 편집은 사이드바 전체 편집(js/erp-nav7.js) 하나로 통일했습니다. */
   document.addEventListener("click", function (ev) {
     var el = ev.target.closest("[data-v6]");
     if (!el) return;
@@ -193,8 +363,9 @@
 
   inCat = function (L) {
     if (st.ui.cat === "all") return true;
-    var g = codesOf(st.ui.cat);
-    if (g) return g.indexOf(catOf(L)) >= 0;
+    var c = byId(st.ui.cat);
+    if (c) return matchLot(c, L);
+    if (GN[st.ui.cat]) return catOf(L) === st.ui.cat;
     return baseInCat(L);
   };
   saveCat = function (v) {
@@ -211,18 +382,14 @@
   erpStockTitle = function () {
     return "재고현황 · " + (st.ui.cat === "all" ? "전체재고" : catName(st.ui.cat) || "전체재고");
   };
-  /* v20 (2026-12-22, stickytab1222): 휴대폰(≤759px) 재고현황·입출고내역 —
-     분류 탭 한 줄만 화면 위에 붙고(position:sticky), 오른쪽 끝 작은 돋보기로 검색창을 펼칩니다.
-     PC(≥760px)에서는 예전과 똑같은 마크업을 그대로 만들어 1px도 바꾸지 않습니다. */
+
+  /* v20 (2026-12-22, stickytab1222): 휴대폰(≤759px) 재고현황·입출고내역 분류 탭 sticky + 돋보기.
+     PC(≥760px)에서는 예전과 같은 마크업에 PC 탭 편집 버튼만 덧붙입니다. */
   var mtabOpen = { stock: false, ledger: false };
   var mtabStuck = { stock: false, ledger: false };
   function mtabPhone() {
     try { return window.matchMedia("(max-width:759px)").matches; } catch (e) { return false; }
   }
-  /* v21 (2026-12-22, tabbarlock1222): 돋보기(.mtab-sbtn)는 분류 탭 바가 화면 맨 위에
-     고정(sticky)됐을 때만 보입니다. 고정 전에는 검색창이 화면에 보이므로 돋보기를 숨깁니다.
-     판정: 휴대폰(≤759px) + scrollY > 0 + 분류 탭 상단이 sticky 기준선(top)에 닿음.
-     검색창을 펼친 동안(.ms-open)에는 CSS 가 돋보기를 그대로 유지합니다. */
   var mtabStuckRaf = 0;
   function mtabStuckSync() {
     mtabStuckRaf = 0;
@@ -251,8 +418,6 @@
     var u = scope === "stock" ? st.ui.stock : st.ui.ledger;
     return (u && u.q) || "";
   }
-  /* 돋보기 버튼 + (접힌) 검색창 한 줄. 검색창 입력칸은 기존 검색과 같은 data-f 를 써서
-     상태(st.ui.stock.q · st.ui.ledger.q)와 필터링은 원래 코드가 그대로 처리합니다. */
   function mtabExtra(scope) {
     var q = mtabQ(scope), open = !!mtabOpen[scope];
     var ph = scope === "stock" ? "품목명, 업체, 원산지, 브랜드 검색" : "품목명, 업체, 출고처, 용도, 비고 검색";
@@ -285,7 +450,6 @@
     mtabSync(scope);
     mtabScheduleStuck();
   }
-  /* 돋보기: 누르면 펼침/접힘. X: 접힘. 분류 탭 상태(st.ui.cat)는 건드리지 않습니다. */
   document.addEventListener("click", function (ev) {
     var t = ev.target && ev.target.closest ? ev.target.closest('[data-act="mtabSearch"],[data-act="mtabSearchClose"]') : null;
     if (!t) return;
@@ -298,11 +462,6 @@
     mtabSetOpen(scope, open);
     if (open) ev.preventDefault();
   });
-  /* v20b (2026-12-22, stickytab2_1222): 펼친 검색줄은 분류 탭 바로 아래에 덮어 띄우고
-     (문서 흐름 밖 → 높이 변화·스크롤 튐 0), 사용자가 목록을 실제로 스크롤(터치 이동/휠)할
-     때만 자동으로 접어 분류 탭 한 줄(44px)만 남깁니다. 검색어·필터 결과·파란 점은 그대로
-     두고, 다시 돋보기를 누르면 바로 다시 펼쳐집니다. 입력칸 안 터치·조합(IME)·입력 직후는
-     접지 않습니다. */
   var mtabTouch = null, mtabComp = false, mtabTypedAt = 0;
   function mtabOpenScope() {
     for (var i = 0; i < 2; i++) {
@@ -354,8 +513,6 @@
     var t = ev.target;
     if (t && t.closest && t.closest(".mtab-sp")) { mtabComp = false; mtabTypedAt = Date.now(); }
   }, true);
-  /* 입력 중에는 돋보기 표시(파란 점)와 나머지 검색칸 값을 실시간으로 맞춥니다.
-     (실제 상태 반영·목록 필터링은 index.html 의 data-f 처리기가 먼저 끝냅니다.) */
   document.addEventListener("input", function (ev) {
     var el = ev.target;
     if (!el || !el.dataset || !el.dataset.f) return;
@@ -374,21 +531,31 @@
     if (!phone) return '<nav class="' + base + '"' + inner.attr + ">" + inner.btns + "</nav>";
     return '<nav class="' + base + ' mtabs' + (mtabStuck[scope] ? " is-stuck" : "") + (mtabOpen[scope] ? " ms-open" : "") + '" data-mtab="' + scope + '"' + inner.attr + ">" + inner.btns + mtabExtra(scope) + "</nav>";
   }
-  erpStockTabs = function () {
-    var list = [["all", "전체"]].concat(tabCats());
-    var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="재고 품목 분류"';
-    var btns = list.map(function (o) {
-      return '<button type="button" data-act="catStock" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + "</button>";
+
+  /* ---------------------------------------------------------------- 상단 분류 탭 + 탭 편집 팝오버 */
+  var TAB_EDIT_SVG = '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.4 8.8a1.5 1.5 0 0 0 0-2.1l-2.1-2.1a1.5 1.5 0 0 0-2.1 0L4 15.8V20zM13.5 6.5l4 4"/></svg>';
+  var tabPop = null, tabDrag = null, tabDrop = null;
+  function tabEditBtnHtml(expanded) {
+    return '<button type="button" class="sct-edit" data-act="tabEdit" aria-label="탭 편집" title="탭 편집" aria-haspopup="dialog" aria-expanded="' + (expanded ? "true" : "false") + '">' + TAB_EDIT_SVG + '</button>';
+  }
+  function tabBtnsHtml(act, list) {
+    return list.map(function (o) {
+      return '<button type="button" data-act="' + act + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + '</button>';
     }).join("");
-    return mtabNavHtml("stock-category-tabs", "stock", { attr: attr, btns: btns });
+  }
+  erpStockTabs = function () {
+    var list = [["all", "전체"]].concat(stockTabCats());
+    var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="재고 품목 분류"';
+    var btns = tabBtnsHtml("catStock", list);
+    if (mtabPhone()) return mtabNavHtml("stock-category-tabs", "stock", { attr: attr, btns: btns });
+    return '<nav class="stock-category-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="재고 품목 분류">' + btns + tabEditBtnHtml(!!tabPop) + '</nav>';
   };
   erpLedgerTabs = function () {
-    var list = [["all", "전체"]].concat(tabCats());
+    var list = [["all", "전체"]].concat(stockTabCats());
     var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="입출고내역 품목 구분"';
-    var btns = list.map(function (o) {
-      return '<button type="button" data-act="cat" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + "</button>";
-    }).join("");
-    return mtabNavHtml("stock-category-tabs ledger-cat-tabs", "ledger", { attr: attr, btns: btns });
+    var btns = tabBtnsHtml("cat", list);
+    if (mtabPhone()) return mtabNavHtml("stock-category-tabs ledger-cat-tabs", "ledger", { attr: attr, btns: btns });
+    return '<nav class="stock-category-tabs ledger-cat-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="입출고내역 품목 구분">' + btns + tabEditBtnHtml(!!tabPop) + '</nav>';
   };
   catBar = function (given) {
     var cnt = given;
@@ -398,7 +565,7 @@
       st.lots.forEach(function (L) {
         if (L._missing || totOf(L.id) <= 1e-9) return;
         cnt.all++;
-        cats.forEach(function (c) { if (c.codes.indexOf(catOf(L)) >= 0) cnt[c.id]++; });
+        cats.forEach(function (c) { if (matchLot(c, L)) cnt[c.id]++; });
       });
     }
     var list = [["all", "전체"]].concat(tabCats());
@@ -407,12 +574,10 @@
         return '<button type="button" data-act="cat" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + "<span>" + (cnt[o[0]] || 0) + "</span></button>";
       }).join("") + "</nav>";
   };
-  /* 입출고내역: erp-v2 가 자체 탭을 그리므로, 그린 뒤 같은 규칙으로 갈아 끼웁니다. */
   if (typeof renderLedger === "function") {
     var baseRenderLedger = renderLedger;
     var wrappedLedger = function () {
       baseRenderLedger.apply(this, arguments);
-      /* v18: 실제 휴대폰(≤759px) 화면은 erp-cats 가 손대지 않습니다. */
       if (!window.matchMedia("(min-width:760px)").matches) return;
       try {
         var nav = document.querySelector('#main > nav.stock-category-tabs');
@@ -423,7 +588,6 @@
     renderLedger = wrappedLedger;
     try { window.renderLedger = wrappedLedger; } catch (e) {}
   }
-  /* 화면이 다시 그려질 때(renderPage) 새로 만들어진 분류 탭에도 is-stuck 상태를 바로 맞춥니다. */
   if (typeof renderPage === "function") {
     var baseRenderPageMtab = renderPage;
     var wrappedRenderPageMtab = function () {
@@ -434,20 +598,220 @@
     renderPage = wrappedRenderPageMtab;
     try { window.renderPage = wrappedRenderPageMtab; } catch (e) {}
   }
-  /* 이름을 쓰는 다른 화면(엑셀 파일명·입고 품목 고르기)이 새 이름을 그대로 쓰도록 */
   window.erpTabCats = tabCats;
+  window.erpStockTabCats = stockTabCats;
   window.erpCatLabel = function (id) {
     if (id === "all" || id == null || id === "") return "전체";
     return catName(id) || "";
   };
   window.erpCatCodes = codesOf;
+  window.erpCatMatchItem = matchItemById;
+  window.erpCatMatchLot = matchLotById;
+
+  /* ---------------------------------------------------------------- 탭 편집 팝오버 그리기 */
+  function catIconFor(c) {
+    if (c.kind === "big") return "BIG";
+    if (c.kind === "small") return "SMALL";
+    return catIcon(c);
+  }
+  function tabKindLabel(c) { return c.kind === "big" ? "대분류" : c.kind === "small" ? "소분류" : "기본"; }
+  function tabRowBadge(c) { return c.kind === "big" ? "대분류" : c.kind === "small" ? "소분류" : codesName(c.codes || []); }
+  function tabPopHtml() {
+    var onRows = tabs.map(function (id) {
+      var c = byId(id);
+      if (!c) return "";
+      return '<div class="etp-row" draggable="true" data-tab-id="' + esc(c.id) + '">' +
+        '<span class="etp-grip" aria-hidden="true">' + svg(ICON.grip) + '</span>' +
+        '<span class="etp-nm" title="' + esc(c.name || autoName(c)) + '">' + esc(c.name || autoName(c)) + '</span>' +
+        '<span class="etp-tag">' + esc(tabRowBadge(c)) + '</span>' +
+        '<button type="button" class="etp-eye" data-tabact="toggle" data-tab-id="' + esc(c.id) + '" aria-label="탭 표시/숨김" aria-pressed="true" title="숨기기">' + svg(ICON.eye) + '</button>' +
+        '</div>';
+    }).join("");
+    var hidden = cats.filter(function (c) { return tabs.indexOf(c.id) < 0; });
+    var hidRows = hidden.map(function (c) {
+      return '<div class="etp-hrow" data-tab-id="' + esc(c.id) + '">' +
+        '<span class="etp-ic">' + svg(ICON[catIconFor(c)] || ICON.P) + '</span>' +
+        '<span class="etp-nm" title="' + esc(c.name || autoName(c)) + '">' + esc(c.name || autoName(c)) + '</span>' +
+        '<span class="etp-tag">' + esc(tabKindLabel(c)) + '</span>' +
+        '<button type="button" class="etp-eye off" data-tabact="toggle" data-tab-id="' + esc(c.id) + '" aria-label="탭 표시/숨김" aria-pressed="false" title="탭에 표시">' + svg(ICON.eyeOff) + '</button>' +
+        '</div>';
+    }).join("");
+    return '<div class="etp-head"><div class="etp-ttl"><b>탭 편집</b><span>재고현황·입출고내역 위쪽 분류 탭</span></div>' +
+      '<button type="button" class="etp-x" data-tabact="close" aria-label="닫기">' + svg(ICON.x) + '</button></div>' +
+      '<div class="etp-body">' +
+      '<div class="etp-fixed"><span class="etp-grip pad" aria-hidden="true"></span><span class="etp-nm">전체</span><span class="etp-pin">고정</span></div>' +
+      '<div class="etp-list">' + (onRows || '<div class="etp-empty">표시하는 탭이 없습니다. 아래에서 켜세요.</div>') + '</div>' +
+      (hidden.length ? '<div class="etp-sechead">숨긴 분류<span class="etp-cnt">' + hidden.length + '</span></div><div class="etp-hid">' + hidRows + '</div>' : '') +
+      '<div class="etp-line" aria-hidden="true"></div>' +
+      '</div>' +
+      '<div class="etp-foot"><button type="button" class="etp-reset" data-tabact="reset">' + svg(ICON.reset) + '<span>기본값</span></button>' +
+      '<span class="etp-grow"></span><button type="button" class="etp-done" data-tabact="close">완료</button></div>';
+  }
+  function placeTabPop() {
+    if (!tabPop) return;
+    var btn = document.querySelector("#main .stock-category-tabs .sct-edit");
+    if (!btn) { closeTabPop(); return; }
+    var r = btn.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) { closeTabPop(); return; }
+    var w = tabPop.offsetWidth || 330;
+    var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w));
+    var top = Math.round(r.bottom + 8);
+    if (top + 120 > window.innerHeight) top = Math.max(8, Math.round(r.top - (tabPop.offsetHeight || 360) - 8));
+    tabPop.style.left = Math.round(left) + "px";
+    tabPop.style.top = top + "px";
+  }
+  function renderTabPop(keepScroll) {
+    if (!tabPop) return;
+    var body = tabPop.querySelector(".etp-body"), st0 = body ? body.scrollTop : 0;
+    tabPop.innerHTML = tabPopHtml();
+    if (keepScroll) {
+      var nb = tabPop.querySelector(".etp-body");
+      if (nb) nb.scrollTop = st0;
+    }
+    placeTabPop();
+  }
+  function openTabPop() {
+    if (tabPop) return;
+    tabPop = document.createElement("div");
+    tabPop.id = "erpTabPop";
+    tabPop.className = "etp";
+    tabPop.setAttribute("role", "dialog");
+    tabPop.setAttribute("aria-label", "탭 편집");
+    document.body.appendChild(tabPop);
+    renderTabPop();
+    var btn = document.querySelector("#main .stock-category-tabs .sct-edit");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+  }
+  function closeTabPop() {
+    if (!tabPop) return;
+    tabPop.parentNode && tabPop.parentNode.removeChild(tabPop);
+    tabPop = null; tabDrag = null; tabDrop = null;
+    var btn = document.querySelector("#main .stock-category-tabs .sct-edit");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+  function setTabsState(next) {
+    tabs = cleanTabs(next);
+    persistTabs();
+    if (st && st.ui && (st.ui.route === "stock" || st.ui.route === "ledger")) {
+      try { renderPage(); } catch (e) {}
+    }
+  }
+  function hideTabLine() {
+    if (!tabPop) return;
+    var l = tabPop.querySelector(".etp-line");
+    if (l) l.style.display = "none";
+  }
+  function showTabLine(y, br, body) {
+    if (!tabPop) return;
+    var line = tabPop.querySelector(".etp-line");
+    if (!line) return;
+    line.style.top = Math.round(y - br.top + body.scrollTop) + "px";
+    line.style.display = "block";
+  }
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    var editBtn = t && t.closest ? t.closest("#main .stock-category-tabs .sct-edit") : null;
+    if (editBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (tabPop) closeTabPop(); else openTabPop();
+      return;
+    }
+    if (!tabPop) return;
+    if (tabPop.contains(t)) {
+      var el = t.closest ? t.closest("[data-tabact]") : null;
+      if (!el) return;
+      var act = el.getAttribute("data-tabact");
+      if (act === "close") { ev.preventDefault(); ev.stopPropagation(); closeTabPop(); return; }
+      if (act === "reset") { ev.preventDefault(); ev.stopPropagation(); setTabsState(defaultTabs()); renderTabPop(true); return; }
+      if (act === "toggle") {
+        ev.preventDefault(); ev.stopPropagation();
+        var id = el.getAttribute("data-tab-id");
+        var arr = tabs.slice(), i = arr.indexOf(id);
+        if (i >= 0) {
+          arr.splice(i, 1);
+          /* 지금 보고 있는 분류 탭을 끄면 전체로 돌립니다(선택 없는 빈 상태 방지). */
+          if (st.ui.cat === id) { st.ui.cat = "all"; saveCat("all"); }
+        } else arr.push(id);
+        setTabsState(arr);
+        renderTabPop(true);
+        return;
+      }
+      return;
+    }
+    closeTabPop();
+  }, true);
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && tabPop) {
+      ev.preventDefault(); ev.stopPropagation();
+      closeTabPop();
+    }
+  }, true);
+
+  window.addEventListener("resize", function () { if (tabPop) placeTabPop(); });
+  document.addEventListener("scroll", function (ev) {
+    if (!tabPop) return;
+    var t = ev.target;
+    if (t && tabPop.contains(t)) return;
+    placeTabPop();
+  }, true);
+
+  document.addEventListener("dragstart", function (ev) {
+    if (!tabPop) return;
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest("button")) return;
+    var row = t.closest(".etp-row[data-tab-id]");
+    if (!row || !tabPop.contains(row)) return;
+    tabDrag = row.getAttribute("data-tab-id");
+    tabDrop = null;
+    row.classList.add("dragging");
+    try {
+      ev.dataTransfer.effectAllowed = "move";
+      ev.dataTransfer.setData("text/plain", "tab:" + tabDrag);
+    } catch (e) {}
+  });
+  document.addEventListener("dragover", function (ev) {
+    if (!tabPop || !tabDrag) return;
+    var row = ev.target && ev.target.closest ? ev.target.closest(".etp-row[data-tab-id]") : null;
+    var body = tabPop.querySelector(".etp-body");
+    if (!row || !tabPop.contains(row) || !body) { tabDrop = null; hideTabLine(); return; }
+    var id = row.getAttribute("data-tab-id");
+    if (id === tabDrag) { tabDrop = null; hideTabLine(); return; }
+    ev.preventDefault();
+    try { ev.dataTransfer.dropEffect = "move"; } catch (e) {}
+    var r = row.getBoundingClientRect(), after = ev.clientY > r.top + r.height / 2;
+    tabDrop = { id: id, after: after };
+    showTabLine(after ? r.bottom - 1 : r.top - 1, body.getBoundingClientRect(), body);
+  });
+  document.addEventListener("drop", function (ev) {
+    if (!tabPop || !tabDrag) return;
+    if (!tabDrop) { tabDrag = null; hideTabLine(); return; }
+    ev.preventDefault(); ev.stopPropagation();
+    var d = tabDrag, tr = tabDrop;
+    tabDrag = null; tabDrop = null; hideTabLine();
+    var arr = tabs.slice(), from = arr.indexOf(d);
+    if (from < 0) return;
+    arr.splice(from, 1);
+    var ti = arr.indexOf(tr.id);
+    if (ti < 0) ti = arr.length;
+    arr.splice(tr.after ? ti + 1 : ti, 0, d);
+    setTabsState(arr);
+    renderTabPop(true);
+  });
+  document.addEventListener("dragend", function () {
+    if (tabPop) {
+      var row = tabPop.querySelector(".etp-row.dragging");
+      if (row) row.classList.remove("dragging");
+    }
+    tabDrag = null; tabDrop = null; hideTabLine();
+  });
 
   /* ---------------------------------------------------------------- 시작 */
   function boot() {
-    /* v14: 왼쪽 [품목구분]이 기본 꺼짐이라 #erpCatList 가 없어도 저장해 둔 분류(규격제품 등)를 복원합니다. */
     var want = loadCat();
     if (known(want)) st.ui.cat = want;
-    /* v23: 저장해 둔 선택이 사라졌거나 왼쪽에서 꺼 둔 항목(예: 기본 숨김된 규격제품)이면 전체로 돌립니다. */
     if (st.ui.cat !== "all") {
       var wc = byId(st.ui.cat);
       if (!wc || wc.on === false) { st.ui.cat = "all"; saveCat("all"); }
@@ -461,20 +825,42 @@
 
   /* 확인용(검사 스크립트가 읽는 값) */
   window.ERPCats = {
-    list: function () { return cats.map(function (c) { return { id: c.id, name: c.name, codes: c.codes.slice(), on: c.on }; }); },
+    list: function () {
+      return cats.map(function (c) {
+        return { id: c.id, name: c.name, kind: c.kind, codes: c.codes.slice(), bigCat: c.bigCat, smallCat: c.smallCat, on: c.on };
+      });
+    },
     name: function (id) { return catName(id); },
+    badge: function (c) { return badgeName(c); },
     defaults: defaults,
-    reset: function () { cats = defaults(); persist(); st.ui.cat = "all"; saveCat("all"); renderSidebar(); renderPage(); },
+    reset: function () {
+      cats = defaults(); persist();
+      tabs = defaultTabs(); persistTabs();
+      st.ui.cat = "all"; saveCat("all");
+      renderSidebar(); renderPage();
+    },
     inCodes: inCodes,
+    matchItem: matchItemById,
+    matchLot: matchLotById,
+    values: values,
+    tabs: function () { return tabs.slice(); },
+    tabCats: stockTabCats,
+    defaultTabs: defaultTabs,
+    setTabs: function (list) {
+      setTabsState(list);
+      if (tabPop) renderTabPop(true);
+      return tabs.slice();
+    },
     /* v7 사이드바 편집 창이 카테고리 묶음을 통째로 저장할 때 씁니다. */
     render: function () { renderSidebar(); },
     set: function (list) {
       var next = clean(list);
       cats = next.length ? next : defaults();
       persist();
+      tabs = cleanTabs(tabs);
+      persistTabs();
       var target = st.ui.cat;
       if (!known(target)) target = "all";
-      /* v22: 왼쪽에서 숨긴 항목이 계속 필터로 남지 않도록, 고른 항목이 꺼졌으면 전체로 돌립니다. */
       if (target !== "all") {
         var tc = byId(target);
         if (!tc || tc.on === false) target = "all";

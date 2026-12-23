@@ -206,10 +206,13 @@
     /* [재고 0 포함]이면 재고 기록이 없는 등록 품목도 경리나라 품목 목록처럼 0으로 보여 줍니다. */
     if (u.zero) {
       var codes = (window.erpCatCodes && erpCatCodes(st.ui.cat)) || null;
+      var catMatch = window.erpCatMatchItem || null;
       var q = u.q.trim();
       var list = [...st.items.values()].filter(function (it) {
         if (it.off || have[it.id]) return false;
-        if (codes && codes.indexOf(it.c) < 0) return false;
+        /* v26 (tabedit_navpro1223): 대분류·소분류 분류에서도 [재고 0 포함]이 품목을 맞게 거릅니다. */
+        if (catMatch) { if (!catMatch(st.ui.cat, it)) return false; }
+        else if (codes && codes.indexOf(it.c) < 0) return false;
         return qMatch([it.n, it.code, it.o, it.v, it.b, it.memo], q);
       }).sort(function (a, b) {
         return String(a.code || a.n).localeCompare(String(b.code || b.n), "ko", { numeric: true });

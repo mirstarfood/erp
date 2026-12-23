@@ -553,7 +553,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
 <link rel="stylesheet" href="css/samtask.css?v=prod1221c">
-<link rel="stylesheet" href="css/erp-nav.css?v=catcol_navedit1223">
+<link rel="stylesheet" href="css/erp-nav.css?v=tabedit_navpro1223">
 <link rel="stylesheet" href="css/erp-cats.css?v=prod1221c">
 <link rel="stylesheet" href="css/erp-v7.css?v=catcol_navedit1223">
 <style id="stock-in-pc-alignment">
@@ -3332,7 +3332,7 @@ function renderMaster(){
   let h=ph(isI?'품목관리':'거래처관리',isI?'입고할 때 검색해서 고르는 품목입니다. 업체·브랜드가 다르면 따로 등록하세요':'매입처, 출고처, 사내 부서 목록입니다',
     '<button type="button" class="b1 needs-write" data-act="impPick" data-v="'+u.tab+'">'+IC2.up+'엑셀 일괄등록</button><button type="button" class="b1 needs-dl" data-act="expMaster">'+IC2.dl+'엑셀 다운로드</button><button type="button" class="b1 p needs-write" data-act="'+(isI?'newItem':'newPart')+'">'+IC2.plus+(isI?'품목 등록':'거래처 등록')+'</button>');
   h+='<nav class="ctabs" aria-label="기준정보">'+[['items','품목',nI],['parts','거래처',nP]].map(o=>'<button type="button" data-act="set" data-k="master.tab" data-v="'+o[0]+'" aria-pressed="'+(u.tab===o[0])+'">'+o[1]+'<span>'+o[2]+'</span></button>').join('')+'</nav>';
-  const chips=isI?[['all','전체']].concat((window.erpTabCats?erpTabCats():MCATS.map(c=>[c.k,c.label]))).concat([['U','확인필요']]).map(o=>'<button type="button" data-act="mcat" data-v="'+o[0]+'" aria-pressed="'+(o[0]==='U'?u.unc:(!u.unc&&st.ui.cat===o[0]))+'">'+o[1]+'</button>').join('')
+  const chips=isI?(()=>{const tc=(window.erpStockTabCats?erpStockTabCats():(window.erpTabCats?erpTabCats():MCATS.map(c=>[c.k,c.label])));const b=[['all','전체']].concat(tc).concat([['U','확인필요']]);if(st.ui.cat&&st.ui.cat!=='all'&&st.ui.cat!=='U'&&!b.some(x=>x[0]===st.ui.cat))b.splice(b.length-1,0,[st.ui.cat,(window.erpCatLabel?erpCatLabel(st.ui.cat):st.ui.cat)]);return b})().map(o=>'<button type="button" data-act="mcat" data-v="'+o[0]+'" aria-pressed="'+(o[0]==='U'?u.unc:(!u.unc&&st.ui.cat===o[0]))+'">'+o[1]+'</button>').join('')
     :[['all','전체'],['매입처','매입처'],['출고처','출고처'],['내부','내부']].map(o=>'<button type="button" data-act="set" data-k="master.pk" data-v="'+o[0]+'" aria-pressed="'+(u.pk===o[0])+'">'+o[1]+'</button>').join('');
   h+='<div class="tb1"><div class="chiprow" role="group" aria-label="구분">'+chips+'</div>'+
     '<label class="srch">'+IC2.search+'<input type="search" data-f="master.q" placeholder="'+(isI?'품목명, 원산지, 업체, 브랜드, 코드 검색':'거래처명, 담당자, 연락처 검색')+'" value="'+esc(u.q)+'" aria-label="검색"></label>'+
@@ -3345,7 +3345,7 @@ function updateMaster(){
   const nd=noData();if(nd){box.innerHTML=nd;return}
   const u=st.ui.master,isI=u.tab==='items';
   const all=[...(isI?st.items:st.parts).values()];
-  let arr=all.filter(r=>(u.off||!r.off||(isI&&r.c==='U'))&&(isI?(u.unc?r.c==='U':inCat({c:r.c})):(u.pk==='all'||r.k===u.pk))&&qMatch(isI?[r.n,r.o,r.code,r.v,r.b,r.bigCat,r.smallCat,r.memo]:[r.n,r.man,r.tel,r.biz,r.memo],u.q));
+  let arr=all.filter(r=>(u.off||!r.off||(isI&&r.c==='U'))&&(isI?(u.unc?r.c==='U':(window.erpCatMatchItem?erpCatMatchItem(st.ui.cat,r):inCat({c:r.c}))):(u.pk==='all'||r.k===u.pk))&&qMatch(isI?[r.n,r.o,r.code,r.v,r.b,r.bigCat,r.smallCat,r.memo]:[r.n,r.man,r.tel,r.biz,r.memo],u.q));
   arr.sort(isI?(a,b)=>(a.c+(a.t||'')+a.n+(a.o||''))<(b.c+(b.t||'')+b.n+(b.o||''))?-1:1:(a,b)=>(a.k+a.n)<(b.k+b.n)?-1:1);
   if(!all.length){
     box.innerHTML='<section class="dc dfirst"><h2>등록된 '+(isI?'품목':'거래처')+'이 없습니다</h2><p>'+(isI?'품목을 등록하면 입고할 때 목록에서 골라 넣을 수 있어요.':'거래처를 등록하면 입고·출고 때 목록에서 고를 수 있어요.')+'</p>'+
@@ -3442,8 +3442,8 @@ route();
 connect();
 </script>
 <script src="js/erp-v2.js?v=inventory-fix1221"></script>
-<script src="js/erp-cats.js?v=invcat_all1223"></script>
-<script src="js/erp-nav7.js?v=catcol_navedit1223"></script>
-<script src="js/erp-v7.js?v=table-restore1220"></script>
+<script src="js/erp-cats.js?v=tabedit_navpro1223"></script>
+<script src="js/erp-nav7.js?v=tabedit_navpro1223"></script>
+<script src="js/erp-v7.js?v=tabedit_navpro1223"></script>
 </body>
 </html>

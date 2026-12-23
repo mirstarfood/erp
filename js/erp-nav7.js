@@ -406,7 +406,7 @@
       '<div class="v6-foot"><button type="button" class="b1" data-nav="reset">기본값 복원</button><span class="v6-grow"></span>' +
       '<button type="button" class="b1" data-nav="cancel">취소</button>' +
       '<button type="button" class="b1 p" data-nav="apply">적용</button></div>' +
-      '<p class="v6-note">그룹을 끄면 그 하위 항목도 함께 숨깁니다. 재고분류 항목을 왼쪽 목록에 보이려면 [재고분류] 그룹의 표시를 켜야 합니다. [기본값 복원]은 누르는 즉시 왼쪽 메뉴에 적용됩니다.</p>' +
+      '<p class="v6-note">그룹을 끄면 그 하위 항목도 함께 숨깁니다. 재고분류 항목을 왼쪽 목록에 보이려면 [재고분류] 그룹의 표시를 켜야 합니다. ‘전체’는 항상 맨 위에 고정 표시됩니다. [기본값 복원]은 누르는 즉시 왼쪽 메뉴에 적용됩니다.</p>' +
       "</div></div>";
     var pnl = m.querySelector(".panel");
     if (pnl) pnl.focus({ preventScroll: true });

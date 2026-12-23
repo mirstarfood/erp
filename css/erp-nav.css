@@ -211,6 +211,12 @@
   }
   .nav.erp-nav .acct[aria-expanded="true"]{background:#E9EDF3}
 }
+/* v25 (2026-12-23, invcat_all1223) — 맨 위 고정 `전체`까지 5개 항목이 되는 낮은 PC 화면(≤760px 높이)에서만
+   얇은 스크롤 자리를 미리 잡아 둡니다(scrollbar-gutter:stable). 스크롤바가 생겨도 항목 오른쪽 끝과
+   계정 줄 위치가 흔들리지 않게 오른쪽 패딩을 그만큼 줄여 기존 좌우 12px 균형을 그대로 지킵니다. */
+@media (min-width:760px) and (max-height:760px){
+  .nav.erp-nav{scrollbar-gutter:stable;padding-right:2px}
+}
 .erp-acct-pop{position:fixed;z-index:75;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;
   min-width:150px;padding:5px;border:1px solid #DCE2EA;border-radius:10px;background:#FFFFFF;
   box-shadow:0 12px 28px -10px rgba(17,22,30,.28),0 2px 6px rgba(17,22,30,.06)}

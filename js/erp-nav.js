@@ -11,13 +11,18 @@ function erpLedgerTabs(){
 function erpNavSync(){
   const nav=document.querySelector('.erp-nav');if(!nav)return;
   document.body.classList.remove('erp-stock-sub-open');
-  const active=st.ui.route==='stock',catOn=!!st.ui.cat&&st.ui.cat!=='all';
-  if(active&&!window.matchMedia('(min-width:760px)').matches)document.body.classList.add('erp-stock-sub-open');
+  const stock=st.ui.route==='stock',ledger=st.ui.route==='ledger';
+  const cur=st.ui.cat||'all',catOn=cur!=='all';
+  if(stock&&!window.matchMedia('(min-width:760px)').matches)document.body.classList.add('erp-stock-sub-open');
   const parent=nav.querySelector('[data-r="stock"]');
-  if(parent){if(active&&!catOn)parent.setAttribute('aria-current','page');else parent.removeAttribute('aria-current')}
+  /* 재고분류의 선택 항목(맨 위 고정 `전체` 포함)은 재고현황·입출고내역 상단 탭의 cat 상태와 맞춥니다.
+     목록이 있는데 선택 항목이 강조되면 재고현황 부모 강조는 겹치지 않게 뺍니다(기존 규칙 그대로). */
+  let catMarked=false;
   for(const b of nav.querySelectorAll('[data-r="cat"]')){
-    if(active&&catOn&&b.dataset.v===st.ui.cat)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    const on=(stock||ledger)&&b.dataset.v===cur;
+    if(on){b.setAttribute('aria-current','page');catMarked=true}else b.removeAttribute('aria-current');
   }
+  if(parent){if(stock&&!catMarked&&!catOn)parent.setAttribute('aria-current','page');else parent.removeAttribute('aria-current')}
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('.erp-nav [data-r="stock"]');

@@ -153,10 +153,17 @@
   }
 
   /* ---------------------------------------------------------------- 사이드바 */
+  /* v25 (2026-12-23, invcat_all1223): 왼쪽 [재고분류] 맨 위에 `전체`를 고정으로 둡니다.
+     저장값(erp.cats10)과 무관하게 늘 보이므로 기존 사용자에게도 바로 나타나고,
+     메뉴편집에서 켜고 끄거나 지우는 목록에는 넣지 않습니다. 클릭하면 cat='all'로 전체를 보여 줍니다. */
+  var ICON_ALL = "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z";
   function listHtml() {
+    var all = '<a class="erp-mid" href="#stock" data-r="cat" data-act="catStock" data-v="all" title="전체">' +
+      '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICON_ALL + '"/></svg>' +
+      "<span>전체</span></a>";
     var on = cats.filter(function (c) { return c.on; });
-    if (!on.length) return '<div class="erp-cat-empty">표시하는 항목이 없습니다. 위 톱니바퀴의 [메뉴편집]에서 켜세요.</div>';
-    return on.map(function (c) {
+    if (!on.length) return all + '<div class="erp-cat-empty">표시하는 항목이 없습니다. 위 톱니바퀴의 [메뉴편집]에서 켜세요.</div>';
+    return all + on.map(function (c) {
       var name = c.name || autoName(c.codes);
       return '<a class="erp-mid" href="#stock" data-r="cat" data-act="catStock" data-v="' + esc(c.id) + '" title="' + esc(name) + '">' +
         '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICON[catIcon(c)] || ICON_DEF) + '"/></svg>' +

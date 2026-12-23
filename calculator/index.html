@@ -130,20 +130,51 @@ function choosePound(i){if(!poundState.open)return;const lb=poundState.cands[i];
 function addPoundManual(){const el=$('poundInput'),raw=el.value.trim();if(!raw)return;const lb=parsePound(raw);let kg=null,label='';if(lb!==null){kg=lbToKg(lb);label=lbtxt(lb)+' lb → '}else{const n=Number(raw.replace(',','.'));if(Number.isFinite(n)&&n>0)kg=n}if(kg===null||!(kg>0)){status('숫자를 확인하세요');return}el.value='';const again=poundState.resume;hidePound();const ok=add('weights',kg);if(again)resumeVoice();if(ok)status(label+fmt(cents(kg))+' kg')}
 function pauseVoice(){if(voiceMode!=='active')return;voiceMode='paused';if(recognition){const r=recognition;recognition=null;try{r.abort()}catch(e){}}voiceUI();status('일시정지 · 입력 내역은 유지됩니다.')}
 function resumeVoice(){voiceMode='active';lastVoice=null;voiceLastText='';voiceLastAt=0;voiceUI();launchVoice()}
-function handleVoiceTexts(texts){
-  const raw=texts[0];
-  if(/^(?:최근\s*)?(?:취소|삭제)[.!]?$/.test(raw)){if(state.weights.length&&confirm('최근 입력을 취소하시겠습니까?'))removeDraft('weights',state.weights.length-1);return}
-  if(/일시정지/.test(raw)){$('pause').click();return}
-  if(/^(?:집계\s*)?(?:완료|종료|저장)[.!]?$/.test(raw)){endVoice();status('음성 입력 종료 · 집계 완료 버튼으로 저장하세요.');return}
-  const lbs=[];
-  for(const t of texts){const lb=parsePound(t);if(lb!==null&&!lbs.includes(lb))lbs.push(lb)}
-  const norm=raw.toLowerCase().replace(/[\s.,!?·・]/g,''),now=Date.now();
+/* 숫자만 인식되더라도 단위 없는 정수는 잘린 소수 발화일 수 있어 자동 등록하지 않는다. */
+const VOICE_MIN_CONFIDENCE=0.60;
+function completeVoiceWeight(text){
+  const s=prepSpeech(text);
+  if(!s)return null;
+  const t=s.replace(/킬로그램|킬로그람|킬로그|킬로|키로|kilo|kg/g,'K').replace(/그램|gram|g/g,'G');
+  const integer='(?:[0-9]+|[영공일이삼사오육칠팔구십백천]+)';
+  const decimal=integer+'점[0-9영공일이삼사오육칠팔구]+';
+  const num='(?:'+integer+'|'+decimal+')';
+  const complete=new RegExp('^(?:'+decimal+'|'+num+'[KG]|'+integer+'K'+num+'G?)$');
+  if(!complete.test(t))return null;
+  return parseSpeech(text);
+}
+function handleVoiceTexts(texts,confidences){
+  const raw=String(texts[0]||'').trim();
+  if(!raw)return;
+  const confidence=confidences?confidences[0]:0.9;
+  const reliable=typeof confidence==='number'&&Number.isFinite(confidence)&&confidence>=VOICE_MIN_CONFIDENCE;
+  if(/^(?:최근\s*)?(?:취소|삭제)[.!]?$/.test(raw)){
+    if(reliable&&state.weights.length&&confirm('최근 입력을 취소하시겠습니까?'))removeDraft('weights',state.weights.length-1);return}
+  if(/^일시정지[.!]?$/.test(raw)){$('pause').click();return}
+  if(/^(?:집계\s*)?(?:완료|종료|저장)[.!]?$/.test(raw)){
+    if(reliable){endVoice();status('음성 입력 종료 · 집계 완료 버튼으로 저장하세요.')}return}
+  const firstLb=parsePound(raw),norm=prepSpeech(raw),now=Date.now();
   if(norm&&norm===voiceLastText&&now-voiceLastAt<700)return;
+  // 파운드는 1순위에 명시된 경우에만 기존 확인 카드를 띄운다.
+  if(firstLb!==null){
+    const lbs=[firstLb];for(const t of texts.slice(1)){const lb=parsePound(t);if(lb!==null&&!lbs.includes(lb))lbs.push(lb)}
+    if(norm){voiceLastText=norm;voiceLastAt=now}openPound(lbs,raw);return
+  }
+  const n=completeVoiceWeight(raw);
+  if(n===null||!Number.isFinite(n)||n<=0){
+    status('중량을 끝까지 다시 말하세요: '+raw+' (등록되지 않음)');return
+  }
+  if(!reliable){status('인식 불확실: '+raw+' · 다시 말하세요 (등록되지 않음)');return}
+  if(confidences){
+    for(let i=1;i<texts.length;i++){
+      const c=confidences[i];if(typeof c!=='number'||!Number.isFinite(c)||c<VOICE_MIN_CONFIDENCE||confidence-c>0.08)continue;
+      const alt=parseSpeech(texts[i]);
+      if((alt!==null&&Math.abs(alt-n)>1e-9)||parsePound(texts[i])!==null){
+        status('인식 후보가 다릅니다: '+raw+' · 다시 말하세요 (등록되지 않음)');return
+      }
+    }
+  }
   if(norm){voiceLastText=norm;voiceLastAt=now}
-  if(lbs.length){openPound(lbs,raw);return}
-  let n=null;
-  for(const t of texts){const v=parseSpeech(t);if(v!==null&&Number.isFinite(v)&&v>0){n=v;break}}
-  if(n===null){status('인식 확인 필요: '+raw+' (등록되지 않음)');return}
   acceptVoice(n);
 }
 var voiceRestartTimer=null,voiceLastText='',voiceLastAt=0;
@@ -158,11 +189,11 @@ function launchVoice(){
       const res=e.results[i];
       if(!res||!res.isFinal||handled.has(i))continue;
       handled.add(i);
-      const texts=[];
-      for(let a=0;a<res.length;a++){const t=String(res[a]&&res[a].transcript||'').trim();if(t)texts.push(t)}
+      const texts=[],confidences=[];
+      for(let a=0;a<res.length;a++){const alt=res[a];texts.push(String(alt&&alt.transcript||'').trim());confidences.push(alt&&alt.confidence)}
       if(!texts.length)continue;
       if(voiceMode!=='active')break;
-      handleVoiceTexts(texts);
+      handleVoiceTexts(texts,confidences);
     }
   };
   r.onerror=e=>{
@@ -180,8 +211,8 @@ function launchVoice(){
     clearTimeout(voiceRestartTimer);
     voiceRestartTimer=setTimeout(()=>{if(voiceMode==='active'&&!recognition)launchVoice()},250);
   };
-  try{r.start();status('중량을 한 번에 하나씩 말씀하세요.')}catch(e){endVoice();status('음성 입력을 시작할 수 없습니다.')}
+  try{r.start();status('중량을 하나씩 말씀하세요 · 정수는 kg까지')}catch(e){endVoice();status('음성 입력을 시작할 수 없습니다.')}
 }
 $('voice').onclick=()=>{if(!Speech){status('이 브라우저는 음성 입력을 지원하지 않습니다.');return}if(voiceMode!=='off')return;lastVoice=null;voiceLastText='';voiceLastAt=0;voiceMode='active';voiceUI();launchVoice()};$('pause').onclick=()=>{if(poundState.open)hidePound();if(voiceMode==='active')pauseVoice();else if(voiceMode==='paused')resumeVoice();voiceUI()};$('stop').onclick=endVoice;$('poundCand0').onclick=()=>choosePound(0);$('poundCand1').onclick=()=>choosePound(1);$('poundAdd').onclick=addPoundManual;$('poundInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addPoundManual()}};$('poundCancel').onclick=()=>{if(!poundState.open)return;closePound();status('파운드 입력을 넘겼습니다.')};render();voiceUI();
-window.ERPCALC={feed:texts=>handleVoiceTexts(texts),fake:on=>{fakeVoice=!!on},voice:m=>{voiceMode=m;voiceUI()},mode:()=>voiceMode,pound:()=>({open:$('poundBox').hidden===false,cands:poundState.cands.slice(),resume:poundState.resume}),parsePound,lbToKg,weights:()=>state.weights.slice()};
+window.ERPCALC={feed:(texts,confidences)=>handleVoiceTexts(texts,confidences),fake:on=>{fakeVoice=!!on},voice:m=>{voiceMode=m;voiceUI()},mode:()=>voiceMode,pound:()=>({open:$('poundBox').hidden===false,cands:poundState.cands.slice(),resume:poundState.resume}),parsePound,lbToKg,weights:()=>state.weights.slice()};
 </script></body></html>

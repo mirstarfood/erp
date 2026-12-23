@@ -638,6 +638,8 @@
     });
     const mm = document.getElementById("moreMenu");
     if (mm) mm.querySelectorAll("[data-parcel-mm]").forEach((el) => { el.textContent = label; el.hidden = !n; });
+    /* 모바일 등록 상단 택배 탭 옆 배지 (parcel_tab1224) */
+    document.querySelectorAll("[data-parcel-tab]").forEach((el) => { el.textContent = label; el.hidden = !n; });
   }
 
   /* ================================================================
@@ -1199,6 +1201,8 @@
     if (!P.shipDate) P.shipDate = todayStr();
     resolveAll();
     const head = ph("택배출고", "로젠택배 송장 엑셀을 올려 출고를 등록합니다", "");
+    /* 2026-12-24 (parcel_tab1224): 휴대폰(≤759px) 등록 상단 5칸 탭(입고·출고·택배·이동·조정). PC에서는 CSS가 숨김. */
+    const modeTabs = typeof erpModeTabsHtml === "function" ? erpModeTabsHtml("parcel", "parcel") : "";
     const pending = pendingCount();
     const qAll = P.queue.filter((q) => q.status !== "duplicate");
     const qTxt = pending > 0 ? pending : qAll.length;
@@ -1210,7 +1214,7 @@
     if (P.tab === "queue") body = renderQueue();
     else if (P.tab === "rules") body = renderRules();
     else body = renderUpload();
-    m.innerHTML = head + '<div class="pp">' + tabs +
+    m.innerHTML = head + modeTabs + '<div class="pp">' + tabs +
       (P.msg ? '<div class="pp-msg' + (P.msgErr ? " err" : "") + '" role="status">' + E(P.msg) + "</div>" : "") +
       body + (P.picker ? renderPicker() : "") + "</div>";
     bindAfterRender();

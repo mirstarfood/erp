@@ -548,7 +548,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=mvadj_step1223">
+<link rel="stylesheet" href="css/erp.css?v=parcel_tab1224">
 <link rel="stylesheet" href="css/cal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcal.css?v=prod1221c">
 <link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
@@ -3219,6 +3219,22 @@ document.addEventListener('click',ev=>{
   if(rin){if(!R_DROP.open){R_DROP.idx=-1;rRenderDrop(rin.value)}return}
   if(R_DROP.open&&!ev.target.closest('#rBox'))rClose();
 });
+/* 2026-12-24 (parcel_tab1224): 모바일(≤759px) 등록 상단 5칸 탭(입고·출고·택배·이동·조정)을
+   입고·출고·이동·조정 화면과 택배출고 화면이 함께 씁니다. PC(≥760px)에서는 .e-modes 자체가 숨겨집니다.
+   ctx='entry': 등록 화면(누르면 data-act=mode 로 화면 전환, 택배는 data-go=parcel 로 이동)
+   ctx='parcel': 택배출고 화면(다른 탭은 data-go 로 #in·#out·#move·#adj 이동, 활성 택배 탭은 동작 없음) */
+const ERP_MODE_TABS=[['in','입고'],['out','출고'],['parcel','택배'],['thaw','이동'],['adj','조정']];
+const ERP_MODE_HASH={in:'in',out:'out',thaw:'move',adj:'adj'};
+function erpModeTabsHtml(active,ctx){
+  return '<div class="e-modes" role="group" aria-label="등록 종류"><div class="e-modes-seg">'+ERP_MODE_TABS.map(o=>{
+    const on=o[0]===active;
+    const badge=o[0]==='parcel'?'<span class="e-tab-badge" data-parcel-tab hidden></span>':'';
+    let attr;
+    if(o[0]==='parcel')attr=ctx==='parcel'?'':' data-go="parcel"';
+    else attr=ctx==='parcel'?' data-go="'+ERP_MODE_HASH[o[0]]+'"':' data-act="mode" data-v="'+o[0]+'"';
+    return '<button type="button"'+attr+' aria-pressed="'+on+'">'+o[1]+badge+'</button>';
+  }).join('')+'</div></div>';
+}
 function renderEntry(){
   const e=st.ui.entry,m=$('#main');
   /* v23: 재고현황·입출고내역에서 분류 탭을 바꿔 들어온 경우에도 PC 등록 화면의 분류·탭이 같은 값을 쓰도록 맞춥니다. */
@@ -3250,8 +3266,8 @@ function renderEntry(){
   if(st.canWrite===false){m.innerHTML=h+tabs+'<section class="dc"><p class="dempty">보기 전용 권한이라 등록할 수 없습니다.</p></section>';return}
   /* v23: PC(≥760px)는 재고현황·입출고내역과 같은 상단 분류 탭을 .ph 바로 아래에 둡니다. 모바일(≤759px)은 기존 그대로. */
   h+=tabs;
-  /* 등록 종류 전환: PC는 왼쪽 사이드바가, 모바일은 상단 4칸 탭(.e-modes)이 맡습니다. */
-  h+='<div class="e-modes" role="group" aria-label="등록 종류"><div class="e-modes-seg">'+[['in','입고'],['out','출고'],['thaw','이동'],['adj','조정']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0]||(o[0]==='thaw'&&moving))+'">'+o[1]+'</button>').join('')+'</div></div>';
+  /* 등록 종류 전환: PC는 왼쪽 사이드바가, 모바일은 상단 5칸 탭(.e-modes: 입고·출고·택배·이동·조정)이 맡습니다. */
+  h+=erpModeTabsHtml(moving?'thaw':e.mode,'entry');
   let left;
   if(e.mode==='in'){
     left='<aside class="e-side" aria-label="품목 선택"><div class="es-h"><h2>품목 선택</h2>'+(stepM?_tb:'')+'</div>'+
@@ -3309,6 +3325,7 @@ function renderEntry(){
   m.innerHTML=h+'<div class="eg3'+(moving?' mv':'')+(e.mode==='in'?' ein':'')+(stepM?(e.mstep2?' mstep2':' mstep1'):'')+'">'+left+f+'</div>'+(e.mode==='in'?'':datalists(''));
   document.querySelectorAll('#entryForm .dt').forEach(dtHint);
   updateEntry();
+  if(window.ERPParcel&&ERPParcel.updateBadges)ERPParcel.updateBadges();
 }
 function todayRows(){
   const T=todayStr(),e=st.ui.entry,moving=e.mode==='thaw'||e.mode==='refreeze';
@@ -3540,6 +3557,6 @@ connect();
 <script src="js/erp-cats.js?v=tabedit_navpro1223"></script>
 <script src="js/erp-nav7.js?v=parcel_out1224"></script>
 <script src="js/erp-v7.js?v=actual1223b"></script>
-<script src="js/erp-parcel.js?v=parcel_out1224"></script>
+<script src="js/erp-parcel.js?v=parcel_tab1224"></script>
 </body>
 </html>

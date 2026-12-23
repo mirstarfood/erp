@@ -140,21 +140,76 @@
    body 에 붙으므로 PC(≥760px) 밖 화면에는 아무 영향이 없습니다.
    ========================================================================== */
 @media (min-width:760px){
-  /* v22: 재고분류 섹션이 더해져도 1280×720 화면에서 맨 아래 계정 줄까지 한 번에 보이도록
-     사이드바 안쪽 여백만 조금 줄입니다(항목 간격·글자 크기는 그대로).
-     v23 (invcat2_1223): 재고분류 기본 항목이 세 개(원료육·부재료·부자재)가 되고
-     분석·마감 위 구분선이 더해져 1280×720 에서 35px 넘쳤으므로, 항목 높이·글자 크기는
-     그대로 두고 세로 gap(2px)과 위아래 여백만 더 줄였습니다. */
-  .nav.erp-nav{padding-top:6px;padding-bottom:2px;gap:0}
-  .erp-nav .erp-major-group{margin-top:4px}
-  /* v23 (2026-12-23, invcat2_1223): 분석·마감처럼 그룹 머리글이 아닌 최상위 링크에도
-     그룹 머리글과 같은 구분선(border-top 1px #E1E5EB)을 그립니다.
-     로고 줄 바로 아래 첫 링크(캘린더)는 맨 위라서 제외합니다.
-     구분선을 ::after 로 그리는 이유: a[aria-current="page"] 의 ::before 는 선택 시
-     왼쪽 파란 막대라 쓸 수 없고, border-top 은 6px 둥근 모서리를 따라 휘어 직선이 되지 않습니다. */
-  .erp-nav > :not(.erp-brandrow) + a.erp-major{margin-top:4px}
-  .erp-nav > :not(.erp-brandrow) + a.erp-major::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--erp-nav-line);pointer-events:none}
-  .erp-nav .acct[aria-expanded="true"]{background:#E9EDF3}
+  /* v24 (2026-12-23, invcat3_1223) — 왼쪽 사이드바 균형 정돈(PC ≥760px 전용).
+     v22·v23 은 1280×720 에 욱여넣으려고 gap 0·위아래 여백 6/2px·구분선 위 4px 로 짓눌러
+     빽빽하고 위아래가 안 맞았습니다. 이제 여백을 짓누르지 않고 하나의 세로 리듬으로 통일합니다.
+       · 구분선: 모든 구분선(재고관리·재고분류·분석·마감·기초정보·계정 줄)이
+         선 위 8px = 선 아래 8px 로 대칭(margin-top 8px, padding-top 9px - 선 1px).
+       · 최상위 행(그룹 머리글·단독 링크): 높이 34px, 좌우 패딩 10px, 글자 15/700,
+         아이콘 18px 회색(#7A828F) — 그룹 머리글과 링크가 같은 규격·같은 대비.
+         글자줄 18px, 위 9px·아래 7px → 앞 행 글자와의 간격이 하위 항목끼리와 똑같이 14px.
+       · 하위 항목: 높이 32px, 좌우 패딩 왼쪽 20px(최상위보다 10px 안쪽)·오른쪽 10px,
+         글자줄 18px → 위아래 7px. 재고관리·재고분류·기초정보 모두 같은 들여쓰기·같은 간격.
+       · 상단 로고 줄: nav 위 여백 12px + 로고 줄 44px + 아래 여백 8px.
+       · 하단 계정 줄: margin-top:auto, 위 구분선 1px + 위 8px·아래 8px, 바닥 여백 12px.
+     항목이 늘어 720px 에서 넘치면 여백을 누르지 않고 얇은 스크롤(6px)이 생깁니다. */
+  .nav.erp-nav{
+    padding:12px;
+    gap:0;
+    scrollbar-width:thin;
+    scrollbar-color:#C9D0DA transparent;
+  }
+  .nav.erp-nav::-webkit-scrollbar{width:6px}
+  .nav.erp-nav::-webkit-scrollbar-thumb{background:#C9D0DA;border-radius:3px}
+  .nav.erp-nav::-webkit-scrollbar-track{background:transparent}
+
+  /* 로고 줄 */
+  .nav.erp-nav > .erp-brandrow{margin:0 -12px 8px;padding:0 6px}
+  .nav.erp-nav > .erp-brandrow > a.brand{min-height:44px}
+
+  /* 최상위 행(그룹 머리글 + 단독 링크 캘린더·분석·마감): 같은 높이·좌우 패딩·글자·아이콘 색 */
+  .nav.erp-nav a.erp-major,
+  .nav.erp-nav .erp-major-group{
+    display:flex;align-items:center;gap:10px;
+    height:34px;min-height:34px;box-sizing:border-box;
+    padding:9px 10px 7px;
+    border-top:0;
+    font-size:15px;font-weight:700;line-height:18px;
+    color:#283243;
+  }
+  .nav.erp-nav .erp-major-group .i2{color:#7A828F}
+
+  /* 구분선: 그룹 머리글은 ::before, 단독 링크(분석·마감)는 ::after. 모두 맨 위 1px.
+     로고 줄 바로 아래 첫 항목(캘린더)은 맨 위라 선을 그리지 않습니다.
+     선을 border-top 대신 ::before/::after 로 그리는 이유: 둥근 모서리를 따라 휘지 않고
+     (a 의 ::before 는 선택 시 왼쪽 파란 막대라 ::after 를 씀), 모든 선의 기하가 똑같아집니다. */
+  .nav.erp-nav .erp-major-group{margin:8px 0 0}
+  .nav.erp-nav > :not(.erp-brandrow) + .erp-major-group{margin-top:8px}
+  .nav.erp-nav > :not(.erp-brandrow) + a.erp-major{margin-top:8px}
+  .nav.erp-nav > .erp-brandrow + .erp-major-group{margin-top:10px}
+  .nav.erp-nav > :not(.erp-brandrow) + .erp-major-group::before,
+  .nav.erp-nav > :not(.erp-brandrow) + a.erp-major::after{
+    content:"";position:absolute;left:0;right:0;top:0;height:1px;
+    background:var(--erp-nav-line);pointer-events:none;
+  }
+
+  /* 하위 항목: 들여쓰기 20px(최상위 아이콘 10px 보다 10px 안쪽), 높이 32px, 글자줄 18px */
+  .nav.erp-nav a.erp-mid{
+    height:32px;padding:0 10px 0 20px;gap:10px;
+    font-size:14px;font-weight:500;line-height:18px;
+  }
+  .nav.erp-nav .erp-cat-list{gap:0}
+
+  /* 하단 계정 줄: 맨 아래에 붙이고(margin-top:auto) 위 구분선과의 여백을 다른 구분선과 똑같이 */
+  .nav.erp-nav > :nth-last-child(2){margin-bottom:8px}
+  .nav.erp-nav > .acct{
+    margin-top:auto!important;
+    margin-bottom:0;
+    border-top:1px solid var(--erp-nav-line);
+    border-radius:0;
+    padding:9px 8px 0;
+  }
+  .nav.erp-nav .acct[aria-expanded="true"]{background:#E9EDF3}
 }
 .erp-acct-pop{position:fixed;z-index:75;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;
   min-width:150px;padding:5px;border:1px solid #DCE2EA;border-radius:10px;background:#FFFFFF;

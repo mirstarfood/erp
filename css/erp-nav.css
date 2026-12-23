@@ -141,9 +141,19 @@
    ========================================================================== */
 @media (min-width:760px){
   /* v22: 재고분류 섹션이 더해져도 1280×720 화면에서 맨 아래 계정 줄까지 한 번에 보이도록
-     사이드바 안쪽 여백만 조금 줄입니다(항목 간격·글자 크기는 그대로). */
-  .nav.erp-nav{padding-top:12px;padding-bottom:6px}
-  .erp-nav .erp-major-group{margin-top:6px}
+     사이드바 안쪽 여백만 조금 줄입니다(항목 간격·글자 크기는 그대로).
+     v23 (invcat2_1223): 재고분류 기본 항목이 세 개(원료육·부재료·부자재)가 되고
+     분석·마감 위 구분선이 더해져 1280×720 에서 35px 넘쳤으므로, 항목 높이·글자 크기는
+     그대로 두고 세로 gap(2px)과 위아래 여백만 더 줄였습니다. */
+  .nav.erp-nav{padding-top:6px;padding-bottom:2px;gap:0}
+  .erp-nav .erp-major-group{margin-top:4px}
+  /* v23 (2026-12-23, invcat2_1223): 분석·마감처럼 그룹 머리글이 아닌 최상위 링크에도
+     그룹 머리글과 같은 구분선(border-top 1px #E1E5EB)을 그립니다.
+     로고 줄 바로 아래 첫 링크(캘린더)는 맨 위라서 제외합니다.
+     구분선을 ::after 로 그리는 이유: a[aria-current="page"] 의 ::before 는 선택 시
+     왼쪽 파란 막대라 쓸 수 없고, border-top 은 6px 둥근 모서리를 따라 휘어 직선이 되지 않습니다. */
+  .erp-nav > :not(.erp-brandrow) + a.erp-major{margin-top:4px}
+  .erp-nav > :not(.erp-brandrow) + a.erp-major::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--erp-nav-line);pointer-events:none}
   .erp-nav .acct[aria-expanded="true"]{background:#E9EDF3}
 }
 .erp-acct-pop{position:fixed;z-index:75;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;

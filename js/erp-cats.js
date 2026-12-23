@@ -8,9 +8,10 @@
 (function () {
   "use strict";
 
-  /* v22 (2026-12-23, invcat1223): 왼쪽 [재고분류] 기본 두 항목(원료육·규격제품)이 켜진 상태로 시작하도록
-     저장 키를 올립니다. 예전에 켜 둔 적 없는 기본값(전부 꺼짐)이 저장돼 있어도 새 기본값을 씁니다. */
-  var KEY = "erp.cats8";
+  /* v23 (2026-12-23, invcat2_1223): 왼쪽 [재고분류] 기본 표시를 원료육·부재료·부자재 세 개로
+     바꾸면서 저장 키를 erp.cats9 로 올립니다. invcat1223 에서 이미 열어 보아 브라우저에
+     erp.cats8(원료육·규격제품 켬)이 저장돼 있어도 새 기본값이 바로 적용됩니다. */
+  var KEY = "erp.cats9";
   var SELKEY = "erp.cat";
   var GROUP = [["M", "원료육"], ["P", "완제품"], ["S", "부재료"], ["K", "부자재"]];
   var GN = { M: "원료육", P: "완제품", S: "부재료", K: "부자재" };
@@ -48,15 +49,15 @@
 
   /* ---------------------------------------------------------------- 저장·불러오기 */
   function defaults() {
-    /* v22 (invcat1223): 왼쪽 [재고분류] 기본 표시 = 원료육 · 규격제품 딱 두 개.
-       완제품 · 부재료 · 부자재는 꺼 둔 상태로 두고, 메뉴편집에서 켜면 왼쪽에 나타납니다.
+    /* v23 (invcat2_1223): 왼쪽 [재고분류] 기본 표시 = 원료육 · 부재료 · 부자재 세 개.
+       규격제품 · 완제품은 꺼 둔 상태로 두고, 메뉴편집에서 켜면 왼쪽에 나타납니다.
        규격제품은 저장할 때도 기존 코드(P·S·K) 그대로라 4대 분류 규칙은 바뀌지 않습니다. */
     return [
       { id: "M", name: "원료육", codes: ["M"], on: true },
-      { id: "G", name: "규격제품", codes: ["P", "S", "K"], on: true },
+      { id: "G", name: "규격제품", codes: ["P", "S", "K"], on: false },
       { id: "P", name: "완제품", codes: ["P"], on: false },
-      { id: "S", name: "부재료", codes: ["S"], on: false },
-      { id: "K", name: "부자재", codes: ["K"], on: false }
+      { id: "S", name: "부재료", codes: ["S"], on: true },
+      { id: "K", name: "부자재", codes: ["K"], on: true }
     ];
   }
   function isGroup(k) {
@@ -439,7 +440,11 @@
     /* v14: 왼쪽 [품목구분]이 기본 꺼짐이라 #erpCatList 가 없어도 저장해 둔 분류(규격제품 등)를 복원합니다. */
     var want = loadCat();
     if (known(want)) st.ui.cat = want;
-    if (st.ui.cat !== "all" && !byId(st.ui.cat)) st.ui.cat = "all";
+    /* v23: 저장해 둔 선택이 사라졌거나 왼쪽에서 꺼 둔 항목(예: 기본 숨김된 규격제품)이면 전체로 돌립니다. */
+    if (st.ui.cat !== "all") {
+      var wc = byId(st.ui.cat);
+      if (!wc || wc.on === false) { st.ui.cat = "all"; saveCat("all"); }
+    }
     renderSidebar();
     try { renderPage(); } catch (e) {}
     mtabScheduleStuck();

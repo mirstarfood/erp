@@ -124,13 +124,13 @@
   function tableRaw(arr, ws) {
     var u = st.ui.stock, rows = [], sumW = 0, sumA = 0, nPrice = 0, nRow = 0, wPrice = 0;
     arr.forEach(function (L) {
-      var s = lotStock(L), un = unitOf(L), p = priceOf(L);
+      var s = lotStock(L), un = unitOf(L), p = actualPrice(L.p);
       var list = ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; });
       if (!list.length) list = [storeOf(L) === "R" ? "R" : "F"];
       list.forEach(function (w) {
         var v = qtyDelta3(s[w] || 0), amt = p ? Math.round(v * p) : 0;
         nRow++; sumW += v;
-        if (p) { nPrice++; wPrice += Math.abs(v); sumA += amt; }
+        if (p != null) { nPrice++; wPrice += Math.abs(v); sumA += amt; }
         var note = noteM(L, w);
         rows.push('<tr data-lot="' + esc(L.id) + '" tabindex="0">' +
           cell("", mchip(L.t)) +
@@ -143,8 +143,8 @@
           cell("c", expDday(L)) +
           cell("c", '<span class="wh wh-' + w + '">' + WHN[w] + "</span>") +
           cell("r", num(v, un)) +
-          cell("r", p ? won.format(p) : v7m()) +
-          cell("r", p ? '<b>' + won.format(amt) + "</b>" : v7m()) +
+          cell("r", p != null ? nf.format(p) : v7m()) +
+          cell("r", p != null ? '<b>' + won.format(amt) + "</b>" : v7m()) +
           cell("", note ? esc(note) : "", note) +
           "</tr>");
       });
@@ -182,7 +182,8 @@
       var it = itemOfProduct(p), lot = productLot(p);
       if (it) have[it.id] = 1;
       var code = it ? S(it.code) : "", spec = specText(lot || it, p.u);
-      var avg = p.q > 0 && p.m > 0 ? p.m / p.q : it && it.p ? Number(it.p) : 0;
+      var prices = new Set(p.lots.filter(L => val(L) > 0).map(L => actualPrice(L.p)));
+      var purchase = prices.size > 1 ? "로트별" : prices.values().next().value;
       nRow++;
       byUnit.set(p.u, qtyDelta3((byUnit.get(p.u) || 0) + p.q));
       var stor = storagesOf(p).join(" · ");
@@ -197,7 +198,7 @@
         cell("c", mgfCell(lot)) +
         cell("c", expDate(lot, "—")) +
         cell("c", expDday(lot)) +
-        cell("r", avg ? won.format(Math.round(avg)) + '<span class="v7unit">원</span>' : v7m()) +
+        cell("r", purchase === "로트별" ? purchase : purchase != null ? nf.format(purchase) + '<span class="v7unit">원</span>' : v7m()) +
         cell("r", v7m()) +
         cell("c", stt ? esc(stt) : v7m()) +
         cell("", it && it.memo && it.memo !== CATN[p.c] ? esc(it.memo) : "", it ? it.memo : "") +
@@ -254,10 +255,10 @@
     '<thead><tr><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">창고</th><th>소비기한</th><th class="c">D-day</th>' +
     '<th class="r">현재재고</th><th>비고</th></tr></thead>'];
 
-  function tableAll(arr, ws) {
+  function tableAll(arr, val, ws) {
     var u = st.ui.stock, rows = [], byUnit = new Map();
     arr.forEach(function (L) {
-      var c = catOf(L), un = unitOf(L), q = totOf(L.id), s = lotStock(L);
+      var c = catOf(L), un = unitOf(L), q = val(L), s = lotStock(L);
       var spec = specText(L, un);
       var who = [S(L.v), S(L.o)].filter(Boolean).join(" · ");
       var whHtml = c === "M"
@@ -490,7 +491,7 @@
     var seen = {}, kinds = [];
     arr.forEach(function (L) { var c = catOf(L); if (!seen[c]) { seen[c] = 1; kinds.push(c); } });
     var kind = kinds.length === 0 ? kindOfCat() : kinds.length === 1 ? kinds[0] : seen.M ? "ALL" : "X";
-    box.innerHTML = kind === "M" ? tableRaw(arr, ws) : kind === "ALL" ? tableAll(arr, ws) : tableItem(arr, val, ws);
+    box.innerHTML = kind === "M" ? tableRaw(arr, ws) : kind === "ALL" ? tableAll(arr, val, ws) : tableItem(arr, val, ws);
     applyStockSel();
     return true;
   }

@@ -284,19 +284,43 @@
       shared: M.kind === "event" ? !!M.shared : false, remind_min: M.remind === "" ? null : +M.remind };
     S.busy = true; var btn = $("#cvSave"); if (btn) btn.disabled = true;
     try {
-      var id = M.id;
-      if (id) { var u = await sb().from("events").update(row).eq("id", id); if (u.error) throw u.error; }
-      else { var ins = await sb().from("events").insert(row).select("id").single(); if (ins.error) throw ins.error; id = ins.data.id; }
-      if (M.kind === "task") {
-        var had = M.e ? tos(M.e).map(function (t) { return t.user_id; }) : [];
-        var a = M.to.filter(function (x) { return had.indexOf(x) < 0; }), d = had.filter(function (x) { return M.to.indexOf(x) < 0; });
+      // Keep the same ID for this draft, including a retry after a lost response.
+      var id = M.id || M.draftId, existing = M.e;
+      if (M.retrySave && id) {
+        var read = await sb().from("events").select("*,event_to(user_id)").eq("id", id).maybeSingle();
+        if (read.error) throw read.error;
+        existing = read.data;
+        if (M.id && !existing) throw new Error("missing event");
+      }
+      if (!M.id && !existing) {
+        if (M.kind === "task" && !id) id = M.draftId = crypto.randomUUID();
+        M.retrySave = !!id;
+        var ins = await sb().from("events").insert(id ? Object.assign({id:id},row) : row).select("id").single();
+        if (ins.error) throw ins.error;
+        id = ins.data.id;
+      } else {
+        // Avoid firing update notifications again when only delivery needs retrying.
+        var changed = !M.retrySave || Object.keys(row).some(function (key) {
+          if (key === "start_at" || key === "end_at") return Date.parse(existing[key]) !== Date.parse(row[key]);
+          return existing[key] !== row[key];
+        });
+        M.retrySave = true;
+        if (changed) {
+          var u = await sb().from("events").update(row).eq("id", id).select("id").single();
+          if (u.error) throw u.error;
+        }
+      }
+      if (M.kind === "task" || (existing && existing.kind === "task")) {
+        var had = existing ? tos(existing).map(function (t) { return t.user_id; }) : [];
+        var wanted = M.kind === "task" ? Array.from(new Set(M.to)) : [];
+        var a = wanted.filter(function (x) { return had.indexOf(x) < 0; }), d = had.filter(function (x) { return wanted.indexOf(x) < 0; });
         if (a.length) { var r1 = await sb().from("event_to").insert(a.map(function (x) { return { event_id: id, user_id: x }; })); if (r1.error) throw r1.error; }
         if (d.length) { var r2 = await sb().from("event_to").delete().eq("event_id", id).in("user_id", d); if (r2.error) throw r2.error; }
       }
       say(M.id ? "저장했습니다" : M.kind === "task" ? names(M.to) + "님에게 업무를 보냈습니다" : "일정을 등록했습니다");
       if (!onCal()) S.sel = M.sd;   /* 일정관리는 보던 날짜·화면을 그대로 둡니다 */
       closeSheet(); reload(true);
-    } catch (x) { ferr("저장하지 못했습니다. 잠시 후 다시 시도하세요."); if (btn) btn.disabled = false; }
+    } catch (x) { ferr(M.kind === "task" ? "업무 전송을 확인하지 못했습니다. 이 창에서 다시 저장하면 이전 전송을 확인하고 이어서 처리합니다." : "저장하지 못했습니다. 잠시 후 다시 시도하세요."); if (btn) btn.disabled = false; }
     S.busy = false;
   }
   function closeSheet() { if (onCal() && S.scr === "form") { S.sheet = null; goBack(); return; } S.sheet = null; if (typeof window.closeSheet === "function") window.closeSheet(); else { var el = $("#sheet"); if (el) el.innerHTML = ""; } }

@@ -83,7 +83,7 @@ function stockNotes(arr,val){
   const units=new Map();
   let missing=0;
   for(const L of arr){
-    if(!priceOf(L))missing++;
+    if(actualPrice(L.p)==null)missing++;
     const u=unitOf(L);
     units.set(u,(units.get(u)||0)+val(L));
   }
@@ -120,24 +120,27 @@ function cancellationPlan(id){
       (!pair||pair.vd||pair.lk!==t.id||pair.l!==t.l||pair.q!==-t.q||pair.w===t.w||pair.d!==t.d))
     return {error:'연결된 이동 기록을 확인할 수 없어 취소할 수 없습니다.'};
   if(locked(t.d))return {error:'마감된 달의 기록은 취소할 수 없습니다.'};
-  const rows=pair?[t,pair]:[t],s=stockOf(t.l),unit=unitOf(st.lots.get(t.l));
-  const preview=[];
-  // Check affected balances in date order, including days before a later receipt.
-  const affected=new Set(rows.map(row=>row.w));
+  const rows=pair?[t,pair]:[t],lot=st.lots.get(t.l);
+  if(!lot||lot._missing)return {error:'로트 정보를 확인할 수 없습니다.'};
+  // Only meat has independent warehouse balances. Other lots follow their current storage.
+  const s=lotStock(lot),unit=unitOf(lot),room=row=>whOfTx(row,lot);
+  const preview=[],affected=new Set(rows.map(room));
   const balances=new Map(),removed=new Map();
   for(const row of st.txs){
-    if(row.vd||row.l!==t.l||!affected.has(row.w))continue;
-    const balance=qtyDelta3((balances.get(row.w)||0)+row.q);
-    balances.set(row.w,balance);
-    if(rows.includes(row))removed.set(row.w,row.q);
-    const delta=removed.get(row.w)||0;
+    if(row.vd||row.l!==t.l||!WHN[row.w])continue;
+    const w=room(row);
+    if(!affected.has(w))continue;
+    const balance=qtyDelta3((balances.get(w)||0)+row.q);
+    balances.set(w,balance);
+    if(rows.includes(row))removed.set(w,row.q);
+    const delta=removed.get(w)||0;
     if(delta>0&&qtyDelta3(balance-delta)<0)
-      return {error:row.d+' '+ROOM[row.w]+' 재고가 '+fq(qtyDelta3(balance-delta),unit)+'이 됩니다. 후속 출고·이동·조정 내역을 먼저 확인하세요.'};
+      return {error:row.d+' '+ROOM[w]+' 재고가 '+fq(qtyDelta3(balance-delta),unit)+'이 됩니다. 후속 출고·이동·조정 내역을 먼저 확인하세요.'};
   }
   for(const r of rows){
-    const after=qtyDelta3(s[r.w]-r.q);
-    if(after<0&&r.q>0)return {error:ROOM[r.w]+' 재고가 '+fq(after,unit)+'이 됩니다. 후속 출고·이동·조정 내역을 먼저 확인하세요.'};
-    preview.push(ROOM[r.w]+' '+fq(s[r.w],unit)+' → '+fq(after,unit));
+    const w=room(r),after=qtyDelta3(s[w]-r.q);
+    if(after<0&&r.q>0)return {error:ROOM[w]+' 재고가 '+fq(after,unit)+'이 됩니다. 후속 출고·이동·조정 내역을 먼저 확인하세요.'};
+    preview.push(ROOM[w]+' '+fq(s[w],unit)+' → '+fq(after,unit));
   }
   return {rows,preview:preview.join(' · ')};
 }

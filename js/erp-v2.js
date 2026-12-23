@@ -102,7 +102,7 @@
       o: S(L.o),
       v: S(L.v),
       b: S(L.b),
-      u: unitOf(L),
+      u: unitOf(L), packBox: L.packBox, packKg: L.packKg,
       w: catOf(L) === "M" ? "F" : storeOf(L),
     };
   }
@@ -411,7 +411,7 @@
                 '"' +
                 (q.lot === L.id ? " selected" : "") +
                 ">" +
-                esc([L.e ? "소비 " + fd(L.e) : "소비기한 없음", L.v || "업체 미기재", kg(totOf(L.id)) + " " + unitOf(L)].join(" · ")) +
+                esc([L.e ? "소비 " + fd(L.e) : "소비기한 없음", L.v || "업체 미기재", kg(totOf(L.id)) + " " + unitOf(L),priceLabel(L)].join(" · ")) +
                 "</option>"
             )
             .join("") +
@@ -727,7 +727,7 @@
           '<label class="f full"><span class="fl">나갈 로트 <span class="h">(소비기한 빠른 순)</span></span><select data-qf="lot">' +
           lots.map((L) =>
             '<option value="' + esc(L.id) + '"' + (q.lot === L.id ? " selected" : "") + ">" +
-            esc([L.e ? "소비 " + fd(L.e) : "소비기한 없음", L.v || "업체 미기재", kg(totOf(L.id)) + " " + unitOf(L)].join(" · ")) +
+            esc([L.e ? "소비 " + fd(L.e) : "소비기한 없음", L.v || "업체 미기재", kg(totOf(L.id)) + " " + unitOf(L),priceLabel(L)].join(" · ")) +
             "</option>"
           ).join("") + "</select></label>";
       fields += qeOutWhField();
@@ -800,6 +800,8 @@
       if (!raw) return warns.join(" · ");
       const v = evalExpr(q.q);
       if (v == null || !Number.isFinite(v) || !(v > 0)) return warns.concat(["수량을 확인하세요."]).join(" · ");
+      const issue = packCountError(v,L);
+      if (issue) return warns.concat([issue]).join(" · ");
       const where = isM ? ROOM[w] : "";
       if (isM && cur <= 1e-9) return warns.join(" · ");
       if (v > cur + 1e-9) return warns.concat([(where ? where + " " : "") + "재고(" + fq(cur, un) + ")보다 많이 뺄 수 없습니다."]).join(" · ");
@@ -818,7 +820,11 @@
     const w = ctx.c === "M" ? (WHN[q.wh] ? q.wh : "F") : WHN[ctx.w] ? ctx.w : DEF_WH[ctx.c] || "F";
     const mr = parseDateTxt(q.mg), mgIso = mr && mr.iso ? mr.iso : "";
     const pIt = qeItem();
+    const issue = packCountError(v,pIt || ctx);
+    if (issue) return issue;
     const key = { it: pIt ? pIt.id : undefined, c: ctx.c, t: ctx.t, n: ctx.n, o: ctx.o, v: ctx.v, b: ctx.b, i: dIso, e: eIso, m: mgIso, u: unit };
+    if (!pIt) Object.assign(key,{packBox:ctx.packBox,packKg:ctx.packKg});
+    key.p = evalExpr(q.p);
     const L = dIso ? findLot(key) : null;
     const before = L ? (ctx.c === "M" ? stockOf(L.id)[w] : totOf(L.id)) : 0;
     const where = ctx.c === "M" ? ROOM[w] : WHN[w] || "";
@@ -855,6 +861,9 @@
     if (locked(qDate)) return bad(ymLabel(ymOf(qDate)) + "은 마감된 달입니다.");
     const v = evalExpr(q.q);
     if (v == null || !Number.isFinite(v) || !(v > 0)) return bad("수량을 확인하세요.");
+    if (q.mode === "in" && ctx.c === "U") return bad("확인필요 품목은 분류를 확정한 뒤 입고하세요.");
+    const packError = packCountError(v, q.mode === "in" ? qeItem() || ctx : st.lots.get(q.lot));
+    if (packError) return bad(packError);
     let qE = "", qMg = "";
     if (q.mode === "in") {
       const er = parseDateTxt(q.e);
@@ -884,12 +893,13 @@
     try {
       if (q.mode === "in") {
         const key = { it: it ? it.id : undefined, c: ctx.c, t: ctx.t, n: ctx.n, o: ctx.o, v: ctx.v, b: ctx.b, i: qDate, e: qE, m: qMg, u: ctx.u };
+        if (!it) Object.assign(key,{packBox:ctx.packBox,packKg:ctx.packKg});
+        key.p = price;
         const L = findLot(key);
         if (L) {
           lotId = L.id;
           lotDoc = L._doc;
           const upd = {};
-          if (price != null && price !== L.p) upd.p = price;
           if (qMg && qMg !== L.m) upd.m = qMg;
           if (!L.it && it) upd.it = it.id;
           if (ctx.c !== "M" && storeOf(L) !== w) upd.s = w;
@@ -906,13 +916,11 @@
             ctx.c === "M" ? {} : { s: w }
           );
           /* v19: 팩 규격 품목은 포장 규격(packBox·packKg)을 함께 복사해 같은 로트로 병합되게 합니다. */
-          if (it) {
-            const spec = packSpec(it, ctx.u);
-            if (spec.box) lotRec.packBox = spec.box;
-            if (spec.kg) lotRec.packKg = spec.kg;
-          }
+          const spec = packSpec(it || ctx, ctx.u);
+          if (spec.box) lotRec.packBox = spec.box;
+          if (spec.kg) lotRec.packKg = spec.kg;
         }
-        recs.push({ _id: uid("t"), d: qDate, to: "", pr: "", nt: S(q.nt), by: by, at: at, l: lotId, w: w, q: v, k: "입고" });
+        recs.push({ _id: uid("t"), d: qDate, to: "", pr: "", nt: S(q.nt), by: by, at: at, l: lotId, w: w, q: v, k: "입고", unitPrice: price });
       } else {
         const L = q.lot ? st.lots.get(q.lot) : null;
         if (!L) return bad("나갈 로트를 고르세요.");
@@ -1080,7 +1088,7 @@
     const k = kindOf(t);
     const un = unitOf(L);
     const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
-    const a = t.k === "입고" || t.k === "출고" ? amtOf(t) : 0;
+    const a = ledgerAmount(t);
     const tm = t.at && t.by && t.by !== "import" ? new Date(t.at).toTimeString().slice(0, 5) : "";
     const meta = [k, ww, t.k === "출고" ? t.to || "" : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
     const when = fd(t.d).slice(3);
@@ -1093,7 +1101,7 @@
       '<small title="' + esc(meta) + '">' + esc(meta) + (tm ? " · " + esc(tm) : "") + "</small></span></span>" +
       '<span class="pc-count">' + esc(when) + "</span>" +
       '<span class="pc-qty"><b class="' + (t.q > 0 ? "pos" : "neg") + '">' + sgn(t.q) + " <small>" + esc(un) + "</small></b>" +
-      '<span class="pc-roomnote">' + (a ? won.format(Math.round(a)) + "원" : "") + "</span></span></button>"
+      '<span class="pc-roomnote">' + (a != null ? won.format(Math.round(a)) + "원" : "") + "</span></span></button>"
     );
   }
   function ledDetailEmpty() {
@@ -1105,7 +1113,7 @@
     const k = kindOf(t);
     const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
     const pv = txPrice(t);
-    const a = t.k === "입고" || t.k === "출고" ? amtOf(t) : 0;
+    const a = ledgerAmount(t);
     const canVoid = !t.vd && t.k !== "기초" && !locked(t.d) && st.db && st.canWrite !== false;
     const f = (lab, val, wide) => '<div' + (wide ? ' class="wide"' : "") + "><span>" + lab + "</span><b>" + val + "</b></div>";
     const stat = (lab, val, suffix, cls) =>
@@ -1120,8 +1128,8 @@
       "</div></div>" +
       '<div class="pc-stats">' +
       stat("수량", esc(sgn(t.q)), esc(un), t.q > 0 ? "pos" : "neg") +
-      stat("금액", a ? won.format(Math.round(a)) : "-", a ? "원" : "", a ? "" : "mut") +
-      stat("단가", pv ? won.format(pv) : "-", pv ? "원/" + esc(un) : "", pv ? "" : "mut") +
+      stat("금액", a != null ? won.format(Math.round(a)) : "-", a != null ? "원" : "", a != null ? "" : "mut") +
+      stat(priceSource(t), pv != null ? nf.format(pv) : "-", pv != null ? "원/" + esc(un) : "", pv != null ? "" : "mut") +
       "</div>" +
       '<div class="pc-sechead"><h3>전표 정보</h3>' + (t.vd ? '<span class="tag v">취소됨</span>' : "<span></span>") + "</div>" +
       '<div class="pc-facts led-facts">' +
@@ -1393,12 +1401,12 @@
           ["제조일·소비기한", "YYYY-MM-DD. 원료육·완제품·부재료는 소비기한이 필요합니다"],
           ["수량", "품목 단위로 숫자만 (예: 340.5)"],
           ["단가", "선택. 원/단위"],
-          ["같은 로트", "품목·원산지·업체·브랜드·입고일·소비기한이 모두 같으면 이미 있는 로트에 더합니다"],
+          ["같은 로트", "품목·날짜·규격·실제 단가가 같은 로트에 더합니다. 단가가 다르거나 비어 있으면 분리합니다."],
           ["비고", "‘예시 줄입니다’로 시작하는 줄은 등록하지 않습니다"],
         ]
       : [
           ["항목", "넣는 값"],
-          ["로트ID", "선택. 넣으면 그 로트에서 뺍니다"],
+          ["로트ID", "단가가 다른 후보가 여럿이면 재고 엑셀의 로트ID를 입력하세요"],
           ["품목명", "필수. 같은 이름 품목이 여럿이면 원산지·업체를 같이 넣어 주세요"],
           ["소비기한", "넣으면 그 기한의 로트를 찾습니다. 출고일에 만료된 로트는 제외합니다"],
           ["창고", "냉동고·냉장고·실온. 여러 창고에 재고가 있으면 반드시 지정하세요"],
@@ -1511,6 +1519,7 @@
         const name = get(r, "품목명");
         const cLabel = get(r, "구분");
         const c = cLabel ? Object.keys(CATN).find((k) => CATN[k] === cLabel) : "";
+        if (c === "U") rec.errs.push("확인필요 품목은 분류를 확정한 뒤 입고하세요.");
         let it = itemByCode(code);
         if (code && !it) rec.errs.push("등록된 품목코드를 찾을 수 없습니다: " + code);
         if (it && name && S(it.n) !== name) rec.errs.push("품목코드와 품목명이 다릅니다. 코드의 품목: " + it.n);
@@ -1533,14 +1542,7 @@
             }
             const uRow = get(r, "단위") || DEF_UNIT[c] || "kg";
             if (!UNITS.includes(uRow)) rec.errs.push("단위를 확인하세요: " + uRow);
-            const wl = get(r, "보관방법") || get(r, "기본창고");
-            let w = c === "M" ? "F" : DEF_WH[c] || "F";
-            if (wl) {
-              const ww = WHS.find((x) => ROOM[x] === wl || WHN[x] === wl || (x === "A" && /^(실온|상온)/.test(wl)));
-              if (!ww) rec.errs.push("보관방법을 확인하세요: " + wl);
-              else if (c === "M" && ww === "A") rec.errs.push("원료육의 보관방법은 냉동 또는 냉장입니다");
-              else w = ww;
-            }
+            const w = DEF_WH[c] || "F";
             if (!rec.errs.length) {
               rec.noItem = true;
               rec.name = name;
@@ -1565,8 +1567,11 @@
           rec.v = get(r, "업체") || it.v || "";
           rec.b = get(r, "브랜드") || it.b || "";
           rec.w = itemWh(it);
-          if (get(r, "보관방법") === "냉장고" || get(r, "보관방법") === "냉장") rec.w = "R";
+          if (it.c === "U" && c !== "U") rec.errs.push("확인필요 품목은 분류를 확정한 뒤 입고하세요.");
         }
+        const storage = parseStorage(get(r, "보관방법") || get(r, "기본창고"),rec.c);
+        if (storage.error) rec.errs.push(storage.error);
+        else if (storage.w) rec.w = storage.w;
         const dRaw = get(r, "입고일");
         if (!dRaw) rec.errs.push("입고일이 비어 있습니다");
         else if (!ymd(dRaw)) rec.errs.push("입고일을 확인하세요: " + dRaw);
@@ -1628,6 +1633,8 @@
           else if (!valid.length) rec.errs.push("출고 가능한 로트가 없습니다. 일치하는 로트의 소비기한이 지났습니다: " + name);
           else if (!matching.length) rec.errs.push("지정한 창고에 출고 가능한 로트가 없습니다: " + rawWh);
           else if (!requestedWh && new Set(matching.flatMap(choices)).size > 1) rec.errs.push("여러 창고에 재고가 있습니다. 엑셀의 창고 칸을 지정하세요.");
+          else if (new Set(matching.map(x=>actualPrice(x.p))).size > 1)
+            rec.errs.push("단가가 다른 로트가 여러 개입니다. 재고 엑셀의 로트ID를 입력하세요.");
           else {
             const lots = matching.sort((x,y) => String(x.e || "9999").localeCompare(String(y.e || "9999")) ||
               String(x.i || "").localeCompare(String(y.i || "")) || String(x.id).localeCompare(String(y.id)));
@@ -1640,6 +1647,7 @@
         }
         if (L) {
           rec.lot = L.id;
+          rec.lotPrice = actualPrice(L.p);
           rec.name = L.n;
           rec.c = catOf(L);
           rec.u = unitOf(L);
@@ -1660,6 +1668,8 @@
           rec.w = requestedWh || (places.length === 1 ? places[0] : "");
         }
       }
+      const rowIssue = !rec.errs.length && ioRowIssue(rec,isIn);
+      if (rowIssue) rec.errs.push(rowIssue);
       const future = rec.date && futureInventoryDate(rec.date);
       if (future) rec.errs.push(future);
       if (rec.date && locked(rec.date)) rec.errs.push(ymLabel(ymOf(rec.date)) + "은 마감된 달입니다");
@@ -1673,11 +1683,26 @@
     }
     return out;
   }
+  function ioRowIssue(r, isIn) {
+    const target = isIn ? st.items.get(r.item) : st.lots.get(r.lot);
+    if (isIn && (r.c === "U" || target?.c === "U")) return "확인필요 품목은 분류를 확정한 뒤 입고하세요.";
+    if (isIn && r.item && (!target || target.off || target.c !== r.c || itemUnit(target) !== r.u))
+      return "품목 정보가 변경되었습니다. 엑셀을 다시 올려 주세요.";
+    if (!isIn && target && unitOf(target) !== r.u) return "로트 단위가 변경되었습니다. 엑셀을 다시 올려 주세요.";
+    if (!isIn && target && actualPrice(target.p) !== r.lotPrice) return "로트 단가가 바뀌었습니다. 엑셀을 다시 올려 주세요.";
+    return packCountError(r.q,target);
+  }
   function ioPlan() {
     const I = ioState();
     const rows = I.recs || [];
     const bad = rows.filter((r) => r.errs.length);
-    const ok = rows.filter((r) => !r.errs.length && (r.q || 0) > 0);
+    const ok = [];
+    for (const r of rows) {
+      if (r.errs.length || !(r.q > 0)) continue;
+      const issue = ioRowIssue(r,I.mode !== "out");
+      if (issue) bad.push({...r,errs:[issue]});
+      else ok.push(r);
+    }
     if (I.mode !== "out") {
       const keep=[];
       for(const r of ok){
@@ -1732,10 +1757,10 @@
     const rowsHtml = pl.ok
       .map(
         (r) =>
-          '<tr><td><span class="pos">등록</span></td><td>' + esc(r.date || "-") + "</td><td>" + esc(r.name || "-") + "</td><td>" +
+          '<tr><td><span class="pos">등록</span>' + (isIn ? " · " + esc(ROOM[r.w]) : "") + "</td><td>" + esc(r.date || "-") + "</td><td>" + esc(r.name || "-") + "</td><td>" +
           esc([r.o, r.v, r.b].filter(Boolean).join(" · ")) + "</td><td>" + esc(r.e ? fd(r.e) : "") + "</td>" +
           (isIn ? "" : "<td>" + esc(r.lot) + "</td><td>" + esc(ROOM[r.w] || WHN[r.w] || r.w) + "</td>") + "<td>" +
-          esc(kg(r.q)) + " " + esc(r.u || "") + "</td><td>" + esc(isIn ? (r.p ? won.format(r.p) : "") : r.to || "") + "</td></tr>"
+          esc(kg(r.q)) + " " + esc(r.u || "") + "</td><td>" + esc(isIn ? (r.p != null ? nf.format(r.p) : "미입력") : r.to || "") + "</td></tr>"
       )
       .join("");
     const errHtml = pl.bad.length
@@ -1800,7 +1825,7 @@
     const recs = [];
     const lotWrites = new Map();
     const pending = new Map();
-    const keyOf = (k, w) => JSON.stringify([k.it || "", k.c, k.t, k.n, k.o, k.v, k.b, k.i, k.e, k.m, k.u, k.c === "M" ? "" : w]);
+    const keyOf = (k, w) => JSON.stringify([k.it || "", k.c, k.t, k.n, k.o, k.v, k.b, k.i, k.e, k.m, k.u, k.p, k.c === "M" ? "" : w]);
     try {
       for (const r of pl.ok) {
         if (isIn) {
@@ -1817,11 +1842,12 @@
             e: r.e || "",
             m: r.mg || "",
             u: r.u,
+            p: r.p ?? null,
           };
           const w = r.w || (r.c === "M" ? "F" : DEF_WH[r.c] || "F");
           const L = findLot(key, true, w);
           const batchKey = keyOf(key, w);
-          let lid = L ? L.id : pending.get(batchKey);
+          let lid = L ? L.id : key.p == null ? null : pending.get(batchKey);
           if (!lid) {
             lid = uid("L");
             const doc = ymOf(T());
@@ -1838,19 +1864,9 @@
             }
             if (!lotWrites.has(doc)) lotWrites.set(doc, {});
             lotWrites.get(doc)[lid] = rec;
-            pending.set(batchKey, lid);
-          } else if (r.p != null || r.mg) {
-            const cur = L || null;
-            const upd = {};
-            if (r.p != null && (!cur || cur.p !== r.p)) upd.p = r.p;
-            if (r.mg && (!cur || (cur.m || "") !== r.mg)) upd.m = r.mg;
-            if (Object.keys(upd).length) {
-              const doc = cur ? cur._doc : ymOf(T());
-              if (!lotWrites.has(doc)) lotWrites.set(doc, {});
-              lotWrites.get(doc)[lid] = Object.assign({}, lotWrites.get(doc)[lid] || {}, upd);
-            }
+            if (key.p != null) pending.set(batchKey, lid);
           }
-          recs.push({ _id: uid("t"), d: r.date, to: "", pr: "", nt: r.nt, by: by, at: at, l: lid, w: w, q: r.q, k: "입고" });
+          recs.push({ _id: uid("t"), d: r.date, to: "", pr: "", nt: r.nt, by: by, at: at, l: lid, w: w, q: r.q, k: "입고", unitPrice: key.p });
         } else {
           const L = st.lots.get(r.lot);
           if (!L) continue;
@@ -1894,8 +1910,7 @@
       const it = st.items.get(q.item);
       if (it) {
         q.ctx = { c: it.c, t: it.c === "M" ? it.t || "" : "", n: it.n, o: it.o || "", v: it.v || "", b: it.b || "", u: itemUnit(it), w: itemWh(it) };
-        const lp = itemLastPrice(it);
-        if (lp != null && !q.p) q.p = String(lp);
+        q.p = "";
         if (it.c === "M") q.wh = itemWh(it) === "R" ? "R" : "F";
       }
       q.err = "";

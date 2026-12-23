@@ -54,7 +54,7 @@
     return err;
   }
 
-  var listeners = {}, timers = {}, loaded = {};
+  var listeners = {}, timers = {}, loaded = {}, generation = {};
   async function fetchColl(c) {
     var rows = [], from = 0;
     for (;;) {
@@ -71,9 +71,16 @@
     (listeners[c] || []).forEach(function (l) { try { l.cb(snap); } catch (e) { console.error(e); } });
   }
   function refresh(c, delay) {
+    // Invalidate outstanding reads as soon as a newer refresh is scheduled.
+    var request = generation[c] = (generation[c] || 0) + 1;
     clearTimeout(timers[c]);
     timers[c] = setTimeout(function () {
-      fetchColl(c).then(function (rows) { loaded[c] = true; emit(c, rows); }, function (e) {
+      fetchColl(c).then(function (rows) {
+        if (generation[c] !== request) return;
+        loaded[c] = true;
+        emit(c, rows);
+      }, function (e) {
+        if (generation[c] !== request) return;
         console.warn("refresh failed", c, e);
         if (!loaded[c]) (listeners[c] || []).forEach(function (l) { if (l.err) l.err(e); });
       });

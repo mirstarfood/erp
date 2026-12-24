@@ -2400,7 +2400,7 @@ function balancesAt(end){
   }
   rows.sort((a,b)=>(a.c+a.t+a.n+a.e)<(b.c+b.t+b.n+b.e)?-1:1);return rows;
 }
-const REPORT_WIP=false; /* true로 바꾸면 분석·마감 화면이 '준비 중' 안내로 바뀝니다. */
+const REPORT_WIP=true; /* 분석·마감 준비 중 안내. 기능을 열 때 false로 바꿉니다. */
 function renderReport(){
   if(REPORT_WIP){$('#main').innerHTML=ph('분석·마감','준비 중입니다')+'<section class="card closebox" style="display:block;padding:36px 24px;text-align:center"><h2 class="sec" style="margin:0 0 8px;font-size:18px">준비 중입니다</h2><p class="muted" style="margin:0;font-size:14px">분석·마감 기능은 현재 준비 중입니다.</p></section>';return}
   const m=$('#main');const nd=noData();

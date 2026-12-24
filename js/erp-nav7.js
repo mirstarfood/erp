@@ -9,7 +9,9 @@
      접이식 [숨긴 메뉴 (N)] 에 모아 두고 다시 표시할 수 있습니다.
    - 재고분류 항목의 태그 아이콘을 누를 때만 연결 품목군 칩이 그 행 아래에 펼쳐집니다.
    - 하단 고정 바: + 분류 추가 · 기본값 복원 · 취소 · 완료.
-   - 저장 키: 메뉴 erp.nav9 (기존 그대로), 재고분류 erp.cats10 (ERPCats 가 저장).
+   - 저장 키: 메뉴 erp.nav9 (기존 그대로), 재고분류 erp.cats11 (ERPCats 가 저장).
+   - v28 (2026-12-24, stock_def1224): 재고분류 기본 숨김 — 켜진 재고분류 항목이 하나도 없으면
+     [재고분류] 제목·구분선·`전체` 목록까지 통째로 그리지 않습니다. 메뉴편집에서 켜면 다시 나타납니다.
    ===================================================================== */
 (function () {
   "use strict";
@@ -359,6 +361,12 @@
     if (first) first.focus({ preventScroll: true });
   }
 
+  /* 재고분류 항목이 하나라도 켜져 있는지. 하나도 없으면 사이드바 [재고분류] 섹션(제목·구분선·전체)을 통째로 숨깁니다. */
+  function anyCatOn() {
+    try { if (window.ERPCats && typeof ERPCats.anyOn === "function") return ERPCats.anyOn(); } catch (e) {}
+    return true;
+  }
+
   function renderNav() {
     if (editing) { renderEdit(); return; }
     var nav = document.querySelector(".erp-nav");
@@ -382,6 +390,8 @@
     model.forEach(function (n) {
       if (!n.on) return;
       if (n.k === "link") { frag.appendChild(linkEl(n, "erp-major")); return; }
+      /* v28: 켜진 재고분류 항목이 없으면 [재고분류] 제목 줄·구분선·전체 목록까지 통째로 숨깁니다. */
+      if (n.k === "catgroup" && !anyCatOn()) return;
       frag.appendChild(groupEl(n));
       if (n.k === "group") {
         n.kids.forEach(function (k) { if (k.on) frag.appendChild(linkEl(k, "erp-mid")); });

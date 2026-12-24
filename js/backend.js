@@ -481,7 +481,7 @@
     var b = ev.target.closest("[data-ac]");
     if (!b) return;
     var a = b.dataset.ac, id = b.dataset.id, u = users.find(function (x) { return x.id === id; });
-    if (a === "closing" && profile.role === "admin") { closeAccount(); location.hash = "report"; return; }
+    if (a === "closing" && profile.role === "admin") { closeAccount(); if (typeof erpNavInternal === "function") erpNavInternal(); location.hash = "report"; return; }
     if (a === "close") { closeAccount(); return; }
     if (a === "logout") { await signOut(); return; }
     b.disabled = true;

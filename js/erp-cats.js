@@ -2,9 +2,10 @@
    ERP v6: 왼쪽 사이드바 [재고분류] 카테고리 · 상단 분류 탭
    - 재고분류는 4대 품목군(코드)뿐 아니라 대분류(bigCat) · 소분류(smallCat)
      기준 분류도 가질 수 있습니다(kind: code | big | small).
-   - 기본 표시: 원료육 · 완제품 · 부재료 · 부자재 (사이드바 on=true).
-     규격제품 · 대분류 7종 · 소분류 9종은 기본 꺼짐(숨긴 메뉴)으로 두고,
+   - 기본 표시(사이드바): 2026-12-24부터 [재고분류] 섹션은 전부 꺼진 상태가 기본입니다.
+     원료육 · 완제품 · 부재료 · 부자재 · 규격제품 · 대분류 · 소분류 모두 기본 숨김이며,
      메뉴편집에서 켜면 사이드바에 나타납니다.
+     (항목이 하나도 켜져 있지 않으면 섹션 제목·구분선·`전체`까지 통째로 숨깁니다 — js/erp-nav7.js renderNav)
    - 상단 분류 탭(재고현황·입출고내역)은 별도 순서/표시 설정(erp.tabs11)을 쓰며
      기본은 전체 · 원료육 · 완제품 · 부재료 · 부자재(5개) 그대로입니다.
    - 오른쪽 끝 [탭 편집] 아이콘을 누르면 모든 분류를 켜고/끄고/순서 변경할 수 있습니다.
@@ -13,10 +14,10 @@
 (function () {
   "use strict";
 
-  /* v26 (2026-12-23, tabedit_navpro1223): 저장 키는 erp.cats10 그대로 두고, 기존 저장값에
-     없던 새 기본 분류(대분류·소분류)는 clean() 에서 숨김 상태로 채워 넣습니다.
-     상단 탭 설정은 새 키 erp.tabs11 에 따로 저장합니다. */
-  var KEY = "erp.cats10";
+  /* v27 (2026-12-24, stock_def1224): 재고분류 기본 숨김 — 새 저장 키 erp.cats11 로 전환합니다.
+     예전 erp.cats10(원료육~부자재 on=true)이 남아 있어도 새 기본값(전부 off)에서 시작합니다.
+     상단 탭 설정은 erp.tabs11 그대로입니다. */
+  var KEY = "erp.cats11";
   var TKEY = "erp.tabs11";
   var SELKEY = "erp.cat";
   var GROUP = [["M", "원료육"], ["P", "완제품"], ["S", "부재료"], ["K", "부자재"]];
@@ -81,13 +82,12 @@
 
   /* ---------------------------------------------------------------- 기본값·정규화 */
   function defaults() {
-    /* v26: 기본 표시(사이드바) = 원료육 · 완제품 · 부재료 · 부자재.
-       규격제품 · 대분류 7종 · 소분류 9종은 꺼진 상태로 목록에 올려 둡니다. */
+    /* v27 (2026-12-24): 기본 표시(사이드바) = 전부 숨김. 켜진 항목이 없으면 [재고분류] 섹션 자체를 숨깁니다. */
     var out = [
-      { id: "M", name: "원료육", kind: "code", codes: ["M"], bigCat: "", smallCat: "", on: true },
-      { id: "P", name: "완제품", kind: "code", codes: ["P"], bigCat: "", smallCat: "", on: true },
-      { id: "S", name: "부재료", kind: "code", codes: ["S"], bigCat: "", smallCat: "", on: true },
-      { id: "K", name: "부자재", kind: "code", codes: ["K"], bigCat: "", smallCat: "", on: true },
+      { id: "M", name: "원료육", kind: "code", codes: ["M"], bigCat: "", smallCat: "", on: false },
+      { id: "P", name: "완제품", kind: "code", codes: ["P"], bigCat: "", smallCat: "", on: false },
+      { id: "S", name: "부재료", kind: "code", codes: ["S"], bigCat: "", smallCat: "", on: false },
+      { id: "K", name: "부자재", kind: "code", codes: ["K"], bigCat: "", smallCat: "", on: false },
       { id: "G", name: "규격제품", kind: "code", codes: ["P", "S", "K"], bigCat: "", smallCat: "", on: false }
     ];
     BIGS.forEach(function (v, i) {
@@ -832,6 +832,7 @@
     },
     name: function (id) { return catName(id); },
     badge: function (c) { return badgeName(c); },
+    anyOn: function () { return cats.some(function (c) { return c.on !== false; }); },
     defaults: defaults,
     reset: function () {
       cats = defaults(); persist();

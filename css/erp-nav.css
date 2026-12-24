@@ -445,3 +445,8 @@
   .erp-nav.erp-editing .erpE-dropline{position:absolute;left:10px;right:10px;height:2px;margin-top:-1px;border-radius:1px;background:#2F6AE8;box-shadow:0 0 0 1px rgba(47,106,232,.18);pointer-events:none;z-index:9;display:none}
   .erp-nav.erp-editing .erpE-dropline::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#2F6AE8}
 }
+/* 재고분류 필터 선택 표시(2026-12-24): 화면 선택(파란 배경·왼쪽 막대)과 확실히 구분되는 보조 표시 —
+   배경 없이 글자만 굵게 + 오른쪽 작은 파란 점(5px). 재고현황·입출고내역 화면일 때만 켜집니다. */
+.erp-nav .erp-cat-list a.erp-mid[aria-pressed="true"],
+.erp-nav a.erp-mid[data-r="cat"][aria-pressed="true"]{background:transparent!important;color:var(--erp-nav-accent);font-weight:600}
+.erp-nav a.erp-mid[data-r="cat"][aria-pressed="true"]::after{content:"";flex:none;width:5px;height:5px;margin-left:auto;border-radius:50%;background:var(--erp-nav-accent)}

@@ -415,7 +415,7 @@
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notices", filter: "user_id=eq." + S.me }, function (p) { onNotice(p.new); })
       .subscribe();
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { loadCounts(); if (S.page) reload(); } });
-    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (ev) { if (ev.data && ev.data.erpNav != null) location.hash = ev.data.erpNav; });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (ev) { if (ev.data && ev.data.erpNav != null) { if (typeof erpNavInternal === "function") erpNavInternal(); location.hash = ev.data.erpNav; } });
   }
   async function boot() {
     if (S.me || !sb() || !window.erpMe) return;
@@ -506,7 +506,7 @@
       if (!sb() || !window.erpMe) { S.loaded = S.tloaded = false; draw(); setTimeout(function () { if (S.page === page) window.ERPCal.render(page); }, 400); return; }
       await boot();
       var param = (location.hash.split("/")[1] || "").trim();
-      if (param) { try { history.replaceState(null, "", "#" + page); } catch (e) {} }
+      if (param) { try { history.replaceState(Object.assign({}, history.state || {}, { erpNav: 1 }), "", "#" + page); } catch (e) {} }
       draw();
       if (page === "cal") { if (S.view === "day") await loadTasks(); await loadRange(); markRead(null); }
       else { await loadTasks(); markRead(null); }

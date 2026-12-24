@@ -12,17 +12,17 @@ function erpNavSync(){
   const nav=document.querySelector('.erp-nav');if(!nav)return;
   document.body.classList.remove('erp-stock-sub-open');
   const stock=st.ui.route==='stock',ledger=st.ui.route==='ledger';
-  const cur=st.ui.cat||'all',catOn=cur!=='all';
+  const cur=st.ui.cat||'all';
   if(stock&&!window.matchMedia('(min-width:760px)').matches)document.body.classList.add('erp-stock-sub-open');
-  const parent=nav.querySelector('[data-r="stock"]');
-  /* 재고분류의 선택 항목(맨 위 고정 `전체` 포함)은 재고현황·입출고내역 상단 탭의 cat 상태와 맞춥니다.
-     목록이 있는데 선택 항목이 강조되면 재고현황 부모 강조는 겹치지 않게 뺍니다(기존 규칙 그대로). */
-  let catMarked=false;
+  /* 단일 활성 원칙(2026-12-24): 파란 선택 배경·왼쪽 막대(aria-current="page")는 지금 열려 있는 화면 메뉴
+     딱 1개(hiNav)에만 씁니다. 사이드바 [재고분류]의 선택 항목(전체 포함)은 화면 선택이 아니라 '필터'라서
+     aria-current 를 쓰지 않고, 재고현황·입출고내역 화면일 때만 aria-pressed 로 가벼운 보조 표시(굵기+작은 점)를 켭니다.
+     다른 화면(입고·출고·품목관리·캘린더 등)에서는 필터 표시도 전부 끕니다. */
   for(const b of nav.querySelectorAll('[data-r="cat"]')){
     const on=(stock||ledger)&&b.dataset.v===cur;
-    if(on){b.setAttribute('aria-current','page');catMarked=true}else b.removeAttribute('aria-current');
+    b.removeAttribute('aria-current');
+    if(on)b.setAttribute('aria-pressed','true');else b.removeAttribute('aria-pressed');
   }
-  if(parent){if(stock&&!catMarked&&!catOn)parent.setAttribute('aria-current','page');else parent.removeAttribute('aria-current')}
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('.erp-nav [data-r="stock"]');

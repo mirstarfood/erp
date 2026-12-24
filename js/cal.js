@@ -140,7 +140,7 @@
     var o = { exp: [], close: "", tin: 0, tout: 0 };
     try {
       if (typeof st === "undefined" || !st.lots) return o;
-      st.lots.forEach(function (L) { if (L && !L._missing && L.e === d && typeof totOf === "function" && totOf(L.id) > 0.004) o.exp.push(L); });
+      st.lots.forEach(function (L) { if (L && !L._missing && L.e === d && typeof totOf === "function" && qtyDelta3(totOf(L.id)) > 0) o.exp.push(L); });
       var dd = pd(d); if (add(dd, 1).getDate() === 1) { var ym = d.slice(0, 7); if (st.closings && !st.closings.has(ym)) o.close = ym; }
       (st.txs || []).forEach(function (t) { if (!t.vd && t.d === d) { if (t.k === "입고") o.tin++; else if (t.k === "출고") o.tout++; } });
     } catch (e) {}

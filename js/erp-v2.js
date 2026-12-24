@@ -933,6 +933,8 @@
         /* v20: 고른 창고에 재고가 없으면 냉동으로 바꾸지 않고 창고 재선택을 안내하며 막습니다. */
         if (isM && cur <= 1e-9) return bad(whEmptyReason(ow));
         if (v > cur + 1e-9) return bad((isM ? ROOM[ow] : WHN[ow] || "") + " 재고(" + fq(cur, unitOf(L)) + ")보다 많이 뺄 수 없습니다.");
+        const issue = withdrawalIssue(L, ow, qDate, v);
+        if (issue) return bad(issue);
         recs.push({ _id: uid("t"), d: qDate, to: S(q.to), pr: S(q.pr), nt: S(q.nt), by: by, at: at, l: L.id, w: ow, q: -v, k: "출고" });
       }
       const lots=lotRec?[[lotDoc,{[lotId]:lotRec}]]:[];
@@ -1471,19 +1473,6 @@
     }
   }
   /* 엑셀 날짜 셀은 표시 서식(m/d/yy 등)이 아니라 실제 날짜 값으로 읽어 YYYY-MM-DD로 통일합니다. */
-  function isoDateCells(X, wb) {
-    const date1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
-    for (const sn of wb.SheetNames) {
-      const ws = wb.Sheets[sn];
-      for (const ref in ws) {
-        const cell = ws[ref];
-        if (ref[0] === "!" || !cell || cell.t !== "n" || !cell.z || !X.SSF.is_date(cell.z)) continue;
-        const d = X.SSF.parse_date_code(cell.v, { date1904: date1904 });
-        if (d && d.y >= 1990 && d.y <= 2100) cell.w = d.y + "-" + pad(d.m) + "-" + pad(d.d);
-      }
-    }
-    return wb;
-  }
   async function impIoRead(file) {
     const I = ioState();
     let rows;
@@ -1494,7 +1483,7 @@
       const wb = isText ? X.read(decodeBytes(buf), { type: "string", raw: true }) : isoDateCells(X, X.read(buf, { type: "array", cellNF: true }));
       const want = I.mode === "out" ? "출고" : "입고";
       const sn = wb.SheetNames.find((n) => S(n) === want) || wb.SheetNames[0];
-      rows = X.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "", raw: false });
+      rows = excelRows(X, wb.Sheets[sn], ["수량", "단가"]);
     } catch (e) {
       I.recs = [];I.intent="";
       I.err = "엑셀 파일을 읽지 못했습니다. 내려받은 양식을 사용해 주세요.";
@@ -1526,7 +1515,7 @@
       return j < 0 ? "" : S(r[j]);
     };
     const out = [];
-    const reserved = new Map();
+    const reserved = new Map(), dated = new Map();
     const reservationKey = (lot, wh) => JSON.stringify([lot.id, wh]);
     const availableIn = (lot, wh) => catOf(lot) === "M" ? stockOf(lot.id)[wh] : totOf(lot.id);
     for (let i = hi + 1; i < rows.length; i++) {
@@ -1540,9 +1529,11 @@
         const name = get(r, "품목명");
         const cLabel = get(r, "구분");
         const c = cLabel ? Object.keys(CATN).find((k) => CATN[k] === cLabel) : "";
+        if (cLabel && !c) rec.errs.push("구분을 확인하세요: " + cLabel);
         if (c === "U") rec.errs.push("확인필요 품목은 분류를 확정한 뒤 입고하세요.");
         let it = itemByCode(code);
         if (code && !it) rec.errs.push("등록된 품목코드를 찾을 수 없습니다: " + code);
+        if (it && c && c !== "U" && c !== it.c) rec.errs.push("엑셀 구분(" + cLabel + ")과 등록 품목 구분(" + CATN[it.c] + ")이 다릅니다.");
         if (it && name && S(it.n) !== name) rec.errs.push("품목코드와 품목명이 다릅니다. 코드의 품목: " + it.n);
         if (!it && name && !code) {
           const m = itemByName(name, c, "", get(r, "원산지"), get(r, "업체"), get(r, "브랜드"));
@@ -1644,6 +1635,7 @@
           const cands = [...st.lots.values()].filter((x) => !x._missing && S(x.n) === name && choices(x).length &&
             (!get(r, "원산지") || S(x.o) === get(r, "원산지")) &&
             (!get(r, "업체") || S(x.v) === get(r, "업체")) &&
+            (!get(r, "업체명") || S(x.v) === get(r, "업체명")) &&
             (!get(r, "브랜드") || S(x.b) === get(r, "브랜드")) &&
             (!expiry || expiry === S(x.e || "")));
           const received = cands.filter((x) => !outBeforeReceipt(x, rec.date));
@@ -1661,7 +1653,8 @@
               String(x.i || "").localeCompare(String(y.i || "")) || String(x.id).localeCompare(String(y.id)));
             const canFill = (x) => {
               const w = requestedWh || choices(x)[0];
-              return rec.q <= availableIn(x, w) - (reserved.get(reservationKey(x, w)) || 0) + 1e-9;
+              return rec.q <= availableIn(x, w) - (reserved.get(reservationKey(x, w)) || 0) + 1e-9 &&
+                !withdrawalIssue(x, w, rec.date, rec.q, dated);
             };
             L = lots.find(canFill) || lots[0];
           }
@@ -1677,6 +1670,10 @@
           rec.b = L.b || "";
           rec.e = L.e || "";
           const places = choices(L);
+          for (const [label,key] of [["원산지","o"],["업체","v"],["업체명","v"],["브랜드","b"]]) {
+            const supplied = get(r, label);
+            if (supplied && supplied !== S(L[key])) rec.errs.push(label + " 값이 로트 정보와 다릅니다.");
+          }
           if (name && S(L.n) !== name) rec.errs.push("로트ID와 품목명이 다릅니다.");
           if (expiry && expiry !== rec.e) rec.errs.push("입력한 소비기한과 로트의 소비기한이 다릅니다.");
           const suppliedUnit = get(r, "단위");
@@ -1698,7 +1695,11 @@
         const lot = st.lots.get(rec.lot);
         const key = reservationKey(lot, rec.w);
         const prior = reserved.get(key) || 0;
-        if (prior + rec.q <= availableIn(lot, rec.w) + 1e-9) reserved.set(key, prior + rec.q);
+        if (prior + rec.q <= availableIn(lot, rec.w) + 1e-9) {
+          const issue = withdrawalIssue(lot, rec.w, rec.date, rec.q, dated, true);
+          if (issue) rec.errs.push(issue);
+          else reserved.set(key, prior + rec.q);
+        }
       }
       out.push(rec);
     }
@@ -1709,6 +1710,9 @@
     if (isIn && (r.c === "U" || target?.c === "U")) return "확인필요 품목은 분류를 확정한 뒤 입고하세요.";
     if (isIn && r.item && (!target || target.off || target.c !== r.c || itemUnit(target) !== r.u))
       return "품목 정보가 변경되었습니다. 엑셀을 다시 올려 주세요.";
+    if (!isIn && target && (target._missing || catOf(target) !== r.c ||
+        ["n","o","v","b","e"].some(k => S(target[k]) !== S(k === "n" ? r.name : r[k]))))
+      return "로트 정보가 변경되었습니다. 엑셀을 다시 올려 주세요.";
     if (!isIn && target && unitOf(target) !== r.u) return "로트 단위가 변경되었습니다. 엑셀을 다시 올려 주세요.";
     if (!isIn && target && actualPrice(target.p) !== r.lotPrice) return "로트 단가가 바뀌었습니다. 엑셀을 다시 올려 주세요.";
     return packCountError(r.q,target);
@@ -1733,7 +1737,7 @@
       return {ok:keep,bad};
     }
     /* v19: 출고는 로트 총량이 아니라 실제 차감할 창고(냉동고/냉장고)의 잔량으로 검사합니다. */
-    const used = new Map();
+    const used = new Map(), dated = new Map();
     const keep = [];
     for (const r of ok) {
       const L = st.lots.get(r.lot);
@@ -1763,6 +1767,8 @@
         bad.push({...r,errs:[(isM ? ROOM[w] + " " : "") + "재고(" + fq(avail, r.u) + ")보다 많이 출고합니다. 같은 로트·창고 합계 " + fq(prev + r.q, r.u)]});
         continue;
       }
+      const issue = withdrawalIssue(L, w, r.date, r.q, dated, true);
+      if (issue) { bad.push({...r,errs:[issue]}); continue; }
       used.set(k, prev + r.q);
       keep.push(r);
     }

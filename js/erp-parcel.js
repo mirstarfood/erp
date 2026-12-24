@@ -183,20 +183,23 @@
     if (v instanceof Date && !isNaN(v.getTime())) return ymd(v.getFullYear(), v.getMonth() + 1, v.getDate());
     let s = String(v).trim();
     if (!s) return "";
+    if (/^\d{8}$/.test(s)) return ymd(s.slice(0,4), s.slice(4,6), s.slice(6));
     if (/^\d{5}$/.test(s)) { /* 엑셀 일련번호 */
       const dt = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000);
       return ymd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
     }
-    let m = s.match(/^(\d{4})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/);
+    const stamp = s.replace(/(?:일)?(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?$/, "");
+    let m = stamp.match(/^(\d{4})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})$/);
     if (m) return ymd(m[1], m[2], m[3]);
-    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); /* 12/22/26 (미국식 서식) */
-    if (m) return ymd(m[3].length <= 2 ? 2000 + Number(m[3]) : m[3], m[1], m[2]);
-    m = s.match(/^(\d{2})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
-    if (m) return ymd(2000 + Number(m[1]), m[2], m[3]);
-    return "";
+    m = stamp.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+    if (m && (m[3].length === 4 || +m[1] <= 12)) return ymd(m[3].length === 2 ? 2000 + Number(m[3]) : m[3], m[1], m[2]);
+    m = stamp.match(/^(\d{2})[.\-\/](\d{1,2})[.\-\/](\d{1,2})$/);
+    return m ? ymd(2000 + Number(m[1]), m[2], m[3]) : "";
   }
   function dateFromName(name) {
     const s = String(name || "");
+    const compact = s.match(/(?:^|[^\d])((?:19|20)\d{6})(?!\d)/);
+    if (compact) return parseDateLike(compact[1]);
     const m = s.match(/(?:^|[^\d])(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})(?!\d)/);
     if (!m) return "";
     const y = m[1].length <= 2 ? 2000 + Number(m[1]) : Number(m[1]);
@@ -235,7 +238,7 @@
   /* 워크북(또는 시트 배열)을 읽어 출고 행 목록을 만든다.
      반환: {rows, tables:[{sheet,type,count,headerRow}], fileDate} */
   function parseGrids(grids, fileName, defaultDate) {
-    const out = [], tables = [];
+    const out = [], tables = [], deleted = new Set();
     const fileDate = dateFromName(fileName) || "";
     const baseDate = defaultDate || todayStr();
     for (const g of grids) {
@@ -262,18 +265,21 @@
           if (!anyCell) { end = i; break; }
           if (first2.indexOf("합계") >= 0 || normH(rr[0]) === "합계") { end = i + 1; break; }
           if (rr.map(normH).indexOf("운송장번호") >= 0) { end = i; break; }
-          if (type === "single" && cm.deleted >= 0 && S(rr[cm.deleted]).toUpperCase() === "Y") { end = i + 1; continue; }
           const parcelNo = S(rr[cm.parcelNo]).replace(/\s+/g, "");
           if (!parcelNo) { end = i + 1; continue; }
+          if (cm.deleted >= 0 && S(rr[cm.deleted]).toUpperCase() === "Y") {
+            deleted.add(parcelNo); end = i + 1; continue;
+          }
           const rawProduct = S(rr[cm.product]);
           if (!rawProduct) { end = i + 1; continue; }
           const recipient = cm.recipient >= 0 ? S(rr[cm.recipient]) : "";
           const orderNo = cm.orderNo >= 0 ? S(rr[cm.orderNo]) : "";
-          const rowDate = cm.printDate >= 0 ? parseDateLike(rr[cm.printDate]) : "";
+          const hasDate = cm.printDate >= 0 && S(rr[cm.printDate]) !== "";
+          const rowDate = hasDate ? parseDateLike(rr[cm.printDate]) : "";
           const fileCol = cm.fileName >= 0 ? S(rr[cm.fileName]) : "";
           const colDate = fileCol ? dateFromName(fileCol) : "";
           const printTime = cm.printTime >= 0 ? S(rr[cm.printTime]) : "";
-          const shipDate = rowDate || colDate || fileDate || baseDate;
+          const shipDate = hasDate ? rowDate : (colDate || fileDate || baseDate);
           const segs = splitSegments(rawProduct);
           segs.forEach((seg, si) => {
             const p = parseSegment(seg);
@@ -293,7 +299,7 @@
               dateTag: p.dateTag,
               orderNo: orderNo,
               shipDate: shipDate,
-              dateSource: rowDate ? "출력일자" : colDate ? "파일명" : fileDate ? "업로드 파일명" : "기본 출고일",
+              dateSource: hasDate ? "출력일자" : colDate ? "파일명" : fileDate ? "업로드 파일명" : "기본 출고일",
               source: type,
               fileName: fileCol || "",
               printedAt: printTime,
@@ -317,11 +323,12 @@
       row.key = row.parcelNo + "#" + row.subIndex;
       used.add(row.key);
     }
-    return { rows: out, tables: tables, fileDate: fileDate };
+    return { rows: out, tables: tables, fileDate: fileDate, deleted: Array.from(deleted) };
   }
 
   function parseWorkbook(wb, fileName, defaultDate) {
     const X = window.XLSX;
+    isoDateCells(X, wb);
     const grids = [];
     for (const sn of wb.SheetNames) {
       const ws = wb.Sheets[sn];
@@ -452,8 +459,12 @@
     row.lotCandidates = []; row.lotStock = 0; row.dateBad = false;
     if (row.manualItem) { row.fromRule = ""; row.autoItem = false; }
 
+    if (row.superseded) { row.status = "excluded"; row.reason = row.superseded; return row; }
     if (row.excluded) { row.status = "excluded"; row.reason = row.excludeReason || "제외"; return row; }
 
+    if (!row.shipDate || parseDateLike(row.shipDate) !== row.shipDate) {
+      row.status = "check"; row.dateBad = true; row.reason = "출력일자를 확인하고 송장을 다시 올려 주세요."; return row;
+    }
     const rule = ruleFor(row.alias);
     if (row.fromRule && (!rule || rule.id !== row.fromRule)) row.fromRule = "";
     if (rule && rule.exclude && !row.ignoreExclude && !row.manualItem) {
@@ -465,13 +476,17 @@
     if (row.dupQueue) { row.status = "duplicate"; row.dupReason = "대기함에 이미 있는 운송장"; return row; }
 
     let it = itemById(row.itemId);
+    if (it && !row.manualItem && (rule?.itemId ? rule.itemId !== it.id :
+        normKey(it.n) !== row.alias && normKey(it.code) !== row.alias)) {
+      it = null;
+      Object.assign(row, rowDefaults(), { addedAt: row.addedAt, dupQueue: row.dupQueue });
+    }
     if (!it && !row.manualItem) {
       if (rule && rule.itemId) {
         it = itemById(rule.itemId);
         if (it) {
           row.itemId = it.id; row.fromRule = rule.id; row.autoItem = false;
           if (!row.whManual) row.wh = rule.wh || itemWh(it);
-          if ((row.factor == null || row.factor === "") && Number(rule.factor) > 0) row.factor = Number(rule.factor);
         }
       } else {
         const hits = findItemByAlias(row.alias);
@@ -495,9 +510,16 @@
     row.multiHits = 0;
 
     /* 단위 환산 */
-    if ((row.factor == null || row.factor === "") && !row.qtyManual) {
+    // 자동 환산은 매번 현재 송장의 단위와 품목 규격으로 다시 계산한다.
+    if (!row.factorManual && !row.qtyManual) {
       const g = guessFactor(it, row.unit);
-      if (g.ok) { row.factor = g.factor; if (!row.factorManual) row.convNote = g.note; }
+      const saved = !row.manualItem && rule && rule.itemId === it.id &&
+        rule.targetUnit === itemUnit(it) && Number(rule.factor) > 0 &&
+        (rule.factorUnit ? rule.factorUnit === row.unit :
+          rule.manualRule && (row.unit === "박스" || row.unit === "팩"));
+      const useRule = saved && (!g.ok || (rule.manualRule && rule.factorUnit && row.unit !== itemUnit(it)));
+      row.factor = useRule ? Number(rule.factor) : g.ok ? g.factor : null;
+      if (!useRule && g.ok) row.convNote = g.note;
     }
     const f = Number(row.factor);
     if (!(f > 0) && !row.qtyManual) {
@@ -523,7 +545,7 @@
     }
 
     /* 출고일 확인 */
-    const sd = row.shipDate || todayStr();
+    const sd = row.shipDate;
     if (futureInventoryDate(sd)) { row.status = "check"; row.dateBad = true; row.reason = "출고일이 오늘 이후입니다"; return row; }
     if (locked(sd)) { row.status = "check"; row.dateBad = true; row.reason = ymLabel(ymOf(sd)) + " 마감됨 · 출고 불가"; return row; }
 
@@ -548,12 +570,13 @@
     }
 
     /* FEFO 기본 선택 (소비기한 빠른 순, 수량을 채울 수 있는 첫 로트) */
+    const canFill = x => x.stock + 1e-9 >= q && !withdrawalIssue(x.L, row.wh, sd, q);
     let sel = usable.find((x) => x.L.id === row.lotId) || null;
-    if (sel && !row.lotManual && sel.stock + 1e-9 < q) {
-      const better = usable.find((x) => x.stock + 1e-9 >= q);
+    if (sel && !row.lotManual && !canFill(sel)) {
+      const better = usable.find(canFill);
       if (better) sel = better;
     }
-    if (!sel) sel = usable.find((x) => x.stock + 1e-9 >= q) || usable[0];
+    if (!sel) sel = usable.find(canFill) || usable[0];
     row.lotId = sel.L.id;
     row.lotStock = sel.stock;
     const Ls = sel.L, un = unitOf(Ls);
@@ -566,6 +589,8 @@
       row.reason = "가용 재고 부족 (" + (WHN[row.wh] || "") + " " + fmtQ(sel.stock, un) + " < " + fmtQ(q, un) + ")";
       return row;
     }
+    const issue = withdrawalIssue(Ls, row.wh, sd, q);
+    if (issue) { row.status = "check"; row.reason = issue; return row; }
     row.status = "ready";
     return row;
   }
@@ -652,11 +677,11 @@
     return 0;
   }
   function rememberRow(row) {
-    const f = ruleFactorOf(row);
-    if (!row.alias || !row.itemId || !(f > 0)) return false;
+    const f = ruleFactorOf(row), it = itemById(row.itemId);
+    if (!row.alias || !it || !(f > 0)) return false;
     return upsertRule(row.alias, {
       label: row.core || row.rawName || row.alias,
-      itemId: row.itemId, wh: row.wh || "", factor: f, exclude: false
+      itemId: row.itemId, wh: row.wh || "", factor: f, factorUnit: row.unit || "", targetUnit: itemUnit(it), manualRule: false, exclude: false
     });
   }
   function autoRemember() {
@@ -711,34 +736,41 @@
     let parsed;
     try {
       const buf = await file.arrayBuffer();
-      const wb = window.XLSX.read(buf, { type: "array" });
+      const wb = window.XLSX.read(buf, { type: "array", cellNF: true, raw: true });
       parsed = parseWorkbook(wb, file.name || "", P.shipDate || todayStr());
     } catch (e) {
       console.error(e);
       P.busy = false; P.msg = "엑셀을 읽지 못했습니다. 로젠택배 송장 엑셀인지 확인해 주세요."; P.msgErr = true; render(); return;
     }
-    if (!parsed.rows.length) {
+    if (!parsed.rows.length && !parsed.deleted.length) {
       P.busy = false; P.msg = "출고 행을 찾지 못했습니다. '운송장번호'와 '물품명' 열이 있는 로젠택배 송장 엑셀인지 확인해 주세요."; P.msgErr = true; render(); return;
     }
-    const existing = new Map(P.queue.map((q) => [q.key, q]));
-    const rows = parsed.rows.map((pr) => {
-      const old = existing.get(pr.key);
-      if (old) {
-        const decisions = {
-          itemId: old.itemId, wh: old.wh, factor: old.factor, lotId: old.lotId, qtyErp: old.qtyErp,
-          qtyManual: old.qtyManual, remember: old.remember, excluded: old.excluded, excludeReason: old.excludeReason,
-          excludeAuto: old.excludeAuto, ignoreExclude: old.ignoreExclude, manualItem: old.manualItem,
-          whManual: old.whManual, lotManual: old.lotManual, factorManual: old.factorManual, addedAt: old.addedAt
-        };
-        Object.assign(old, pr, decisions, { dupQueue: false });
-        old._fromQueue = true;
-        return old;
+    const deleted = new Set(parsed.deleted);
+    const present = new Set(parsed.rows.map(r => r.parcelNo));
+    const keys = new Set(parsed.rows.map(r => r.key));
+    const existing = new Map(P.queue.map(q => [q.key, q]));
+    for (const q of P.queue) {
+      if (!keys.has(q.key) && (deleted.has(q.parcelNo) || present.has(q.parcelNo))) {
+        q.superseded = deleted.has(q.parcelNo) ? "삭제된 송장" : "다시 올린 송장에 없는 품목";
       }
-      return Object.assign({}, pr, rowDefaults(), { _fromQueue: false });
+    }
+    const rows = parsed.rows.map(pr => {
+      const old = existing.get(pr.key);
+      const fresh = Object.assign({}, pr, rowDefaults(), { _fromQueue: !!old });
+      if (!old) return fresh;
+      // 같은 번호라도 정정된 물품명·수량·단위에는 이전 선택을 물려주지 않는다.
+      if (old.superseded || old.rawName !== pr.rawName || old.unit !== pr.unit ||
+          old.qty !== pr.qty || old.orderNo !== pr.orderNo || old.recipient !== pr.recipient) {
+        return fresh;
+      }
+      Object.assign(old, pr, { dupQueue: false, _fromQueue: true });
+      return old;
     });
+    const updated = new Map(rows.map(r => [r.key, r]));
+    P.queue = P.queue.map(q => updated.get(q.key) || q);
     /* 대기함에 같은 운송장번호+같은 물품명이 다른 행으로 이미 있으면 중복 */
     const parcelAlias = new Map();
-    for (const q of P.queue) parcelAlias.set(q.parcelNo + "|" + q.alias, q.key);
+    for (const q of P.queue) if (!q.superseded) parcelAlias.set(q.parcelNo + "|" + q.alias, q.key);
     for (const row of rows) {
       row.dupQueue = false;
       if (row._fromQueue) continue;
@@ -792,7 +824,7 @@
   /* 같은 로트를 쓰는 여러 건의 합계가 재고를 넘지 않는지 계획한다. */
   function planBatch(rows) {
     const ok = [], bad = [];
-    const rem = new Map();
+    const rem = new Map(), dated = new Map();
     for (const row of rows) {
       resolveRow(row, P.idx);
       if (row.status !== "ready") { bad.push(row); continue; }
@@ -805,6 +837,8 @@
         row.reason = "같은 로트 합계 재고 부족 (" + fmtQ(Math.max(0, have), unitOf(L)) + " < " + fmtQ(row.qtyErp, unitOf(L)) + ")";
         bad.push(row); continue;
       }
+      const issue = withdrawalIssue(L, row.wh, row.shipDate, Number(row.qtyErp), dated, true);
+      if (issue) { row.status = "check"; row.reason = issue; bad.push(row); continue; }
       rem.set(k, have - Number(row.qtyErp));
       ok.push(row);
     }
@@ -974,7 +1008,7 @@
       (hasSel ? "" : '<option value="">로트 선택</option>') + opts + "</select>";
   }
   function actsHtml(row, ctx) {
-    if (row.status === "duplicate") return "";
+    if (row.status === "duplicate" || row.superseded) return "";
     const k = E(row.key);
     if (row.status === "excluded") {
       return '<div class="pp-acts"><button type="button" class="pp-mini" data-pp="restore" data-key="' + k + '" data-ctx="' + ctx + '">되돌리기</button></div>';
@@ -1260,13 +1294,15 @@
       factor = round4(n);
     }
     const wh = f.wh === "F" || f.wh === "R" ? f.wh : "";
+    const targetUnit = exclude ? "" : itemUnit(itemById(f.itemId));
+    const factorUnit = f.factorUnit || (targetUnit === "팩" ? "박스" : "");
     const other = P.rules.find((r) => r.alias === alias && r.id !== f.id);
     if (other) { toast("같은 별칭의 규칙이 이미 있습니다. 그 규칙을 수정하세요."); return; }
     if (f.id) {
       const r = P.rules.find((x) => x.id === f.id);
-      if (r) Object.assign(r, { alias: alias, label: aliasRaw, itemId: exclude ? "" : f.itemId, factor: exclude ? null : factor, wh: wh, exclude: exclude, at: new Date().toISOString(), by: st.me || "" });
+      if (r) Object.assign(r, { factorUnit, targetUnit, manualRule: true, alias: alias, label: aliasRaw, itemId: exclude ? "" : f.itemId, factor: exclude ? null : factor, wh: wh, exclude: exclude, at: new Date().toISOString(), by: st.me || "" });
     } else {
-      P.rules.push({ id: uid("pr"), alias: alias, label: aliasRaw, itemId: exclude ? "" : f.itemId, factor: exclude ? null : factor, wh: wh, exclude: exclude, at: new Date().toISOString(), by: st.me || "" });
+      P.rules.push({ id: uid("pr"), factorUnit, targetUnit, manualRule: true, alias: alias, label: aliasRaw, itemId: exclude ? "" : f.itemId, factor: exclude ? null : factor, wh: wh, exclude: exclude, at: new Date().toISOString(), by: st.me || "" });
     }
     P.ruleForm = null;
     resolveAll();
@@ -1342,7 +1378,7 @@
     if (act === "ruleEdit") {
       const r = P.rules.find((x) => x.id === t.getAttribute("data-id"));
       if (!r) return;
-      P.ruleForm = { id: r.id, alias: r.label || r.alias, label: r.label || "", itemId: r.itemId || "", factor: r.factor == null ? "" : String(r.factor), wh: r.wh || "", exclude: !!r.exclude };
+      P.ruleForm = { id: r.id, factorUnit: r.factorUnit || "", alias: r.label || r.alias, label: r.label || "", itemId: r.itemId || "", factor: r.factor == null ? "" : String(r.factor), wh: r.wh || "", exclude: !!r.exclude };
       render();
       return;
     }

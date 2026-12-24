@@ -128,7 +128,7 @@
       var list = ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; });
       if (!list.length) list = [storeOf(L) === "R" ? "R" : "F"];
       list.forEach(function (w) {
-        var v = qtyDelta3(s[w] || 0), amt = p ? Math.round(v * p) : 0;
+        var v = qtyDelta3(s[w] || 0), amt = stockAmount(v, p);
         nRow++; sumW += v;
         if (p != null) { nPrice++; wPrice += Math.abs(v); sumA += amt; }
         var note = noteM(L, w);
@@ -144,7 +144,7 @@
           cell("c", '<span class="wh wh-' + w + '">' + WHN[w] + "</span>") +
           cell("r", num(v, un)) +
           cell("r", p != null ? nf.format(p) : v7m()) +
-          cell("r", p != null ? '<b>' + won.format(amt) + "</b>" : v7m()) +
+          cell("r", p != null ? '<b>' + stockMoney.format(amt) + "</b>" : v7m()) +
           cell("", note ? esc(note) : "", note) +
           "</tr>");
       });
@@ -154,7 +154,7 @@
     var foot = '<tfoot><tr><td colspan="9">합계 · ' + nRow + "행</td>" +
       cell("r", "<b>" + kg(sumW) + "</b> kg") +
       cell("r", nPrice ? nPrice + "행" : "") +
-      cell("r", nPrice ? "<b>" + won.format(sumA) + "</b>원" : '<span class="v7m">단가 미등록</span>') +
+      cell("r", nPrice ? "<b>" + stockMoney.format(sumA) + "</b>원" : '<span class="v7m">단가 미등록</span>') +
       cell("", "") + "</tr></tfoot>";
     return '<div class="v7wrap hstock"><table class="v7t raw">' + HEAD_M[0] + HEAD_M[1] + "<tbody>" + rows.join("") + "</tbody>" + foot + "</table></div>";
   }

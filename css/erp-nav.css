@@ -228,9 +228,9 @@
 .erp-acct-pop button:hover .i2{color:#1F54C8}
 
 /* ==========================================================================
-   2026-12-23 (tabedit_navpro1223) — 상단 분류 탭 [탭 편집] 버튼 · 팝오버
-   PC(≥760px) 재고현황·입출고내역 상단 탭 줄 맨 오른쪽 끝의 작은 연필 버튼과
-   모든 분류(4대 품목군 · 대분류 · 소분류)를 켜고/끄고/순서 변경하는 팝오버.
+   2026-12-24 (edit_2col1224) — 상단 분류 탭 설정 연필 버튼
+   PC(≥760px) 재고현황·입출고내역 상단 탭 줄 맨 오른쪽 끝의 작은 연필 버튼.
+   누르면 통합 설정 창 [메뉴·탭 설정](js/erp-nav7.js)이 `상단 탭` 탭으로 열립니다.
    기본 상태(5개 탭)에서는 버튼 하나만 더해질 뿐 탭 높이·글자 크기는 그대로입니다.
    ========================================================================== */
 @media (min-width:760px){
@@ -256,197 +256,112 @@
   #main > .stock-category-tabs.tab-editable.many > button.sct-edit:hover{background:#F0F4FA}
   #main > .stock-category-tabs.tab-editable.many > button.sct-edit[aria-expanded="true"]{background:#EEF4FF}
 }
-.etp{position:fixed;z-index:85;width:332px;max-width:calc(100vw - 16px);box-sizing:border-box;
-  display:flex;flex-direction:column;border:1px solid #DCE2EA;border-radius:12px;background:#FFFFFF;
-  box-shadow:0 18px 44px -14px rgba(17,22,30,.32),0 2px 8px rgba(17,22,30,.07);
-  font-family:inherit;color:#283243;overflow:hidden}
-.etp-head{display:flex;align-items:flex-start;gap:8px;padding:13px 12px 10px 14px}
-.etp-ttl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.etp-ttl b{font-size:14px;font-weight:700;color:#191C22;line-height:1.25}
-.etp-ttl span{font-size:11.5px;font-weight:500;color:#7C8798}
-.etp-x{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#8A94A6;cursor:pointer}
-.etp-x:hover{background:#F1F4F8;color:#283243}
-.etp-x .i2{width:14px;height:14px}
-.etp-body{position:relative;display:flex;flex-direction:column;padding:0 8px 8px;max-height:396px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#D2D8E2 transparent}
-.etp-body::-webkit-scrollbar{width:6px}
-.etp-body::-webkit-scrollbar-thumb{background:#D2D8E2;border-radius:3px}
-.etp-fixed,.etp-row,.etp-hrow{display:flex;align-items:center;gap:6px;min-width:0;box-sizing:border-box;border-radius:7px}
-.etp-fixed{height:32px;padding:0 4px;color:#7C8798}
-.etp-fixed .etp-nm{font-size:12.5px;font-weight:600}
-.etp-row{height:34px;padding:0 4px;cursor:grab;background:#FFFFFF;transition:background .1s}
-.etp-row:hover{background:#F3F5F8}
-.etp-row.dragging{opacity:.4;background:#EEF4FF}
-.etp-row:active{cursor:grabbing}
-.etp-grip{flex:none;display:grid;place-items:center;width:14px;height:24px;color:#B4BDCB}
-.etp-grip.pad{visibility:hidden}
-.etp-grip .i2{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.etp-row:hover .etp-grip{color:#7C8798}
-.etp-ic{flex:none;display:grid;place-items:center;width:18px;height:18px;color:#7A828F}
-.etp-ic .i2,.etp-eye .i2,.etp-x .i2,.etp-reset .i2{stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.etp-ic .i2{width:15px;height:15px}
-.etp-nm{flex:1 1 auto;min-width:0;font-size:13px;font-weight:500;color:#333C4A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.etp-row .etp-nm{font-weight:600;color:#283243}
-.etp-tag{flex:none;max-width:104px;font-size:10.5px;font-weight:600;color:#8A94A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.etp-pin{flex:none;margin-left:auto;padding:1px 6px;border-radius:4px;background:#EEF1F5;color:#8A94A6;font-size:10px;font-weight:600;line-height:16px}
-.etp-eye{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#6B7586;cursor:pointer}
-.etp-eye:hover{background:#E7EEFD;color:#1F54C8}
-.etp-eye.off{color:#B0B8C4}
-.etp-eye .i2{width:15px;height:15px}
-.etp-eye:focus-visible,.etp-x:focus-visible,.etp-reset:focus-visible,.etp-done:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
-.etp-sechead{display:flex;align-items:center;gap:5px;margin:8px 4px 3px;padding-top:8px;border-top:1px solid #EDF0F4;font-size:11.5px;font-weight:700;color:#7C8798}
-.etp-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:17px;padding:0 5px;border-radius:9px;background:#EEF1F5;color:#6B7586;font-size:10px;font-weight:700}
-.etp-hid{display:flex;flex-direction:column;gap:1px}
-.etp-hrow{height:30px;padding:0 4px;color:#6B7586}
-.etp-hrow:hover{background:#F3F5F8}
-.etp-hrow .etp-nm{font-size:12.5px;font-weight:500;color:#5A6678}
-.etp-hrow .etp-ic{color:#9AA3B2}
-.etp-hrow .etp-tag{font-size:10px;color:#9AA3B2;font-weight:500}
-.etp-empty{padding:8px 6px;font-size:12px;color:#9AA3B2}
-.etp-line{position:absolute;left:10px;right:10px;height:2px;margin-top:-1px;border-radius:1px;background:#2F6AE8;box-shadow:0 0 0 1px rgba(47,106,232,.16);pointer-events:none;z-index:3;display:none}
-.etp-line::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#2F6AE8}
-.etp-foot{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid #EDF0F4;background:#FAFBFD}
-.etp-grow{flex:1 1 auto}
-.etp-reset{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:#6B7586;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.etp-reset:hover{background:#EEF2F7;color:#1F54C8}
-.etp-reset .i2{width:12px;height:12px}
-.etp-done{height:30px;padding:0 15px;border:0;border-radius:7px;background:#2F6AE8;color:#FFFFFF;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
-.etp-done:hover{background:#1F54C8}
-
-/* ==========================================================================
-   2026-12-23 (tabedit_navpro1223) — 사이드바 인라인 메뉴편집 모드 (전면 개선)
-   .erp-nav.erp-editing 일 때만 적용되어 일반 사이드바·모바일(≤759px)에는 닿지 않습니다.
-   · 상단 상태 바: #EEF4FF 틴트 + 상태 점 + '메뉴 편집 중' + 힌트
-   · 행: 테두리 없이 8px 둥근 모서리, hover #F3F5F8, 6점 드래그 핸들
-   · 분류 행: 이름 아래 연회색 연결 배지(원료육 / 대분류:소모품 / 소분류:돈육) → 클릭 시 칩 패널
-   · 숨긴 메뉴: 카운트 배지 아코디언, 짧은 유형 라벨(기본/대분류/소분류)
-   · 하단 고정 액션 바: 흰 배경 + 2단(분류 추가 / 기본값 복원·취소·완료)
-   ========================================================================== */
-@media (min-width:760px){
-  .nav.erp-nav.erp-editing{
-    position:relative;padding:10px 8px 0;gap:0;
-    scrollbar-width:thin;scrollbar-color:#C9D0DA transparent;
-    scroll-padding-bottom:84px;
-  }
-  .nav.erp-nav.erp-editing::-webkit-scrollbar{width:6px}
-  .nav.erp-nav.erp-editing::-webkit-scrollbar-thumb{background:#C9D0DA;border-radius:3px}
-  .nav.erp-nav.erp-editing::-webkit-scrollbar-track{background:transparent}
-  .nav.erp-nav.erp-editing > .erp-brandrow{margin:0 4px 6px;padding:0}
-  .nav.erp-nav.erp-editing > .erp-brandrow > a.brand{min-height:38px}
-
-  /* 상단 상태 바 */
-  .erp-nav.erp-editing .erpE-banner{display:flex;flex-direction:column;gap:2px;flex:none;margin:0 0 8px;padding:8px 10px 7px;border-radius:8px;background:#EEF4FF;color:#1F54C8;line-height:1.25}
-  .erp-nav.erp-editing .erpE-btop{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#1F54C8}
-  .erp-nav.erp-editing .erpE-livedot{flex:none;width:7px;height:7px;border-radius:50%;background:#2F6AE8;box-shadow:0 0 0 3px rgba(47,106,232,.16)}
-  .erp-nav.erp-editing .erpE-banner small{font-size:11px;font-weight:500;color:#5B76A8;padding-left:13px}
-
-  /* 목록·행 */
-  .erp-nav.erp-editing .erpE-toplist{display:flex;flex-direction:column;gap:1px;flex:none;min-width:0}
-  .erp-nav.erp-editing .erpE-item{min-width:0}
-  .erp-nav.erp-editing .erpE-row{display:flex;align-items:center;gap:4px;min-width:0;min-height:34px;padding:0 2px 0 0;border-radius:8px;box-sizing:border-box;background:transparent;transition:background .1s}
-  .erp-nav.erp-editing .erpE-row:hover{background:#F3F5F8}
-  .erp-nav.erp-editing .erpE-row.top{min-height:36px}
-  .erp-nav.erp-editing .erpE-row.top .erpE-name{font-size:14.5px;font-weight:700;color:#283243}
-  .erp-nav.erp-editing .erpE-row.kid{min-height:32px}
-  .erp-nav.erp-editing .erpE-row.kid .erpE-name{font-size:13.5px;font-weight:500}
-  .erp-nav.erp-editing .erpE-row.dragging{opacity:.45;background:#EEF4FF;box-shadow:0 8px 18px -8px rgba(17,22,30,.28)}
-
-  .erp-nav.erp-editing .erpE-handle{flex:none;display:grid;place-items:center;width:16px;height:28px;color:#B6BECB;cursor:grab;opacity:.8}
-  .erp-nav.erp-editing .erpE-row:hover .erpE-handle{color:#7C8798;opacity:1}
-  .erp-nav.erp-editing .erpE-handle.pad{visibility:hidden}
-  .erp-nav.erp-editing .erpE-handle .i2{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-  .erp-nav.erp-editing .erpE-row:active .erpE-handle{cursor:grabbing}
-  .erp-nav.erp-editing .erpE-ic{flex:none;display:grid;place-items:center;width:18px;height:18px;color:#7A828F}
-  .erp-nav.erp-editing .erpE-ic .i2{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-
-  .erp-nav.erp-editing .erpE-name{flex:1 1 auto;min-width:0;display:block;height:26px;line-height:26px;padding:0 3px;border:0;border-radius:5px;background:transparent;text-align:left;font:inherit;font-size:13.5px;font-weight:500;color:#3A4250;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text}
-  .erp-nav.erp-editing .erpE-name:hover{text-decoration:underline dotted #A9B8D0;text-underline-offset:3px}
-  .erp-nav.erp-editing .erpE-name.static{cursor:default;font-weight:600;color:#5A6678}
-  .erp-nav.erp-editing .erpE-name.static:hover{text-decoration:none}
-  .erp-nav.erp-editing .erpE-nameinp{flex:1 1 auto;min-width:0;width:100%;height:26px;box-sizing:border-box;padding:0 5px;border:1px solid #2F6AE8;border-radius:6px;background:#FFFFFF;color:#191C22;font:inherit;font-size:13.5px;font-weight:600;line-height:24px;box-shadow:0 0 0 3px rgba(47,106,232,.14);outline:none}
-
-  /* 오른쪽 컨트롤: 눈 아이콘 중심 · 복제/삭제는 hover 때만 */
-  .erp-nav.erp-editing .erpE-eye{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#6B7586;cursor:pointer}
-  .erp-nav.erp-editing .erpE-eye:hover{background:#E7EEFD;color:#1F54C8}
-  .erp-nav.erp-editing .erpE-eye.off{color:#A9B1BE}
-  .erp-nav.erp-editing .erpE-eye .i2{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .erp-nav.erp-editing .erpE-act{flex:none;display:grid;place-items:center;width:24px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#7A828F;cursor:pointer;opacity:0;transition:opacity .1s,background .1s}
-  .erp-nav.erp-editing .erpE-row:hover .erpE-act,.erp-nav.erp-editing .erpE-row:focus-within .erpE-act{opacity:1}
-  .erp-nav.erp-editing .erpE-act:hover{background:#E1E8F5;color:#1F54C8}
-  .erp-nav.erp-editing .erpE-x:hover{background:#FBE9E9;color:#B23B3B}
-  .erp-nav.erp-editing .erpE-act .i2{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-
-  /* 하위 메뉴 들여쓰기 */
-  .erp-nav.erp-editing .erpE-children{display:flex;flex-direction:column;min-width:0;margin:0 0 3px 10px;padding-left:8px;border-left:1px solid #E4E8EE}
-  .erp-nav.erp-editing .erpE-catlist{margin-left:10px}
-  .erp-nav.erp-editing .erpE-empty{padding:4px 6px;font-size:11.5px;color:#9AA3B2}
-
-  /* 재고분류 행: 이름 + 연회색 연결 배지(2줄) + 눈 아이콘 */
-  .erp-nav.erp-editing .erpE-row.cat{min-height:46px;padding:4px 2px 4px 0;align-items:center}
-  .erp-nav.erp-editing .erpE-catmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
-  .erp-nav.erp-editing .erpE-catmain .erpE-name{flex:none;width:100%;height:22px;line-height:22px;font-size:13.5px;font-weight:500}
-  .erp-nav.erp-editing .erpE-badge{display:inline-flex;align-items:center;max-width:100%;height:18px;padding:0 5px;margin-left:3px;border:0;border-radius:4px;background:#EEF1F5;color:#6B7586;font:inherit;font-size:10px;font-weight:600;line-height:18px;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-sizing:border-box}
-  .erp-nav.erp-editing .erpE-badge:hover{background:#E2E9F6;color:#1F54C8}
-  .erp-nav.erp-editing .erpE-badge.on{background:#E7EEFD;color:#1F54C8}
-  .erp-nav.erp-editing .erpE-item.cat.open > .erpE-row.cat{background:#F5F8FE}
-  .erp-nav.erp-editing .erpE-row.cat.fixed{min-height:32px;padding:0 6px 0 0}
-  .erp-nav.erp-editing .erpE-row.cat.fixed .erpE-name{flex:1 1 auto;height:26px;line-height:26px}
-  .erp-nav.erp-editing .erpE-fixedtag{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:#EEF1F5;color:#8A94A6;font-size:10px;font-weight:600;line-height:18px}
-
-  /* 연결 분류 칩 패널: 구분 / 대분류 / 소분류 탭 + 칩 + 삭제 */
-  .erp-nav.erp-editing .erpE-chips{margin:1px 0 6px 2px;padding:7px;border:1px solid #DCE6F5;border-radius:8px;background:#F7F9FD;box-sizing:border-box}
-  .erp-nav.erp-editing .erpE-ctabs{display:flex;gap:2px;padding:2px;margin-bottom:6px;border-radius:6px;background:#E9EEF6}
-  .erp-nav.erp-editing .erpE-ctab{flex:1 1 0;min-width:0;height:24px;padding:0 2px;border:0;border-radius:4px;background:transparent;color:#667286;font:inherit;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
-  .erp-nav.erp-editing .erpE-ctab:hover{color:#1F54C8}
-  .erp-nav.erp-editing .erpE-ctab[aria-selected="true"]{background:#FFFFFF;color:#1F54C8;box-shadow:0 1px 2px rgba(17,22,30,.1)}
-  .erp-nav.erp-editing .erpE-chiprow{display:flex;flex-wrap:wrap;gap:4px;max-height:112px;overflow-y:auto;padding:1px 2px 1px 0;scrollbar-width:thin;scrollbar-color:#CBD4E1 transparent}
-  .erp-nav.erp-editing .erpE-chiprow::-webkit-scrollbar{width:5px}
-  .erp-nav.erp-editing .erpE-chiprow::-webkit-scrollbar-thumb{background:#CBD4E1;border-radius:3px}
-  .erp-nav.erp-editing .erpE-chip{height:23px;padding:0 7px;border:1px solid #D5DEEA;border-radius:12px;background:#FFFFFF;color:#5A6678;font:inherit;font-size:11px;font-weight:500;white-space:nowrap;cursor:pointer;line-height:21px}
-  .erp-nav.erp-editing .erpE-chip:hover{border-color:#A9C0F2;color:#1F54C8}
-  .erp-nav.erp-editing .erpE-chip[aria-pressed="true"]{background:#E7EEFD;border-color:#9DB9F0;color:#1F54C8;font-weight:700}
-  .erp-nav.erp-editing .erpE-chipfoot{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}
-  .erp-nav.erp-editing .erpE-chipsum{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:500;color:#7C8798;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .erp-nav.erp-editing .erpE-chipdel{flex:none;display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 6px;border:1px solid #EACDCD;border-radius:5px;background:#FFFFFF;color:#B23B3B;font:inherit;font-size:10.5px;font-weight:600;cursor:pointer}
-  .erp-nav.erp-editing .erpE-chipdel:hover{background:#FDF1F1}
-  .erp-nav.erp-editing .erpE-chipdel .i2{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-
-  /* 숨긴 메뉴 아코디언 */
-  .erp-nav.erp-editing .erpE-hidden{flex:none;margin-top:8px;margin-bottom:8px;border-top:1px solid #E5E8ED;padding-top:6px}
-  .erp-nav.erp-editing .erpE-hiddenhead{display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:0 6px;border:0;border-radius:7px;background:transparent;color:#4A5566;font:inherit;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer}
-  .erp-nav.erp-editing .erpE-hiddenhead:hover{background:#F3F5F8}
-  .erp-nav.erp-editing .erpE-hcount{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 5px;border-radius:9px;background:#EEF1F5;color:#6B7586;font-size:10.5px;font-weight:700}
-  .erp-nav.erp-editing .erpE-chevs{margin-left:auto;display:grid;place-items:center;color:#8A94A6;transition:transform .12s}
-  .erp-nav.erp-editing .erpE-hiddenhead[aria-expanded="false"] .erpE-chevs{transform:rotate(-90deg)}
-  .erp-nav.erp-editing .erpE-chevs .i2{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .erp-nav.erp-editing .erpE-hiddenlist{display:flex;flex-direction:column;gap:1px;padding:2px 0 2px}
-  .erp-nav.erp-editing .erpE-hrow{display:flex;align-items:center;gap:5px;min-width:0;height:29px;padding:0 2px 0 6px;border-radius:6px;color:#6B7586}
-  .erp-nav.erp-editing .erpE-hrow:hover{background:#F3F5F8}
-  .erp-nav.erp-editing .erpE-hrow .erpE-ic{width:16px;height:16px;color:#9AA3B2}
-  .erp-nav.erp-editing .erpE-hrow .erpE-ic .i2{width:14px;height:14px}
-  .erp-nav.erp-editing .erpE-hname{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:500;color:#5A6678;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .erp-nav.erp-editing .erpE-htype{flex:none;display:inline-flex;align-items:center;height:17px;padding:0 4px;border-radius:4px;background:#F1F3F6;color:#98A2B1;font-size:10px;font-weight:600;line-height:17px;white-space:nowrap}
-
-  /* 하단 고정 액션 바: 흰 배경 + 상단 구분선 + 2단 */
-  .erp-nav.erp-editing .erpE-bar{position:sticky;bottom:0;z-index:6;display:flex;flex-direction:column;gap:6px;flex:none;margin:auto -8px 0;padding:8px 8px 10px;background:#FFFFFF;border-top:1px solid #E5E8ED;box-shadow:0 -6px 12px -10px rgba(17,22,30,.18)}
-  .erp-nav.erp-editing .erpE-add{display:flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 8px;border:1px dashed #B7C8E8;border-radius:7px;background:#F8FBFF;color:#1F54C8;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-  .erp-nav.erp-editing .erpE-add:hover{background:#EDF4FF;border-color:#9DB9F0}
-  .erp-nav.erp-editing .erpE-add .i2{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-  .erp-nav.erp-editing .erpE-bar2{display:flex;align-items:center;gap:5px}
-  .erp-nav.erp-editing .erpE-grow{flex:1 1 auto}
-  .erp-nav.erp-editing .erpE-btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;padding:0 9px;border:1px solid #D5DAE1;border-radius:7px;background:#FFFFFF;color:#3A4250;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
-  .erp-nav.erp-editing .erpE-btn:hover{background:#F1F4F8}
-  .erp-nav.erp-editing .erpE-btn.primary{background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF}
-  .erp-nav.erp-editing .erpE-btn.primary:hover{background:#1F54C8;border-color:#1F54C8}
-  .erp-nav.erp-editing .erpE-reset{padding:0 5px;border:0;background:transparent;color:#6B7586;font-size:11.5px}
-  .erp-nav.erp-editing .erpE-reset:hover{background:#F1F4F8;color:#1F54C8}
-  .erp-nav.erp-editing .erpE-reset .i2{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .erp-nav.erp-editing button:focus-visible,.erp-nav.erp-editing .erpE-name:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
-
-  .erp-nav.erp-editing .erpE-dropline{position:absolute;left:10px;right:10px;height:2px;margin-top:-1px;border-radius:1px;background:#2F6AE8;box-shadow:0 0 0 1px rgba(47,106,232,.18);pointer-events:none;z-index:9;display:none}
-  .erp-nav.erp-editing .erpE-dropline::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#2F6AE8}
-}
 /* 재고분류 필터 선택 표시(2026-12-24): 화면 선택(파란 배경·왼쪽 막대)과 확실히 구분되는 보조 표시 —
    배경 없이 글자만 굵게 + 오른쪽 작은 파란 점(5px). 재고현황·입출고내역 화면일 때만 켜집니다. */
 .erp-nav .erp-cat-list a.erp-mid[aria-pressed="true"],
 .erp-nav a.erp-mid[data-r="cat"][aria-pressed="true"]{background:transparent!important;color:var(--erp-nav-accent);font-weight:600}
 .erp-nav a.erp-mid[data-r="cat"][aria-pressed="true"]::after{content:"";flex:none;width:5px;height:5px;margin-left:auto;border-radius:50%;background:var(--erp-nav-accent)}
+
+/* ==========================================================================
+   2026-12-24 (edit_2col1224) — 통합 설정 창 [메뉴·탭 설정] (좌우 2단)
+   사이드바 맨 아래 톱니바퀴 → [메뉴편집](사이드바 탭) /
+   재고현황·입출고내역 상단 탭 끝 연필 아이콘(상단 탭 탭)에서 같은 모달이 열립니다.
+   눈 아이콘·접히는 아코디언·2중 팝오버 없음. 모달이 닫혀 있을 때는 아무것도 그리지 않습니다.
+   ========================================================================== */
+.mts-dim{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(17,22,30,.42);box-sizing:border-box}
+body.mts-open{overflow:hidden}
+.mts-panel{width:min(780px,92vw);max-width:780px;height:min(560px,82vh);max-height:82vh;
+  display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;outline:none;
+  background:#FFFFFF;border:1px solid #E1E5EB;border-radius:12px;color:#283243;font-family:inherit;
+  box-shadow:0 24px 60px -20px rgba(17,22,30,.42),0 4px 14px rgba(17,22,30,.08)}
+.mts-head{flex:none;display:flex;align-items:center;gap:8px;padding:16px 16px 8px 20px}
+.mts-title{flex:1 1 auto;min-width:0;margin:0;font-size:17px;font-weight:700;line-height:24px;color:#191C22;letter-spacing:-.1px}
+.mts-close{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:7px;background:transparent;color:#7C8798;cursor:pointer}
+.mts-close:hover{background:#F1F4F8;color:#283243}
+.mts-close .i2{width:16px;height:16px;stroke-width:2}
+.mts-tabs{flex:none;display:flex;padding:0 20px;border-bottom:1px solid #E1E5EB}
+.mts-tab{position:relative;height:40px;margin:0 4px -1px 0;padding:0 14px;border:0;border-bottom:2px solid transparent;
+  background:transparent;color:#6B7586;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.mts-tab:hover{color:#283243}
+.mts-tab[aria-selected="true"]{color:#1F54C8;border-bottom-color:#2F6AE8}
+.mts-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:14px 18px 12px 20px;overflow:hidden}
+.mts-col{display:flex;flex-direction:column;min-width:0;min-height:0}
+.mts-col-h{flex:none;display:flex;align-items:baseline;gap:4px;height:26px;margin-bottom:4px;font-size:13px;font-weight:700;color:#283243}
+.mts-cnt{font-weight:600;color:#8A94A6;font-variant-numeric:tabular-nums}
+.mts-list{flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;padding:3px 3px 5px;
+  border:1px solid #EDF0F4;border-radius:9px;background:#FCFDFE;box-sizing:border-box;
+  scrollbar-width:thin;scrollbar-color:#D2D8E2 transparent}
+.mts-list::-webkit-scrollbar{width:6px}
+.mts-list::-webkit-scrollbar-thumb{background:#D2D8E2;border-radius:3px}
+
+/* 왼쪽: 보이는 항목 */
+.mts-sec{display:flex;flex-direction:column;gap:1px;min-width:0}
+.mts-sec + .mts-sec{margin-top:8px;padding-top:7px;border-top:1px solid #EEF1F5}
+.mts-sub{flex:none;display:flex;align-items:center;height:22px;padding:0 8px;font-size:11.5px;font-weight:700;color:#8A94A6;letter-spacing:.1px}
+.mts-row{display:flex;align-items:center;gap:4px;height:39px;min-width:0;box-sizing:border-box;
+  padding:0 4px 0 2px;border-radius:7px;background:transparent;transition:background .1s}
+.mts-row:hover{background:#F3F5F8}
+.mts-row.dragging{opacity:.45;background:#EEF4FF}
+.mts-row.off{cursor:pointer}
+.mts-grip{flex:none;display:grid;place-items:center;width:18px;height:28px;color:#B6BECB;cursor:grab}
+.mts-row:hover .mts-grip{color:#7C8798}
+.mts-grip.pad{visibility:hidden}
+.mts-grip .i2{width:12px;height:12px;stroke-width:2.8}
+.mts-name{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:500;color:#283243;line-height:20px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text}
+.mts-name.static{flex:1 1 auto;cursor:default;font-weight:600;color:#5A6678}
+.mts-nmw{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px}
+.mts-nmw .mts-name{flex:0 1 auto}
+.mts-meta{flex:none;max-width:48%;font-size:11px;font-weight:500;color:#9AA3B2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mts-type{flex:none;margin-left:4px;font-size:11px;font-weight:500;color:#9AA3B2;white-space:nowrap}
+.mts-pen{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#8A94A6;cursor:pointer;opacity:0;transition:opacity .1s,background .1s}
+.mts-row:hover .mts-pen,.mts-row:focus-within .mts-pen{opacity:1}
+.mts-pen:hover{background:#E1E8F5;color:#1F54C8}
+.mts-pen .i2{width:13px;height:13px}
+.mts-x,.mts-plus{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#9AA3B2;cursor:pointer}
+.mts-x:hover{background:#FBE9E9;color:#B23B3B}
+.mts-plus{color:#6B7586}
+.mts-plus:hover{background:#E7EEFD;color:#1F54C8}
+.mts-x .i2{width:14px;height:14px;stroke-width:2}
+.mts-plus .i2{width:15px;height:15px;stroke-width:2.2}
+.mts-lock{flex:none;display:inline-flex;align-items:center;height:18px;margin-right:3px;padding:0 6px;border-radius:4px;background:#EEF1F5;color:#8A94A6;font-size:10.5px;font-weight:600;line-height:18px}
+.mts-hint{padding:4px 10px 8px 30px;font-size:12px;line-height:1.5;color:#9AA3B2}
+.mts-empty{padding:18px 10px;text-align:center;font-size:12.5px;color:#9AA3B2}
+.mts-inp{flex:1 1 auto;min-width:0;height:28px;box-sizing:border-box;margin:0 2px;padding:0 7px;border:1px solid #2F6AE8;border-radius:6px;
+  background:#FFFFFF;color:#191C22;font:inherit;font-size:13.5px;font-weight:600;outline:none;box-shadow:0 0 0 3px rgba(47,106,232,.14)}
+
+/* 오른쪽: 숨겨진 항목 */
+.mts-search{flex:none;position:relative;margin-bottom:8px}
+.mts-search .i2{position:absolute;left:10px;top:9px;width:15px;height:15px;color:#8A919C;stroke-width:1.9;pointer-events:none}
+.mts-q{width:100%;height:34px;box-sizing:border-box;padding:0 10px 0 31px;border:1px solid #D9DEE6;border-radius:8px;background:#FFFFFF;color:#191C22;font:inherit;font-size:13px;outline:none;-webkit-appearance:none;appearance:none}
+.mts-q:focus{border-color:#2F6AE8;box-shadow:0 0 0 3px rgba(47,106,232,.12)}
+.mts-q::placeholder{color:#A3ADBD}
+.mts-q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.mts-addwrap{flex:none;margin-top:8px;min-height:30px}
+.mts-addlink{display:inline-flex;align-items:center;height:30px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#2F6AE8;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.mts-addlink:hover{background:#EEF4FF}
+.mts-addform{display:flex;align-items:center;gap:4px;min-width:0}
+.mts-addform[hidden]{display:none}
+.mts-addform input,.mts-addform select{height:30px;min-width:0;box-sizing:border-box;padding:0 5px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#191C22;font:inherit;font-size:12px;outline:none}
+.mts-addform input{flex:1 1 72px;width:72px}
+.mts-addform select.mts-addkind{flex:0 0 68px;width:68px;padding:0 2px 0 5px}
+.mts-addform select.mts-addval{flex:1 1 64px;width:64px}
+.mts-addform input:focus,.mts-addform select:focus{border-color:#2F6AE8;box-shadow:0 0 0 2px rgba(47,106,232,.14)}
+.mts-btn-sm{height:30px!important;min-width:0!important;padding:0 8px!important;font-size:12px!important;border-radius:6px!important}
+.mts-addx{width:30px;padding:0!important;border:0!important;background:transparent!important;color:#8A94A6}
+.mts-addx:hover{background:#F1F4F8!important;color:#283243!important}
+.mts-addx .i2{width:13px;height:13px;stroke-width:2}
+
+/* 하단 고정 푸터 */
+.mts-foot{flex:none;display:flex;align-items:center;gap:8px;padding:11px 18px 12px 20px;border-top:1px solid #E1E5EB;background:#FFFFFF}
+.mts-grow{flex:1 1 auto}
+.mts-reset{height:32px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#6B7586;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.mts-reset:hover{background:#F1F4F8;color:#1F54C8}
+.mts-btn{display:inline-flex;align-items:center;justify-content:center;height:36px;min-width:72px;padding:0 16px;border:1px solid #D5DAE1;border-radius:8px;background:#FFFFFF;color:#283243;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.mts-btn:hover{background:#F3F5F8}
+.mts-btn.mts-primary{border-color:#2F6AE8;background:#2F6AE8;color:#FFFFFF}
+.mts-btn.mts-primary:hover{background:#1F54C8;border-color:#1F54C8}
+.mts-close:focus-visible,.mts-tab:focus-visible,.mts-reset:focus-visible,.mts-btn:focus-visible,.mts-x:focus-visible,.mts-pen:focus-visible,.mts-plus:focus-visible,.mts-addlink:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+.mts-dropline{position:absolute;left:8px;right:8px;height:2px;margin-top:-1px;border-radius:1px;background:#2F6AE8;box-shadow:0 0 0 1px rgba(47,106,232,.16);pointer-events:none;z-index:3;display:none}
+.mts-dropline::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#2F6AE8}

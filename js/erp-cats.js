@@ -8,7 +8,7 @@
      (항목이 하나도 켜져 있지 않으면 섹션 제목·구분선·`전체`까지 통째로 숨깁니다 — js/erp-nav7.js renderNav)
    - 상단 분류 탭(재고현황·입출고내역)은 별도 순서/표시 설정(erp.tabs11)을 쓰며
      기본은 전체 · 원료육 · 완제품 · 부재료 · 부자재(5개) 그대로입니다.
-   - 오른쪽 끝 [탭 편집] 아이콘을 누르면 모든 분류를 켜고/끄고/순서 변경할 수 있습니다.
+   - 오른쪽 끝 연필 아이콘을 누르면 통합 설정 창 [메뉴·탭 설정](js/erp-nav7.js)이 `상단 탭` 탭으로 열립니다.
    - 저장은 이 브라우저의 localStorage에만 씁니다. 원격 저장소·운영 Supabase는 건드리지 않습니다.
    ===================================================================== */
 (function () {
@@ -61,19 +61,10 @@
     K: "M3 10.5L12 4l9 6.5V20H3zM7.5 20v-5.5h9V20M7.5 17.2h9",
     G: "M4 5v14M7.5 5v14M11 5v14M14.5 5v14M18 5v14M20.5 5v14",
     BIG: "M3.5 6.5h5.2l1.8 2h10V19.5h-17z",
-    SMALL: "M4 7h16M4 12h16M4 17h10",
-    eye: "M2.5 12s3.6-6.2 9.5-6.2S21.5 12 21.5 12s-3.6 6.2-9.5 6.2S2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-    eyeOff: "M3 3l18 18M10.5 6.1A9.9 9.9 0 0 1 12 6c5.9 0 9.5 6 9.5 6a16.5 16.5 0 0 1-3.3 3.8M6.4 7.5A16.3 16.3 0 0 0 2.5 12s3.6 6 9.5 6c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2",
-    grip: "M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01",
-    chev: "M6 9l6 6 6-6",
-    x: "M6 6l12 12M18 6L6 18",
-    reset: "M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v5h5"
+    SMALL: "M4 7h16M4 12h16M4 17h10"
   };
   var ICON_DEF = ICON.P;
   var IDCH = /[^A-Za-z0-9_]/g;
-  function svg(d) {
-    return '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-  }
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -346,16 +337,7 @@
     if (box) box.innerHTML = listHtml();
   }
 
-  /* v19: 품목구분 편집은 사이드바 전체 편집(js/erp-nav7.js) 하나로 통일했습니다. */
-  document.addEventListener("click", function (ev) {
-    var el = ev.target.closest("[data-v6]");
-    if (!el) return;
-    if (el.getAttribute("data-v6") === "open") {
-      ev.preventDefault();
-      try { if (typeof moreMenu === "function") moreMenu(false); } catch (e) {}
-      if (typeof window.erpNavEdit === "function") window.erpNavEdit();
-    }
-  });
+  /* v19: 품목구분 편집은 통합 설정 창 [메뉴·탭 설정](js/erp-nav7.js) 하나로 통일했습니다. */
 
   /* ---------------------------------------------------------------- 기존 화면 연결 */
   var baseInCat = inCat, baseCatBar = catBar, baseStockTabs = erpStockTabs, baseLedgerTabs = erpLedgerTabs,
@@ -532,11 +514,10 @@
     return '<nav class="' + base + ' mtabs' + (mtabStuck[scope] ? " is-stuck" : "") + (mtabOpen[scope] ? " ms-open" : "") + '" data-mtab="' + scope + '"' + inner.attr + ">" + inner.btns + mtabExtra(scope) + "</nav>";
   }
 
-  /* ---------------------------------------------------------------- 상단 분류 탭 + 탭 편집 팝오버 */
+  /* ---------------------------------------------------------------- 상단 분류 탭 + 설정 연필 버튼 */
   var TAB_EDIT_SVG = '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.4 8.8a1.5 1.5 0 0 0 0-2.1l-2.1-2.1a1.5 1.5 0 0 0-2.1 0L4 15.8V20zM13.5 6.5l4 4"/></svg>';
-  var tabPop = null, tabDrag = null, tabDrop = null;
-  function tabEditBtnHtml(expanded) {
-    return '<button type="button" class="sct-edit" data-act="tabEdit" aria-label="탭 편집" title="탭 편집" aria-haspopup="dialog" aria-expanded="' + (expanded ? "true" : "false") + '">' + TAB_EDIT_SVG + '</button>';
+  function tabEditBtnHtml() {
+    return '<button type="button" class="sct-edit" data-act="tabEdit" aria-label="상단 탭 설정" title="상단 탭 설정" aria-haspopup="dialog">' + TAB_EDIT_SVG + '</button>';
   }
   function tabBtnsHtml(act, list) {
     return list.map(function (o) {
@@ -548,14 +529,14 @@
     var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="재고 품목 분류"';
     var btns = tabBtnsHtml("catStock", list);
     if (mtabPhone()) return mtabNavHtml("stock-category-tabs", "stock", { attr: attr, btns: btns });
-    return '<nav class="stock-category-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="재고 품목 분류">' + btns + tabEditBtnHtml(!!tabPop) + '</nav>';
+    return '<nav class="stock-category-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="재고 품목 분류">' + btns + tabEditBtnHtml() + '</nav>';
   };
   erpLedgerTabs = function () {
     var list = [["all", "전체"]].concat(stockTabCats());
     var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="입출고내역 품목 구분"';
     var btns = tabBtnsHtml("cat", list);
     if (mtabPhone()) return mtabNavHtml("stock-category-tabs ledger-cat-tabs", "ledger", { attr: attr, btns: btns });
-    return '<nav class="stock-category-tabs ledger-cat-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="입출고내역 품목 구분">' + btns + tabEditBtnHtml(!!tabPop) + '</nav>';
+    return '<nav class="stock-category-tabs ledger-cat-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="입출고내역 품목 구분">' + btns + tabEditBtnHtml() + '</nav>';
   };
   catBar = function (given) {
     var cnt = given;
@@ -608,87 +589,7 @@
   window.erpCatMatchItem = matchItemById;
   window.erpCatMatchLot = matchLotById;
 
-  /* ---------------------------------------------------------------- 탭 편집 팝오버 그리기 */
-  function catIconFor(c) {
-    if (c.kind === "big") return "BIG";
-    if (c.kind === "small") return "SMALL";
-    return catIcon(c);
-  }
-  function tabKindLabel(c) { return c.kind === "big" ? "대분류" : c.kind === "small" ? "소분류" : "기본"; }
-  function tabRowBadge(c) { return c.kind === "big" ? "대분류" : c.kind === "small" ? "소분류" : codesName(c.codes || []); }
-  function tabPopHtml() {
-    var onRows = tabs.map(function (id) {
-      var c = byId(id);
-      if (!c) return "";
-      return '<div class="etp-row" draggable="true" data-tab-id="' + esc(c.id) + '">' +
-        '<span class="etp-grip" aria-hidden="true">' + svg(ICON.grip) + '</span>' +
-        '<span class="etp-nm" title="' + esc(c.name || autoName(c)) + '">' + esc(c.name || autoName(c)) + '</span>' +
-        '<span class="etp-tag">' + esc(tabRowBadge(c)) + '</span>' +
-        '<button type="button" class="etp-eye" data-tabact="toggle" data-tab-id="' + esc(c.id) + '" aria-label="탭 표시/숨김" aria-pressed="true" title="숨기기">' + svg(ICON.eye) + '</button>' +
-        '</div>';
-    }).join("");
-    var hidden = cats.filter(function (c) { return tabs.indexOf(c.id) < 0; });
-    var hidRows = hidden.map(function (c) {
-      return '<div class="etp-hrow" data-tab-id="' + esc(c.id) + '">' +
-        '<span class="etp-ic">' + svg(ICON[catIconFor(c)] || ICON.P) + '</span>' +
-        '<span class="etp-nm" title="' + esc(c.name || autoName(c)) + '">' + esc(c.name || autoName(c)) + '</span>' +
-        '<span class="etp-tag">' + esc(tabKindLabel(c)) + '</span>' +
-        '<button type="button" class="etp-eye off" data-tabact="toggle" data-tab-id="' + esc(c.id) + '" aria-label="탭 표시/숨김" aria-pressed="false" title="탭에 표시">' + svg(ICON.eyeOff) + '</button>' +
-        '</div>';
-    }).join("");
-    return '<div class="etp-head"><div class="etp-ttl"><b>탭 편집</b><span>재고현황·입출고내역 위쪽 분류 탭</span></div>' +
-      '<button type="button" class="etp-x" data-tabact="close" aria-label="닫기">' + svg(ICON.x) + '</button></div>' +
-      '<div class="etp-body">' +
-      '<div class="etp-fixed"><span class="etp-grip pad" aria-hidden="true"></span><span class="etp-nm">전체</span><span class="etp-pin">고정</span></div>' +
-      '<div class="etp-list">' + (onRows || '<div class="etp-empty">표시하는 탭이 없습니다. 아래에서 켜세요.</div>') + '</div>' +
-      (hidden.length ? '<div class="etp-sechead">숨긴 분류<span class="etp-cnt">' + hidden.length + '</span></div><div class="etp-hid">' + hidRows + '</div>' : '') +
-      '<div class="etp-line" aria-hidden="true"></div>' +
-      '</div>' +
-      '<div class="etp-foot"><button type="button" class="etp-reset" data-tabact="reset">' + svg(ICON.reset) + '<span>기본값</span></button>' +
-      '<span class="etp-grow"></span><button type="button" class="etp-done" data-tabact="close">완료</button></div>';
-  }
-  function placeTabPop() {
-    if (!tabPop) return;
-    var btn = document.querySelector("#main .stock-category-tabs .sct-edit");
-    if (!btn) { closeTabPop(); return; }
-    var r = btn.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > window.innerHeight) { closeTabPop(); return; }
-    var w = tabPop.offsetWidth || 330;
-    var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w));
-    var top = Math.round(r.bottom + 8);
-    if (top + 120 > window.innerHeight) top = Math.max(8, Math.round(r.top - (tabPop.offsetHeight || 360) - 8));
-    tabPop.style.left = Math.round(left) + "px";
-    tabPop.style.top = top + "px";
-  }
-  function renderTabPop(keepScroll) {
-    if (!tabPop) return;
-    var body = tabPop.querySelector(".etp-body"), st0 = body ? body.scrollTop : 0;
-    tabPop.innerHTML = tabPopHtml();
-    if (keepScroll) {
-      var nb = tabPop.querySelector(".etp-body");
-      if (nb) nb.scrollTop = st0;
-    }
-    placeTabPop();
-  }
-  function openTabPop() {
-    if (tabPop) return;
-    tabPop = document.createElement("div");
-    tabPop.id = "erpTabPop";
-    tabPop.className = "etp";
-    tabPop.setAttribute("role", "dialog");
-    tabPop.setAttribute("aria-label", "탭 편집");
-    document.body.appendChild(tabPop);
-    renderTabPop();
-    var btn = document.querySelector("#main .stock-category-tabs .sct-edit");
-    if (btn) btn.setAttribute("aria-expanded", "true");
-  }
-  function closeTabPop() {
-    if (!tabPop) return;
-    tabPop.parentNode && tabPop.parentNode.removeChild(tabPop);
-    tabPop = null; tabDrag = null; tabDrop = null;
-    var btn = document.querySelector("#main .stock-category-tabs .sct-edit");
-    if (btn) btn.setAttribute("aria-expanded", "false");
-  }
+  /* ---------------------------------------------------------------- 상단 탭 연필 버튼 → 통합 설정 창 */
   function setTabsState(next) {
     tabs = cleanTabs(next);
     persistTabs();
@@ -696,117 +597,13 @@
       try { renderPage(); } catch (e) {}
     }
   }
-  function hideTabLine() {
-    if (!tabPop) return;
-    var l = tabPop.querySelector(".etp-line");
-    if (l) l.style.display = "none";
-  }
-  function showTabLine(y, br, body) {
-    if (!tabPop) return;
-    var line = tabPop.querySelector(".etp-line");
-    if (!line) return;
-    line.style.top = Math.round(y - br.top + body.scrollTop) + "px";
-    line.style.display = "block";
-  }
-
   document.addEventListener("click", function (ev) {
     var t = ev.target;
     var editBtn = t && t.closest ? t.closest("#main .stock-category-tabs .sct-edit") : null;
-    if (editBtn) {
-      ev.preventDefault(); ev.stopPropagation();
-      if (tabPop) closeTabPop(); else openTabPop();
-      return;
-    }
-    if (!tabPop) return;
-    if (tabPop.contains(t)) {
-      var el = t.closest ? t.closest("[data-tabact]") : null;
-      if (!el) return;
-      var act = el.getAttribute("data-tabact");
-      if (act === "close") { ev.preventDefault(); ev.stopPropagation(); closeTabPop(); return; }
-      if (act === "reset") { ev.preventDefault(); ev.stopPropagation(); setTabsState(defaultTabs()); renderTabPop(true); return; }
-      if (act === "toggle") {
-        ev.preventDefault(); ev.stopPropagation();
-        var id = el.getAttribute("data-tab-id");
-        var arr = tabs.slice(), i = arr.indexOf(id);
-        if (i >= 0) {
-          arr.splice(i, 1);
-          /* 지금 보고 있는 분류 탭을 끄면 전체로 돌립니다(선택 없는 빈 상태 방지). */
-          if (st.ui.cat === id) { st.ui.cat = "all"; saveCat("all"); }
-        } else arr.push(id);
-        setTabsState(arr);
-        renderTabPop(true);
-        return;
-      }
-      return;
-    }
-    closeTabPop();
-  }, true);
-
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && tabPop) {
-      ev.preventDefault(); ev.stopPropagation();
-      closeTabPop();
-    }
-  }, true);
-
-  window.addEventListener("resize", function () { if (tabPop) placeTabPop(); });
-  document.addEventListener("scroll", function (ev) {
-    if (!tabPop) return;
-    var t = ev.target;
-    if (t && tabPop.contains(t)) return;
-    placeTabPop();
-  }, true);
-
-  document.addEventListener("dragstart", function (ev) {
-    if (!tabPop) return;
-    var t = ev.target;
-    if (!t || !t.closest) return;
-    if (t.closest("button")) return;
-    var row = t.closest(".etp-row[data-tab-id]");
-    if (!row || !tabPop.contains(row)) return;
-    tabDrag = row.getAttribute("data-tab-id");
-    tabDrop = null;
-    row.classList.add("dragging");
-    try {
-      ev.dataTransfer.effectAllowed = "move";
-      ev.dataTransfer.setData("text/plain", "tab:" + tabDrag);
-    } catch (e) {}
-  });
-  document.addEventListener("dragover", function (ev) {
-    if (!tabPop || !tabDrag) return;
-    var row = ev.target && ev.target.closest ? ev.target.closest(".etp-row[data-tab-id]") : null;
-    var body = tabPop.querySelector(".etp-body");
-    if (!row || !tabPop.contains(row) || !body) { tabDrop = null; hideTabLine(); return; }
-    var id = row.getAttribute("data-tab-id");
-    if (id === tabDrag) { tabDrop = null; hideTabLine(); return; }
-    ev.preventDefault();
-    try { ev.dataTransfer.dropEffect = "move"; } catch (e) {}
-    var r = row.getBoundingClientRect(), after = ev.clientY > r.top + r.height / 2;
-    tabDrop = { id: id, after: after };
-    showTabLine(after ? r.bottom - 1 : r.top - 1, body.getBoundingClientRect(), body);
-  });
-  document.addEventListener("drop", function (ev) {
-    if (!tabPop || !tabDrag) return;
-    if (!tabDrop) { tabDrag = null; hideTabLine(); return; }
+    if (!editBtn) return;
     ev.preventDefault(); ev.stopPropagation();
-    var d = tabDrag, tr = tabDrop;
-    tabDrag = null; tabDrop = null; hideTabLine();
-    var arr = tabs.slice(), from = arr.indexOf(d);
-    if (from < 0) return;
-    arr.splice(from, 1);
-    var ti = arr.indexOf(tr.id);
-    if (ti < 0) ti = arr.length;
-    arr.splice(tr.after ? ti + 1 : ti, 0, d);
-    setTabsState(arr);
-    renderTabPop(true);
-  });
-  document.addEventListener("dragend", function () {
-    if (tabPop) {
-      var row = tabPop.querySelector(".etp-row.dragging");
-      if (row) row.classList.remove("dragging");
-    }
-    tabDrag = null; tabDrop = null; hideTabLine();
-  });
+    if (window.ERPEdit && typeof window.ERPEdit.open === "function") window.ERPEdit.open("tabs");
+  }, true);
 
   /* ---------------------------------------------------------------- 시작 */
   function boot() {
@@ -849,28 +646,33 @@
     defaultTabs: defaultTabs,
     setTabs: function (list) {
       setTabsState(list);
-      if (tabPop) renderTabPop(true);
       return tabs.slice();
     },
-    /* v7 사이드바 편집 창이 카테고리 묶음을 통째로 저장할 때 씁니다. */
-    render: function () { renderSidebar(); },
-    set: function (list) {
+    /* 통합 설정 창 [메뉴·탭 설정]이 재고분류(erp.cats11)와 상단 탭(erp.tabs11)을
+       한 번에 저장할 때 씁니다. 저장할 탭 목록이 지금 보고 있는 분류를 벗어나거나
+       사이드바에서 숨긴 분류면 필터를 전체로 되돌립니다. */
+    setAll: function (list, tabList) {
       var next = clean(list);
       cats = next.length ? next : defaults();
       persist();
-      tabs = cleanTabs(tabs);
+      tabs = cleanTabs(tabList == null ? tabs : tabList);
       persistTabs();
       var target = st.ui.cat;
       if (!known(target)) target = "all";
       if (target !== "all") {
         var tc = byId(target);
-        if (!tc || tc.on === false) target = "all";
+        if (!tc || tc.on === false || tabs.indexOf(target) < 0) target = "all";
       }
       st.ui.cat = target;
       saveCat(target);
       renderSidebar();
       try { renderPage(); } catch (e) {}
       return window.ERPCats.list();
+    },
+    /* v7 통합 설정 창이 카테고리 묶음을 통째로 저장할 때 씁니다. */
+    render: function () { renderSidebar(); },
+    set: function (list) {
+      return window.ERPCats.setAll(list, tabs);
     }
   };
 })();

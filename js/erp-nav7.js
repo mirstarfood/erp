@@ -1,17 +1,16 @@
 /* =====================================================================
-   ERP v7: 왼쪽 사이드바 전체 편집 — 인라인 편집 모드 (2026-12-23, catcol_navedit1223)
-   - 톱니바퀴 [메뉴편집]을 누르면 팝업(.v7nav)을 띄우지 않고 실제 왼쪽 사이드바
-     자체가 편집 모드로 바뀝니다.
-   - 드래그 앤 드롭: 최상위 항목·그룹 순서, 하위 링크 같은 그룹 안/다른 그룹 이동,
-     재고분류 항목 순서(전체는 맨 위 고정 · 드래그/삭제/숨김 대상 제외).
-   - 이름 클릭 → 그 자리에서 인라인 수정(Enter/blur 확정, Esc 취소).
-   - 눈 아이콘(aria-label="표시/숨김")으로 즉시 표시/숨김, 숨긴 항목은 맨 아래
-     접이식 [숨긴 메뉴 (N)] 에 모아 두고 다시 표시할 수 있습니다.
-   - 재고분류 항목의 태그 아이콘을 누를 때만 연결 품목군 칩이 그 행 아래에 펼쳐집니다.
-   - 하단 고정 바: + 분류 추가 · 기본값 복원 · 취소 · 완료.
-   - 저장 키: 메뉴 erp.nav9 (기존 그대로), 재고분류 erp.cats11 (ERPCats 가 저장).
-   - v28 (2026-12-24, stock_def1224): 재고분류 기본 숨김 — 켜진 재고분류 항목이 하나도 없으면
-     [재고분류] 제목·구분선·`전체` 목록까지 통째로 그리지 않습니다. 메뉴편집에서 켜면 다시 나타납니다.
+   ERP v7: 왼쪽 사이드바 · 상단 분류 탭 통합 설정 창 (2026-12-24, edit_2col1224)
+   - 기존의 좁은 사이드바 인라인 편집 모드와 작은 [탭 편집] 팝오버를 모두 없앴습니다.
+   - 톱니바퀴 [메뉴편집] 또는 상단 탭 줄 오른쪽 끝 연필 아이콘을 누르면
+     같은 넓은 모달 [메뉴·탭 설정]이 열립니다(각각 `사이드바` · `상단 탭` 탭).
+   - 좌우 2단: 왼쪽 `보이는 항목`(드래그 순서 변경 · 더블클릭/연필로 이름 수정 · × 로 숨기기)
+              오른쪽 `숨겨진 항목`(검색 · + 로 보이기, 사이드바 탭 아래 `+ 새 분류 직접 추가`).
+   - 눈 아이콘·접히는 숨긴 메뉴 아코디언·2중 팝오버는 없습니다.
+   - 모달 안에서는 임시 편집만 하고, [저장]을 눌러야
+     erp.nav9(메뉴) · erp.cats11(재고분류) · erp.tabs11(상단 탭)에 저장되고 화면에 반영됩니다.
+     [취소]·×·Esc 는 아무것도 저장하지 않고 닫습니다.
+   - 재고분류 기본값은 전부 숨김(off)이며, 켜진 항목이 없으면 사이드바 [재고분류] 섹션
+     (제목·구분선·`전체`)을 통째로 그리지 않습니다(2026-12-24 stock_def1224 규칙 유지).
    ===================================================================== */
 (function () {
   "use strict";
@@ -37,16 +36,12 @@
     items: "M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5L12 11.5l8.5-4M12 11.5v9",
     parts: "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7",
     edit: "M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4",
+    pencil: "M4 20h4.2L19.4 8.8a1.5 1.5 0 0 0 0-2.1l-2.1-2.1a1.5 1.5 0 0 0-2.1 0L4 15.8V20zM13.5 6.5l4 4",
     gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
-    dup: "M8.5 8.5h10.5a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H8.5a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1zM5 15.5H4.5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1H15a1 1 0 0 1 1 1v.5",
-    eye: "M2.5 12s3.6-6.2 9.5-6.2S21.5 12 21.5 12s-3.6 6.2-9.5 6.2S2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-    eyeOff: "M3 3l18 18M10.5 6.1A9.9 9.9 0 0 1 12 6c5.9 0 9.5 6 9.5 6a16.5 16.5 0 0 1-3.3 3.8M6.4 7.5A16.3 16.3 0 0 0 2.5 12s3.6 6 9.5 6c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2",
     grip: "M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01",
-    tag: "M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2.8 12.8V2.8h10l7.8 7.8a2 2 0 0 1 0 2.8zM7.5 7.5h.01",
     x: "M6 6l12 12M18 6L6 18",
-    chev: "M6 9l6 6 6-6",
     plus: "M12 5v14M5 12h14",
-    reset: "M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v5h5",
+    search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
     all: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
     M: "M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5",
     P: "M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5L12 11.5l8.5-4M12 11.5v9",
@@ -56,28 +51,14 @@
     BIG: "M3.5 6.5h5.2l1.8 2h10V19.5h-17z",
     SMALL: "M4 7h16M4 12h16M4 17h10"
   };
-  var GROUP = [["M", "원료육"], ["P", "완제품"], ["S", "부재료"], ["K", "부자재"]];
   var GN = { M: "원료육", P: "완제품", S: "부재료", K: "부자재" };
   /* v13: 경리나라 바코드 기준 `규격제품` = 완제품 + 부재료 + 부자재(원료육 제외).
      저장은 기존 코드(P·S·K) 그대로 하므로, 고른 카테고리는 지금까지처럼 실제로 걸러집니다. */
   var SPEC = ["P", "S", "K"];
-  var CHIPS = GROUP.concat([["G", "규격제품"]]);
   function isSpec(codes) {
     if (!codes || codes.length !== SPEC.length) return false;
     for (var i = 0; i < SPEC.length; i++) if (codes.indexOf(SPEC[i]) < 0) return false;
     return true;
-  }
-  function chipOn(g, codes) {
-    codes = codes || [];
-    if (g === "G") return isSpec(codes);
-    return codes.indexOf(g) >= 0;
-  }
-  function toggleChip(codes, g) {
-    if (g === "G") return isSpec(codes) ? [] : SPEC.slice();
-    var set = {};
-    (codes || []).forEach(function (k) { set[k] = 1; });
-    if (set[g]) delete set[g]; else set[g] = 1;
-    return GROUP.map(function (x) { return x[0]; }).filter(function (k) { return set[k]; });
   }
   function codesName(codes) {
     if (isSpec(codes)) return "규격제품";
@@ -89,15 +70,8 @@
     if (c.kind === "small") return "SMALL";
     return isSpec(c.codes) ? "G" : (c.codes && c.codes[0]) || "";
   }
-  /* v26 (tabedit_navpro1223): 대분류·소분류 분류도 사이드바 항목이 됩니다. */
-  function catBadge(c) {
-    if (!c) return "";
-    if (c.kind === "big") return "대분류:" + (c.bigCat || "");
-    if (c.kind === "small") return "소분류:" + (c.smallCat || "");
-    return codesName(c.codes || []);
-  }
   function catKindLabel(c) {
-    return c && c.kind === "big" ? "대분류" : c && c.kind === "small" ? "소분류" : "기본";
+    return c && c.kind === "big" ? "대분류" : c && c.kind === "small" ? "소분류" : "구분";
   }
   function catAutoName(c) {
     if (c.kind === "big") return c.bigCat || "";
@@ -159,16 +133,13 @@
       return { id: c.id, name: c.name, kind: c.kind || "code", codes: (c.codes || []).slice(), bigCat: c.bigCat || "", smallCat: c.smallCat || "", on: c.on !== false };
     });
   }
+  function cloneCatsFrom(list) {
+    return (list || []).map(function (c) {
+      return { id: c.id, name: c.name, kind: c.kind || "code", codes: (c.codes || []).slice(), bigCat: c.bigCat || "", smallCat: c.smallCat || "", on: c.on !== false };
+    });
+  }
 
   /* v14: 기본값에 없는 복제 메뉴도 저장·복원합니다(고유 ID · 연결 화면 그대로). */
-  function isBuiltinId(id) {
-    var hit = false;
-    defaults().forEach(function (n) {
-      if (n.id === id) hit = true;
-      if (n.kids) n.kids.forEach(function (k) { if (k.id === id) hit = true; });
-    });
-    return hit;
-  }
   function validDup(x) {
     return !!(x && typeof x === "object" && x.k === "link" && x.id && typeof x.href === "string" &&
       /^#[a-z]+$/.test(x.href) && typeof x.r === "string" && /^[a-z]+$/.test(x.r) && cleanLabel(x.label));
@@ -269,16 +240,6 @@
     }
     return out;
   }
-  /* 복제할 때 겹치지 않는 고유 ID: 원래 id + _2, _3 ... */
-  function nextDupId(base) {
-    var used = {};
-    function mark(n) { used[n.id] = 1; if (n.kids) n.kids.forEach(mark); }
-    (draft || []).forEach(mark);
-    var n = 2, id;
-    base = String(base || "menu").replace(/[^A-Za-z0-9_]/g, "") || "menu";
-    do { id = base + "_" + n++; } while (used[id] || isBuiltinId(id));
-    return id;
-  }
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
@@ -317,11 +278,10 @@
     var d = document.createElement("div");
     d.className = "erp-major erp-major-group" + (n.k === "catgroup" ? " v6-group" : "");
     d.innerHTML = svg(ICON[n.ic] || ICON.stock) + "<span>" + E(n.label) + "</span>";
-    /* v10: 품목구분 옆 작은 [편집]은 없앱니다(맨 위 [메뉴 편집] 하나로 통일). */
     return d;
   }
   /* v22 (invcat1223): 로고 옆 [편집] 버튼은 없앴고, 맨 아래 톱니바퀴(계정 줄)를 누르면
-     작은 메뉴 [전체설정] / [메뉴편집] 이 뜨도록 옮겼습니다. */
+     작은 메뉴 [전체설정] / [메뉴편집]이 뜹니다. */
   var acctPop = null;
   var accountEl = null;
   function acctBtn() { return document.querySelector(".erp-nav .acct") || accountEl; }
@@ -368,11 +328,8 @@
   }
 
   function renderNav() {
-    if (editing) { renderEdit(); return; }
     var nav = document.querySelector(".erp-nav");
     if (!nav) return;
-    nav.classList.remove("erp-editing");
-    document.body.classList.remove("erp-nav-editing");
     var brand = nav.querySelector("a.brand"), acct = nav.querySelector(".acct") || accountEl;
     if (acct) accountEl = acct;
     var catBox = document.getElementById("erpCatList");
@@ -414,325 +371,419 @@
     if (typeof hiNav === "function") hiNav();
   }
 
-  /* ================================================================ 인라인 편집 모드 */
-  var editing = false, draft = null, catsDraft = null;
-  var catPanel = {}, hiddenOpen = false;
-  var dstate = null, dropTarget = null;
+  /* ================================================================ 통합 설정 창 [메뉴·탭 설정] */
+  var mts = null;            // 모달 루트(.mts-dim)
+  var mtsTab = "side";       // "side" | "tabs"
+  var mDraft = null;         // 메뉴(erp.nav9) 임시 초안
+  var cDraft = null;         // 재고분류(erp.cats11) 임시 초안
+  var tDraft = null;         // 상단 탭(erp.tabs11) 임시 초안
+  var mSearch = "";
+  var mAddOpen = false;
+  var mDrag = null, mDrop = null;
   var lastDownBtn = false;
+  var lastFocus = null;
 
-  function cloneCatsFrom(list) {
-    return (list || []).map(function (c) {
-      return { id: c.id, name: c.name, kind: c.kind || "code", codes: (c.codes || []).slice(), bigCat: c.bigCat || "", smallCat: c.smallCat || "", on: c.on !== false };
-    });
-  }
-  function findTop(id) { for (var i = 0; i < draft.length; i++) if (draft[i].id === id) return draft[i]; return null; }
+  function findTop(id) { for (var i = 0; i < mDraft.length; i++) if (mDraft[i].id === id) return mDraft[i]; return null; }
   function findKid(parentId, id) {
     var p = findTop(parentId);
     if (!p || !p.kids) return null;
     for (var i = 0; i < p.kids.length; i++) if (p.kids[i].id === id) return p.kids[i];
     return null;
   }
-  function findCat(id) { for (var i = 0; i < catsDraft.length; i++) if (catsDraft[i].id === id) return catsDraft[i]; return null; }
+  function findCat(id) { for (var i = 0; i < cDraft.length; i++) if (cDraft[i].id === id) return cDraft[i]; return null; }
+  function catGroupNode() { for (var i = 0; i < mDraft.length; i++) if (mDraft[i].k === "catgroup") return mDraft[i]; return null; }
 
-  function openEditor() {
-    if (editing) return;
-    try { if (typeof moreMenu === "function") moreMenu(false); } catch (e) {}
-    closeAcctPop();
-    accountEl = document.querySelector(".erp-nav .acct") || accountEl;
-    draft = cloneModel(model);
-    catsDraft = cloneCats();
-    catPanel = {};
-    hiddenOpen = false;
-    dstate = null; dropTarget = null;
-    editing = true;
-    var nav = document.querySelector(".erp-nav");
-    if (nav) nav.classList.add("erp-editing");
-    document.body.classList.add("erp-nav-editing");
-    renderEdit();
+  function gripHtml() { return '<span class="mts-grip" aria-hidden="true" title="끌어서 순서 변경">' + svg(ICON.grip) + "</span>"; }
+  function penHtml() { return '<button type="button" class="mts-pen" data-mts="rename" aria-label="이름 수정" title="이름 수정">' + svg(ICON.pencil) + "</button>"; }
+  function xHtml() {
+    return '<button type="button" class="mts-x" data-mts="hide" aria-label="숨기기" title="숨기기">' + svg(ICON.x) + "</button>";
   }
-  function teardown() {
-    editing = false; draft = null; catsDraft = null;
-    catPanel = {}; hiddenOpen = false;
-    dstate = null; dropTarget = null; lastDownBtn = false;
-    hideDropLine();
-    var nav = document.querySelector(".erp-nav");
-    if (nav) nav.classList.remove("erp-editing");
-    document.body.classList.remove("erp-nav-editing");
-  }
-  function cancelEditor(quiet) {
-    if (!editing) return;
-    teardown();
-    renderNav();
-    if (!quiet && typeof toast === "function") toast("메뉴 편집을 취소했습니다.");
-  }
-  function isEditing() { return editing; }
+  function plusHtml() { return '<button type="button" class="mts-plus" data-mts="show" aria-label="보이기" title="보이기">' + svg(ICON.plus) + "</button>"; }
 
-  /* ---------------------------------------------------------------- 편집 모드 그리기 */
-  function eyeBtn(on, level, id, parent) {
-    return '<button type="button" class="erpE-eye' + (on ? "" : " off") + '" data-edit="eye" data-level="' + E(level) +
-      '" data-id="' + E(id) + '"' + (parent ? ' data-parent="' + E(parent) + '"' : "") +
-      ' aria-label="표시/숨김" aria-pressed="' + (on ? "true" : "false") + '" title="' + (on ? "숨기기" : "다시 표시") + '">' +
-      svg(on ? ICON.eye : ICON.eyeOff) + "</button>";
+  function fixedRowHtml() {
+    return '<div class="mts-row mts-fixed" data-kind="fixed">' +
+      '<span class="mts-grip pad" aria-hidden="true"></span>' +
+      '<span class="mts-name static">전체</span>' +
+      '<span class="mts-lock">고정</span></div>';
   }
-  function handleHtml() { return '<span class="erpE-handle" aria-hidden="true" title="끌어서 순서 변경">' + svg(ICON.grip) + "</span>"; }
-  function nameHtml(label) {
-    return '<span class="erpE-name" role="button" tabindex="0" data-edit="name" title="눌러서 이름 수정">' + E(label) + "</span>";
-  }
-
-  function topRowHtml(n) {
-    var isGrp = n.k === "group", isCat = n.k === "catgroup";
-    var cls = "erpE-item top" + (isGrp || isCat ? " grp" : "");
-    var acts = "";
-    if (n.k === "link") {
-      acts += '<button type="button" class="erpE-act" data-edit="dup" data-id="' + E(n.id) + '" aria-label="메뉴 복제" title="메뉴 복제">' + svg(ICON.dup) + "</button>";
-      if (!isBuiltinId(n.id)) acts += '<button type="button" class="erpE-act erpE-x" data-edit="del" data-id="' + E(n.id) + '" aria-label="메뉴 삭제" title="삭제">' + svg(ICON.x) + "</button>";
-    }
-    var row = '<div class="erpE-row top" draggable="true" data-row-level="top" data-id="' + E(n.id) + '">' +
-      handleHtml() +
-      '<span class="erpE-ic">' + svg(ICON[n.ic] || ICON.stock) + "</span>" +
-      nameHtml(n.label) + acts + eyeBtn(true, "top", n.id, null) + "</div>";
-    var inner = "";
-    if (isGrp) {
-      var vis = n.kids.filter(function (k) { return k.on !== false; });
-      inner = '<div class="erpE-children" data-parent="' + E(n.id) + '">' +
-        (vis.length ? vis.map(function (k) { return kidRowHtml(k, n.id); }).join("") : '<div class="erpE-empty">하위 메뉴가 없습니다</div>') +
-        "</div>";
-    } else if (isCat) {
-      inner = catGroupHtml(n);
-    }
-    return '<div class="' + cls + '" data-item-id="' + E(n.id) + '">' + row + inner + "</div>";
-  }
-  function kidRowHtml(k, parentId) {
-    var custom = !isBuiltinId(k.id);
-    var acts = '<button type="button" class="erpE-act" data-edit="dup" data-id="' + E(k.id) + '" data-parent="' + E(parentId) + '" aria-label="메뉴 복제" title="이 메뉴 복제">' + svg(ICON.dup) + "</button>" +
-      (custom ? '<button type="button" class="erpE-act erpE-x" data-edit="del" data-id="' + E(k.id) + '" data-parent="' + E(parentId) + '" aria-label="메뉴 삭제" title="삭제">' + svg(ICON.x) + "</button>" : "");
-    return '<div class="erpE-item kid" data-item-id="' + E(k.id) + '">' +
-      '<div class="erpE-row kid" draggable="true" data-row-level="kid" data-id="' + E(k.id) + '" data-parent="' + E(parentId) + '">' +
-      handleHtml() +
-      '<span class="erpE-ic">' + svg(ICON[k.ic] || ICON.stock) + "</span>" +
-      nameHtml(k.label) + acts + eyeBtn(true, "kid", k.id, parentId) + "</div></div>";
-  }
-  function catGroupHtml(n) {
-    var vis = catsDraft.filter(function (c) { return c.on !== false; });
-    var fixed = '<div class="erpE-item cat fixed"><div class="erpE-row cat fixed" data-row-level="fixed">' +
-      '<span class="erpE-handle pad" aria-hidden="true"></span>' +
-      '<span class="erpE-ic">' + svg(ICON.all) + "</span>" +
-      '<span class="erpE-name static">전체</span><span class="erpE-fixedtag">고정</span></div></div>';
-    return '<div class="erpE-children erpE-catlist" data-parent="' + E(n.id) + '">' + fixed +
-      vis.map(catRowHtml).join("") +
-      (vis.length ? "" : '<div class="erpE-empty">표시하는 재고분류가 없습니다</div>') + "</div>";
-  }
-  function chipsHtml(c, tab) {
-    var tabs = [["code", "구분"], ["big", "대분류"], ["small", "소분류"]];
-    var body;
-    if (tab === "code") {
-      body = CHIPS.map(function (g) {
-        var on = c.kind === "code" && chipOn(g[0], c.codes);
-        return '<button type="button" class="erpE-chip" data-edit="chip" data-tab="code" data-g="' + g[0] + '" aria-pressed="' + on + '">' + g[1] + "</button>";
-      }).join("");
-    } else {
-      var field = tab === "big" ? "bigCat" : "smallCat";
-      var cur = c.kind === tab ? (c[field] || "") : "";
-      body = catValues(tab).map(function (v) {
-        return '<button type="button" class="erpE-chip" data-edit="chip" data-tab="' + tab + '" data-v="' + E(v) + '" aria-pressed="' + (cur === v) + '">' + E(v) + "</button>";
-      }).join("");
-    }
-    return '<div class="erpE-chips" data-cat="' + E(c.id) + '">' +
-      '<div class="erpE-ctabs" role="tablist" aria-label="분류 방식">' +
-      tabs.map(function (t) {
-        return '<button type="button" class="erpE-ctab" role="tab" data-edit="ctab" data-id="' + E(c.id) + '" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + "</button>";
-      }).join("") + "</div>" +
-      '<div class="erpE-chiprow" role="group">' + body + "</div>" +
-      '<div class="erpE-chipfoot"><span class="erpE-chipsum">' + E(catBadge(c)) + "</span>" +
-      '<button type="button" class="erpE-chipdel" data-edit="delcat" data-id="' + E(c.id) + '" aria-label="분류 삭제" title="이 재고분류 항목 삭제">' + svg(ICON.x) + "<span>삭제</span></button></div></div>";
+  function catMeta(c) {
+    var m = catKindLabel(c);
+    var v = catAutoName(c);
+    if (v && v !== (c.name || "")) m += " · " + v;
+    return m;
   }
   function catRowHtml(c) {
-    var openTab = catPanel[c.id] || "";
-    var open = !!openTab;
-    return '<div class="erpE-item cat' + (open ? " open" : "") + '" data-item-id="' + E(c.id) + '">' +
-      '<div class="erpE-row cat" draggable="true" data-row-level="cat" data-id="' + E(c.id) + '" data-parent="g_cat">' +
-      handleHtml() +
-      '<span class="erpE-ic">' + svg(ICON[catIconOf(c)] || ICON.cat) + "</span>" +
-      '<span class="erpE-catmain">' + nameHtml(c.name) +
-      '<button type="button" class="erpE-badge' + (open ? " on" : "") + '" data-edit="chips" data-id="' + E(c.id) + '" aria-expanded="' + open + '" title="' + E(catBadge(c)) + ' · 연결 분류 편집">' + E(catBadge(c)) + "</button></span>" +
-      eyeBtn(true, "cat", c.id, null) + "</div>" +
-      (open ? chipsHtml(c, openTab) : "") + "</div>";
+    return '<div class="mts-row" draggable="true" data-kind="cat" data-id="' + E(c.id) + '">' +
+      gripHtml() +
+      '<span class="mts-nmw"><span class="mts-name" data-mts-name title="더블클릭하여 이름 수정">' + E(c.name || catAutoName(c)) + "</span>" +
+      '<span class="mts-meta">' + E(catMeta(c)) + "</span></span>" +
+      penHtml() + xHtml() + "</div>";
   }
-  function hiddenItems() {
+  function kidRowHtml(k, parentId) {
+    return '<div class="mts-row" draggable="true" data-kind="kid" data-id="' + E(k.id) + '" data-parent="' + E(parentId) + '">' +
+      gripHtml() +
+      '<span class="mts-name" data-mts-name title="더블클릭하여 이름 수정">' + E(k.label) + "</span>" +
+      penHtml() + xHtml() + "</div>";
+  }
+  function topRowHtml(n) {
+    return '<div class="mts-row" draggable="true" data-kind="top" data-id="' + E(n.id) + '">' +
+      gripHtml() +
+      '<span class="mts-name" data-mts-name title="더블클릭하여 이름 수정">' + E(n.label) + "</span>" +
+      penHtml() + xHtml() + "</div>";
+  }
+  function sidebarLeftHtml() {
+    var h = "";
+    mDraft.forEach(function (n) {
+      if (n.on === false) return;
+      if (n.k === "link") {
+        h += '<div class="mts-sec">' + topRowHtml(n) + "</div>";
+      } else if (n.k === "group") {
+        var vis = (n.kids || []).filter(function (k) { return k.on !== false; });
+        h += '<div class="mts-sec"><div class="mts-sub">' + E(n.label) + "</div>" +
+          (vis.length ? vis.map(function (k) { return kidRowHtml(k, n.id); }).join("")
+            : '<div class="mts-hint">표시하는 항목이 없습니다. 오른쪽에서 + 로 추가하세요.</div>') + "</div>";
+      } else if (n.k === "catgroup") {
+        var vc = cDraft.filter(function (c) { return c.on !== false; });
+        h += '<div class="mts-sec"><div class="mts-sub">' + E(n.label) + "</div>";
+        if (!vc.length) h += '<div class="mts-hint">켜진 항목이 없으면 사이드바에서 숨겨집니다</div>';
+        else h += fixedRowHtml() + vc.map(catRowHtml).join("");
+        h += "</div>";
+      }
+    });
+    if (!h) h = '<div class="mts-empty">보이는 항목이 없습니다.</div>';
+    return h + '<div class="mts-dropline" aria-hidden="true"></div>';
+  }
+  function tabsLeftHtml() {
+    var h = fixedRowHtml();
+    tDraft.forEach(function (id) {
+      var c = findCat(id);
+      if (c) h += catRowHtml(c);
+    });
+    return h + '<div class="mts-dropline" aria-hidden="true"></div>';
+  }
+  function visibleCount() {
+    if (mtsTab === "tabs") return 1 + tDraft.length;
+    var n = 0;
+    mDraft.forEach(function (top) {
+      if (top.on === false) return;
+      if (top.k === "link") { n++; return; }
+      if (top.k === "group") (top.kids || []).forEach(function (k) { if (k.on !== false) n++; });
+      else if (top.k === "catgroup") {
+        var vis = cDraft.filter(function (c) { return c.on !== false; });
+        if (vis.length) n += 1 + vis.length;
+      }
+    });
+    return n;
+  }
+  function hiddenEntries() {
     var out = [];
-    draft.forEach(function (n) {
+    if (mtsTab === "tabs") {
+      cDraft.forEach(function (c) {
+        if (tDraft.indexOf(c.id) < 0) out.push({ kind: "cat", id: c.id, name: c.name || catAutoName(c), type: catKindLabel(c) });
+      });
+      return out;
+    }
+    mDraft.forEach(function (n) {
       if (n.on === false) {
-        out.push({ level: "top", id: n.id, parent: null, label: n.label, ic: n.ic, type: n.k === "group" || n.k === "catgroup" ? "그룹" : "메뉴" });
+        out.push({ kind: n.k === "link" ? "top" : "grp", id: n.id, name: n.label, type: n.k === "link" ? "메뉴" : "그룹" });
         return;
       }
       if (n.k === "group") {
-        n.kids.forEach(function (k) {
-          if (k.on === false) out.push({ level: "kid", id: k.id, parent: n.id, label: k.label, ic: k.ic, type: cleanLabel(n.label) });
-        });
-      } else if (n.k === "catgroup") {
-        catsDraft.forEach(function (c) {
-          if (c.on === false) out.push({ level: "cat", id: c.id, parent: null, label: c.name, ic: catIconOf(c) || "cat", type: catKindLabel(c) });
+        (n.kids || []).forEach(function (k) {
+          if (k.on === false) out.push({ kind: "kid", id: k.id, parent: n.id, name: k.label, type: n.label });
         });
       }
+    });
+    cDraft.forEach(function (c) {
+      if (c.on === false) out.push({ kind: "cat", id: c.id, name: c.name || catAutoName(c), type: catKindLabel(c) });
     });
     return out;
   }
-  function hiddenHtml() {
-    var hid = hiddenItems();
-    var h = '<div class="erpE-hidden"><button type="button" class="erpE-hiddenhead" data-edit="hidden" aria-expanded="' + hiddenOpen + '">' +
-      '<span>숨긴 메뉴</span><span class="erpE-hcount">' + hid.length + '</span><span class="erpE-chevs">' + svg(ICON.chev) + "</span></button>";
-    if (hiddenOpen) {
-      h += '<div class="erpE-hiddenlist">' +
-        (hid.length ? hid.map(function (x) {
-          return '<div class="erpE-hrow" data-item-id="' + E(x.id) + '">' +
-            '<span class="erpE-ic">' + svg(ICON[x.ic] || ICON.stock) + "</span>" +
-            '<span class="erpE-hname" title="' + E(x.label) + '">' + E(x.label) + "</span>" +
-            (x.type ? '<span class="erpE-htype">' + E(x.type) + "</span>" : "") +
-            eyeBtn(false, x.level, x.id, x.parent) + "</div>";
-        }).join("") : '<div class="erpE-empty">숨긴 메뉴가 없습니다</div>') + "</div>";
-    }
-    return h + "</div>";
+  function filteredHidden() {
+    var q = mSearch.trim().toLowerCase();
+    var list = hiddenEntries();
+    if (!q) return list;
+    return list.filter(function (x) {
+      return (x.name + " " + x.type).toLowerCase().indexOf(q) >= 0;
+    });
   }
-  function renderEdit() {
-    var nav = document.querySelector(".erp-nav");
-    if (!nav || !draft) return;
-    var st0 = nav.scrollTop;
-    var brand = nav.querySelector("a.brand");
-    var frag = document.createDocumentFragment();
-    var head = document.createElement("div");
-    head.className = "erp-brandrow";
-    if (brand) head.appendChild(brand);
-    frag.appendChild(head);
-    var banner = document.createElement("div");
-    banner.className = "erpE-banner";
-    banner.innerHTML = '<span class="erpE-btop"><span class="erpE-livedot"></span><span>메뉴 편집 중</span></span><small>끌어서 순서·그룹 이동</small>';
-    frag.appendChild(banner);
-    var top = document.createElement("div");
-    top.className = "erpE-toplist";
-    top.innerHTML = draft.filter(function (n) { return n.on !== false; }).map(topRowHtml).join("");
-    frag.appendChild(top);
-    var hid = document.createElement("div");
-    hid.innerHTML = hiddenHtml();
-    while (hid.firstChild) frag.appendChild(hid.firstChild);
-    var bar = document.createElement("div");
-    bar.className = "erpE-bar";
-    bar.innerHTML =
-      '<button type="button" class="erpE-add" data-edit="addcat">' + svg(ICON.plus) + "<span>분류 추가</span></button>" +
-      '<div class="erpE-bar2">' +
-      '<button type="button" class="erpE-btn erpE-reset" data-edit="reset" title="기본값 복원">' + svg(ICON.reset) + "<span>기본값 복원</span></button>" +
-      '<span class="erpE-grow"></span>' +
-      '<button type="button" class="erpE-btn" data-edit="cancel">취소</button>' +
-      '<button type="button" class="erpE-btn primary" data-edit="done">완료</button>' +
-      "</div>";
-    frag.appendChild(bar);
-    nav.replaceChildren(frag);
-    nav.scrollTop = st0;
-    /* 편집 중 스크롤 위치·포커스 유지: 분류 이름 입력칸이 비어 있으면 다시 포커스 */
+  function offRowHtml(x) {
+    return '<div class="mts-row off" data-kind="' + x.kind + '" data-id="' + E(x.id) + '"' + (x.parent ? ' data-parent="' + E(x.parent) + '"' : "") + ">" +
+      '<span class="mts-name">' + E(x.name) + "</span>" +
+      '<span class="mts-type">' + E(x.type) + "</span>" +
+      plusHtml() + "</div>";
+  }
+  function offListHtml() {
+    var list = filteredHidden();
+    if (!list.length) return '<div class="mts-empty">' + (mSearch.trim() ? "검색 결과가 없습니다." : "숨겨진 항목이 없습니다.") + "</div>";
+    return list.map(offRowHtml).join("");
+  }
+  function addValOptions(kind) {
+    if (kind === "big" || kind === "small") {
+      return catValues(kind).map(function (v) { return '<option value="' + E(v) + '">' + E(v) + "</option>"; }).join("");
+    }
+    return [["M", "원료육"], ["P", "완제품"], ["S", "부재료"], ["K", "부자재"], ["G", "규격제품"]].map(function (o) {
+      return '<option value="' + o[0] + '">' + o[1] + "</option>";
+    }).join("");
+  }
+  function addWrapHtml() {
+    if (!mAddOpen) return '<div class="mts-addwrap"><button type="button" class="mts-addlink" data-mts="addcat">+ 새 분류 직접 추가</button></div>';
+    return '<div class="mts-addwrap"><form class="mts-addform" data-mts-form="addcat" onsubmit="return false">' +
+      '<input type="text" class="mts-addname" maxlength="20" placeholder="새 분류 이름" aria-label="새 분류 이름" autocomplete="off">' +
+      '<select class="mts-addkind" aria-label="분류 종류"><option value="code">구분</option><option value="big">대분류</option><option value="small">소분류</option></select>' +
+      '<select class="mts-addval" aria-label="연결 기준 값">' + addValOptions("code") + "</select>" +
+      '<button type="button" class="mts-btn mts-btn-sm mts-primary" data-mts="addsubmit">추가</button>' +
+      '<button type="button" class="mts-btn mts-btn-sm mts-addx" data-mts="addcancel" aria-label="닫기" title="닫기">' + svg(ICON.x) + "</button>" +
+      "</form></div>";
+  }
+  function panelHtml() {
+    var count = visibleCount(), hid = hiddenEntries().length;
+    return '<div class="mts-panel" role="dialog" aria-modal="true" aria-labelledby="mtsTitle" tabindex="-1">' +
+      '<div class="mts-head"><h2 class="mts-title" id="mtsTitle">메뉴·탭 설정</h2>' +
+      '<button type="button" class="mts-close" data-mts="close" aria-label="닫기" title="닫기">' + svg(ICON.x) + "</button></div>" +
+      '<div class="mts-tabs" role="tablist" aria-label="설정 구분">' +
+      '<button type="button" role="tab" class="mts-tab" data-mts-tab="side" aria-selected="' + (mtsTab === "side") + '">사이드바</button>' +
+      '<button type="button" role="tab" class="mts-tab" data-mts-tab="tabs" aria-selected="' + (mtsTab === "tabs") + '">상단 탭</button>' +
+      "</div>" +
+      '<div class="mts-body">' +
+      '<section class="mts-col" aria-label="보이는 항목">' +
+      '<div class="mts-col-h">보이는 항목 <span class="mts-cnt">(' + count + ")</span></div>" +
+      '<div class="mts-list" data-list="on">' + (mtsTab === "side" ? sidebarLeftHtml() : tabsLeftHtml()) + "</div>" +
+      "</section>" +
+      '<section class="mts-col" aria-label="숨겨진 항목">' +
+      '<div class="mts-col-h">숨겨진 항목 <span class="mts-cnt">(' + hid + ")</span></div>" +
+      '<div class="mts-search">' + svg(ICON.search) +
+      '<input type="search" class="mts-q" placeholder="항목 검색..." aria-label="항목 검색" autocomplete="off" spellcheck="false" value="' + E(mSearch) + '"></div>' +
+      '<div class="mts-list mts-offlist" data-list="off">' + offListHtml() + "</div>" +
+      (mtsTab === "side" ? addWrapHtml() : "") +
+      "</section>" +
+      "</div>" +
+      '<div class="mts-foot">' +
+      '<button type="button" class="mts-reset" data-mts="reset">기본값 복원</button>' +
+      '<span class="mts-grow"></span>' +
+      '<button type="button" class="mts-btn" data-mts="cancel">취소</button>' +
+      '<button type="button" class="mts-btn mts-primary" data-mts="save">저장</button>' +
+      "</div></div>";
+  }
+  function renderModal() {
+    if (!mts) return;
+    var lon = mts.querySelector('.mts-list[data-list="on"]');
+    var loff = mts.querySelector('.mts-list[data-list="off"]');
+    var son = lon ? lon.scrollTop : 0, soff = loff ? loff.scrollTop : 0;
+    mts.innerHTML = panelHtml();
+    var nlon = mts.querySelector('.mts-list[data-list="on"]');
+    var nloff = mts.querySelector('.mts-list[data-list="off"]');
+    if (nlon) nlon.scrollTop = son;
+    if (nloff) nloff.scrollTop = soff;
+    if (mAddOpen) {
+      var nm = mts.querySelector(".mts-addname");
+      if (nm) { try { nm.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  }
+  function switchTab(tab) {
+    var t = tab === "tabs" ? "tabs" : "side";
+    if (t === mtsTab) return;
+    mtsTab = t; mSearch = ""; mAddOpen = false; mDrag = null; mDrop = null;
+    renderModal();
+  }
+
+  /* ---------------------------------------------------------------- 열기 · 닫기 */
+  function modalKeydown(ev) {
+    if (!mts) return;
+    if (ev.key !== "Escape") return;
+    var t = ev.target;
+    if (t && t.classList && t.classList.contains("mts-inp")) return; /* 이름 입력칸이 직접 취소 */
+    if (t && t.closest && t.closest(".mts-addform")) {
+      ev.preventDefault(); ev.stopPropagation();
+      mAddOpen = false; renderModal();
+      return;
+    }
+    ev.preventDefault(); ev.stopPropagation();
+    closeModal();
+  }
+  function closeModal(keepFocus) {
+    if (!mts) return;
+    if (mts.parentNode) mts.parentNode.removeChild(mts);
+    mts = null; mDrag = null; mDrop = null; lastDownBtn = false;
+    document.body.classList.remove("mts-open");
+    document.removeEventListener("keydown", modalKeydown, true);
+    var lf = lastFocus; lastFocus = null;
+    if (!keepFocus && lf && lf.isConnected && lf.focus) { try { lf.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function openEditor(tab) {
+    if (mts) { if (tab) switchTab(tab); return; }
+    try { if (typeof moreMenu === "function") moreMenu(false); } catch (e) {}
+    closeAcctPop();
+    lastFocus = document.activeElement;
+    mDraft = cloneModel(model);
+    cDraft = cloneCats();
+    tDraft = (window.ERPCats && ERPCats.tabs) ? ERPCats.tabs() : [];
+    mtsTab = tab === "tabs" ? "tabs" : "side";
+    mSearch = ""; mAddOpen = false; mDrag = null; mDrop = null; lastDownBtn = false;
+    mts = document.createElement("div");
+    mts.id = "erpMts";
+    mts.className = "mts-dim";
+    bindModal(mts);
+    document.body.appendChild(mts);
+    renderModal();
+    document.body.classList.add("mts-open");
+    document.addEventListener("keydown", modalKeydown, true);
+    var panel = mts.querySelector(".mts-panel");
+    if (panel) { try { panel.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  /* ---------------------------------------------------------------- 보이기 · 숨기기 */
+  function rowInfo(row) {
+    return { kind: row.dataset.kind, id: row.dataset.id, parent: row.dataset.parent || null };
+  }
+  function hideRow(row) {
+    var l = rowInfo(row);
+    if (l.kind === "kid") {
+      var k = findKid(l.parent, l.id); if (!k) return;
+      k.on = false;
+    } else if (l.kind === "cat") {
+      if (mtsTab === "tabs") {
+        var i = tDraft.indexOf(l.id); if (i < 0) return;
+        tDraft.splice(i, 1);
+      } else {
+        var c = findCat(l.id); if (!c) return;
+        c.on = false;
+      }
+    } else if (l.kind === "top") {
+      var n = findTop(l.id); if (!n) return;
+      n.on = false;
+    } else return;
+    renderModal();
+  }
+  function showRow(row) {
+    var l = rowInfo(row);
+    if (l.kind === "cat") {
+      if (mtsTab === "tabs") {
+        if (tDraft.indexOf(l.id) < 0) tDraft.push(l.id);
+      } else {
+        var c = findCat(l.id); if (!c) return;
+        c.on = true;
+        var cg = catGroupNode(); if (cg && cg.on === false) cg.on = true;
+      }
+    } else if (l.kind === "kid") {
+      var k = findKid(l.parent, l.id); if (!k) return;
+      k.on = true;
+      var p = findTop(l.parent); if (p && p.on === false) p.on = true;
+    } else if (l.kind === "top" || l.kind === "grp") {
+      var n = findTop(l.id); if (!n) return;
+      n.on = true;
+    } else return;
+    renderModal();
   }
 
   /* ---------------------------------------------------------------- 이름 인라인 수정 */
-  function rowLocOf(el) {
-    var row = el && el.closest ? el.closest(".erpE-row") : null;
-    if (!row) return null;
-    var lvl = row.dataset.rowLevel;
-    if (!lvl || lvl === "fixed") return null;
-    return { level: lvl, id: row.dataset.id, parent: row.dataset.parent || null };
-  }
-  function getNameValue(l) {
-    if (l.level === "cat") { var c = findCat(l.id); return c ? c.name : ""; }
-    if (l.level === "kid") { var k = findKid(l.parent, l.id); return k ? k.label : ""; }
+  function getLabel(l) {
+    if (l.kind === "cat") { var c = findCat(l.id); return c ? (c.name || catAutoName(c)) : ""; }
+    if (l.kind === "kid") { var k = findKid(l.parent, l.id); return k ? k.label : ""; }
     var n = findTop(l.id); return n ? n.label : "";
   }
-  function setNameValue(l, v) {
-    if (l.level === "cat") { var c = findCat(l.id); if (c) c.name = v; return; }
-    if (l.level === "kid") { var k = findKid(l.parent, l.id); if (k) k.label = v; return; }
+  function setLabel(l, v) {
+    if (l.kind === "cat") { var c = findCat(l.id); if (c) c.name = v; return; }
+    if (l.kind === "kid") { var k = findKid(l.parent, l.id); if (k) k.label = v; return; }
     var n = findTop(l.id); if (n) n.label = v;
   }
-  function startNameEdit(el) {
-    if (!editing || !el || el.tagName === "INPUT") return;
-    var l = rowLocOf(el);
-    if (!l) return;
+  function startRename(row) {
+    if (!row || !mts) return;
+    var l = rowInfo(row);
+    if (!l.id || l.kind === "fixed") return;
+    var span = row.querySelector(".mts-name");
+    if (!span || span.classList.contains("static")) return;
     var inp = document.createElement("input");
     inp.type = "text";
-    inp.className = "erpE-nameinp";
+    inp.className = "mts-inp";
     inp.maxLength = 20;
-    inp.value = getNameValue(l);
-    inp.setAttribute("aria-label", l.level === "cat" ? "분류 이름" : "메뉴 이름");
-    var done = false, cancelled = false;
+    inp.value = getLabel(l);
+    inp.setAttribute("aria-label", l.kind === "cat" ? "분류 이름" : "메뉴 이름");
+    var done = false;
     function finish(commit) {
       if (done) return;
       done = true;
-      if (commit && !cancelled) {
+      if (commit) {
         var v = cleanLabel(inp.value);
-        if (!v) {
-          if (typeof toast === "function") toast("이름을 입력하세요.");
-        } else setNameValue(l, v);
+        if (!v) { if (typeof toast === "function") toast("이름을 입력하세요."); }
+        else setLabel(l, v);
       }
-      var sp = document.createElement("span");
-      sp.className = "erpE-name";
-      sp.setAttribute("role", "button");
-      sp.tabIndex = 0;
-      sp.setAttribute("data-edit", "name");
-      sp.title = "눌러서 이름 수정";
-      sp.textContent = getNameValue(l);
-      if (inp.parentNode) inp.parentNode.replaceChild(sp, inp);
+      renderModal();
     }
     inp.addEventListener("keydown", function (ev) {
       if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); finish(true); }
-      else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cancelled = true; finish(false); }
+      else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); finish(false); }
     });
     inp.addEventListener("blur", function () { finish(true); });
-    el.parentNode.replaceChild(inp, el);
+    span.parentNode.replaceChild(inp, span);
     try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
     try { inp.select(); } catch (e) {}
   }
 
-  /* ---------------------------------------------------------------- 저장·기본값 */
-  function findNameEl(level, id, parent) {
-    var rows = document.querySelectorAll(".erp-nav .erpE-row");
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      if (r.dataset.rowLevel === level && r.dataset.id === id && (level !== "kid" || r.dataset.parent === parent)) {
-        return r.querySelector(".erpE-name");
-      }
-    }
-    return null;
+  /* ---------------------------------------------------------------- 새 분류 직접 추가 */
+  function addCustomCat() {
+    if (!mts) return;
+    var form = mts.querySelector(".mts-addform");
+    if (!form) return;
+    var nameEl = form.querySelector(".mts-addname");
+    var kindEl = form.querySelector(".mts-addkind");
+    var valEl = form.querySelector(".mts-addval");
+    var kind = kindEl ? kindEl.value : "code";
+    var val = valEl ? valEl.value : "";
+    var name = cleanLabel(nameEl ? nameEl.value : "");
+    if (!name) { if (typeof toast === "function") toast("분류 이름을 입력하세요."); if (nameEl) nameEl.focus(); return; }
+    if (!val) { if (typeof toast === "function") toast("연결 기준 값을 고르세요."); return; }
+    var used = {};
+    cDraft.forEach(function (c) { used[c.id] = 1; });
+    var id;
+    do { id = "c" + Math.random().toString(36).slice(2, 7); } while (used[id]);
+    var cat = { id: id, name: name, kind: kind, codes: [], bigCat: "", smallCat: "", on: true };
+    if (kind === "code") cat.codes = val === "G" ? SPEC.slice() : [val];
+    else if (kind === "big") cat.bigCat = val;
+    else cat.smallCat = val;
+    cDraft.push(cat);
+    var cg = catGroupNode();
+    if (cg) cg.on = true;
+    mAddOpen = false;
+    renderModal();
   }
-  function validateDraft() {
-    for (var i = 0; i < draft.length; i++) {
-      var n = draft[i];
-      if (!cleanLabel(n.label)) return (i + 1) + "번째 메뉴의 이름을 입력하세요.";
+
+  /* ---------------------------------------------------------------- 저장 · 되돌리기 */
+  function resetDrafts() {
+    mDraft = cloneModel(defaults());
+    cDraft = cloneCatsFrom(catDefaults());
+    tDraft = (window.ERPCats && ERPCats.defaultTabs) ? ERPCats.defaultTabs().slice() : ["M", "P", "S", "K"];
+    mSearch = ""; mAddOpen = false; mDrag = null; mDrop = null;
+    renderModal();
+    if (typeof toast === "function") toast("기본값을 불러왔습니다. [저장]을 누르면 적용됩니다.");
+  }
+  function applyModal() {
+    if (!mts) return;
+    for (var i = 0; i < mDraft.length; i++) {
+      var n = mDraft[i];
+      if (!cleanLabel(n.label)) { if (typeof toast === "function") toast("메뉴 이름을 입력하세요."); return; }
       if (n.kids) for (var j = 0; j < n.kids.length; j++) {
-        if (!cleanLabel(n.kids[j].label)) return '"' + cleanLabel(n.label) + '"의 ' + (j + 1) + "번째 하위 메뉴 이름을 입력하세요.";
+        if (!cleanLabel(n.kids[j].label)) { if (typeof toast === "function") toast('"' + cleanLabel(n.label) + '"의 메뉴 이름을 입력하세요.'); return; }
       }
     }
-    if (!catsDraft.length) return "재고분류 항목을 하나 이상 남겨 두세요.";
-    for (var k = 0; k < catsDraft.length; k++) {
-      var cc = catsDraft[k];
-      if (!String(cc.name || "").trim()) return "재고분류 " + (k + 1) + "번째 항목의 이름을 입력하세요.";
+    for (var k = 0; k < cDraft.length; k++) {
+      var cc = cDraft[k];
+      if (!cleanLabel(cc.name)) { if (typeof toast === "function") toast("분류 이름을 입력하세요."); return; }
       var ok = cc.kind === "big" ? !!String(cc.bigCat || "").trim()
         : cc.kind === "small" ? !!String(cc.smallCat || "").trim()
         : !!(cc.codes && cc.codes.length);
-      if (!ok) return '"' + cc.name + '"의 ' + (cc.kind === "big" ? "대분류" : cc.kind === "small" ? "소분류" : "연결 품목군") + "을(를) 하나 이상 고르세요.";
+      if (!ok) { if (typeof toast === "function") toast('"' + cc.name + '"의 연결 기준을 확인하세요.'); return; }
     }
-    var catGrpOn = false, anyCatOn = false;
-    draft.forEach(function (n) { if (n.k === "catgroup" && n.on !== false) catGrpOn = true; });
-    catsDraft.forEach(function (c) { if (c.on !== false) anyCatOn = true; });
-    if (anyCatOn && !catGrpOn) return "왼쪽 목록에 표시할 항목이 켜져 있습니다. '재고분류' 그룹의 표시를 켜거나, 항목 표시를 끄세요.";
-    return "";
-  }
-  function applyEdit() {
-    if (!editing) return;
-    var msg = validateDraft();
-    if (msg) { if (typeof toast === "function") toast(msg); return; }
-    var next = cloneModel(draft).map(function (n) {
+    var next = cloneModel(mDraft).map(function (n) {
       n.label = cleanLabel(n.label);
-      if (n.kids) n.kids.forEach(function (k) { k.label = cleanLabel(k.label); });
+      if (n.kids) {
+        n.kids.forEach(function (kd) { kd.label = cleanLabel(kd.label); });
+        /* 하위 메뉴가 하나도 안 보이는 그룹은 제목만 남기지 않도록 그룹 자체도 숨깁니다. */
+        if (n.k === "group" && n.on !== false && !n.kids.some(function (kd) { return kd.on !== false; })) n.on = false;
+      }
       return n;
     });
-    model = next;
-    save(model);
-    var cleanedCats = catsDraft.map(function (c) {
+    var cleanedCats = cDraft.map(function (c) {
       return {
         id: c.id, name: cleanLabel(c.name), kind: c.kind || "code",
         codes: (c.codes || []).slice(),
@@ -741,345 +792,198 @@
         on: c.on !== false
       };
     });
-    teardown();
-    if (window.ERPCats && ERPCats.set) ERPCats.set(cleanedCats);
+    var cleanedTabs = tDraft.slice();
+    closeModal(true);
+    model = next;
+    save(model);
+    if (window.ERPCats && ERPCats.setAll) ERPCats.setAll(cleanedCats, cleanedTabs);
+    else if (window.ERPCats && ERPCats.set) ERPCats.set(cleanedCats);
+    else if (window.ERPCats && ERPCats.setTabs) ERPCats.setTabs(cleanedTabs);
     renderNav();
-    if (typeof renderPage === "function") renderPage();
-    if (typeof toast === "function") toast("사이드바 메뉴를 저장했습니다.");
-  }
-  function resetDraft() {
-    draft = cloneModel(defaults());
-    catsDraft = cloneCatsFrom(catDefaults());
-    catPanel = {};
-    hiddenOpen = false;
-    renderEdit();
-    if (typeof toast === "function") toast("기본값을 불러왔습니다. [완료]를 누르면 저장됩니다.");
+    if (typeof renderPage === "function") { try { renderPage(); } catch (e) {} }
+    if (typeof toast === "function") toast("메뉴·탭 설정을 저장했습니다.");
   }
   /* 외부에서 부르는 즉시 기본값 복원(기존 API 유지) */
   function restoreDefaults() {
     model = defaults();
     try { localStorage.removeItem(KEY); } catch (e) {}
     if (window.ERPCats && ERPCats.reset) ERPCats.reset();
-    if (editing) {
-      draft = cloneModel(model);
-      catsDraft = cloneCats();
-      catPanel = {}; hiddenOpen = false;
-      renderEdit();
-    } else {
-      renderNav();
-      if (typeof renderPage === "function") renderPage();
-    }
+    renderNav();
+    if (typeof renderPage === "function") { try { renderPage(); } catch (e) {} }
     if (typeof toast === "function") toast("사이드바를 기본값으로 되돌렸습니다.");
   }
-  function addCat() {
-    if (!editing) return;
-    var used = {};
-    catsDraft.forEach(function (c) { used[c.id] = 1; });
-    var id;
-    do { id = "c" + Math.random().toString(36).slice(2, 7); } while (used[id]);
-    catsDraft.push({ id: id, name: "새 분류", kind: "code", codes: [], bigCat: "", smallCat: "", on: true });
-    var g = findTop("g_cat");
-    if (g) g.on = true;
-    catPanel = {};
-    catPanel[id] = "code";
-    renderEdit();
-    var el = findNameEl("cat", id, null);
-    if (el) { try { el.scrollIntoView({ block: "nearest" }); } catch (e) {} startNameEdit(el); }
-  }
 
-  /* ---------------------------------------------------------------- 드래그 앤 드롭 */
+  /* ---------------------------------------------------------------- 드래그 순서 변경 */
+  function listOn() { return mts ? mts.querySelector('.mts-list[data-list="on"]') : null; }
   function showDropLine(y) {
-    var nav = document.querySelector(".erp-nav");
-    if (!nav) return;
-    var line = nav.querySelector(".erpE-dropline");
-    if (!line) { line = document.createElement("div"); line.className = "erpE-dropline"; line.setAttribute("aria-hidden", "true"); nav.appendChild(line); }
-    var nr = nav.getBoundingClientRect();
-    line.style.top = Math.round(y - nr.top + nav.scrollTop) + "px";
+    var list = listOn(); if (!list) return;
+    var line = list.querySelector(".mts-dropline");
+    if (!line) { line = document.createElement("div"); line.className = "mts-dropline"; line.setAttribute("aria-hidden", "true"); list.appendChild(line); }
+    var lr = list.getBoundingClientRect();
+    line.style.top = Math.round(y - lr.top + list.scrollTop) + "px";
     line.style.display = "block";
   }
   function hideDropLine() {
-    var l = document.querySelector(".erp-nav .erpE-dropline");
+    if (!mts) return;
+    var l = mts.querySelector(".mts-dropline");
     if (l) l.style.display = "none";
   }
-  function computeDrop(ev) {
-    if (!dstate) return null;
-    var t = ev.target;
-    if (!t || !t.closest) return null;
-    var nav = document.querySelector(".erp-nav");
-    if (!nav || !nav.contains(t)) return null;
-    var row = t.closest(".erpE-row");
-    var lvl = dstate.level;
-    if (lvl === "top") {
-      if (!row || row.dataset.rowLevel !== "top") return null;
-      if (row.dataset.id === dstate.id) return null;
-      var r = row.getBoundingClientRect();
-      var after = ev.clientY > r.top + r.height / 2;
-      return { level: "top", id: row.dataset.id, after: after, y: after ? r.bottom - 1 : r.top - 1 };
-    }
-    if (lvl === "kid") {
-      if (row) {
-        var rl = row.dataset.rowLevel;
-        if (rl === "kid") {
-          if (row.dataset.id === dstate.id && row.dataset.parent === dstate.parent) return null;
-          var rk = row.getBoundingClientRect();
-          var af = ev.clientY > rk.top + rk.height / 2;
-          return { level: "kid", targetId: row.dataset.id, targetParent: row.dataset.parent, after: af, y: af ? rk.bottom - 1 : rk.top - 1 };
-        }
-        if (rl === "top") {
-          var nd = findTop(row.dataset.id);
-          if (nd && nd.k === "group") {
-            var card = row.parentElement ? row.parentElement.querySelector(":scope > .erpE-children") : null;
-            var lastVis = card ? [].slice.call(card.querySelectorAll(":scope > .erpE-item > .erpE-row.kid")).pop() : null;
-            var y2 = lastVis ? lastVis.getBoundingClientRect().bottom - 1 : row.getBoundingClientRect().bottom - 1;
-            return { level: "kid", appendTo: row.dataset.id, y: y2 };
-          }
-        }
-        return null;
-      }
-      var box = t.closest(".erpE-children");
-      if (box && box.dataset.parent) {
-        var pn = findTop(box.dataset.parent);
-        if (pn && pn.k === "group") {
-          var last = [].slice.call(box.querySelectorAll(":scope > .erpE-item > .erpE-row.kid")).pop();
-          if (last) return { level: "kid", appendTo: box.dataset.parent, y: last.getBoundingClientRect().bottom - 1 };
-        }
-      }
-      return null;
-    }
-    if (lvl === "cat") {
-      if (!row || (row.dataset.rowLevel !== "cat" && row.dataset.rowLevel !== "fixed")) return null;
-      if (row.dataset.rowLevel === "fixed") {
-        var rr = row.getBoundingClientRect();
-        return { level: "cat", beforeFirst: true, y: rr.bottom - 1 };
-      }
-      if (row.dataset.id === dstate.id) return null;
-      var rc = row.getBoundingClientRect();
-      var ac = ev.clientY > rc.top + rc.height / 2;
-      return { level: "cat", targetId: row.dataset.id, after: ac, y: ac ? rc.bottom - 1 : rc.top - 1 };
-    }
-    return null;
-  }
   function clearDrag() {
-    dstate = null; dropTarget = null;
-    var rows = document.querySelectorAll(".erp-nav .erpE-row.dragging");
-    for (var i = 0; i < rows.length; i++) rows[i].classList.remove("dragging");
+    mDrag = null; mDrop = null;
+    if (mts) {
+      var r = mts.querySelector(".mts-row.dragging");
+      if (r) r.classList.remove("dragging");
+    }
     hideDropLine();
   }
-  function applyDrop(d, t) {
-    if (!d || !t || !draft) return;
-    if (d.level === "top") {
-      var from = -1;
-      for (var i = 0; i < draft.length; i++) if (draft[i].id === d.id) from = i;
-      if (from < 0 || t.id === d.id) return;
-      var node = draft.splice(from, 1)[0];
-      var ti = -1;
-      for (var j = 0; j < draft.length; j++) if (draft[j].id === t.id) ti = j;
-      if (ti < 0) { draft.splice(from, 0, node); return; }
-      draft.splice(t.after ? ti + 1 : ti, 0, node);
-    } else if (d.level === "kid") {
-      var src = findTop(d.parent);
-      if (!src || !src.kids) return;
-      var si = -1;
-      for (var a = 0; a < src.kids.length; a++) if (src.kids[a].id === d.id) si = a;
+  function applyDrop() {
+    var d = mDrag, t = mDrop;
+    clearDrag();
+    if (!d || !t) return;
+    if (d.kind === "cat") {
+      if (mtsTab === "tabs") {
+        var from = tDraft.indexOf(d.id); if (from < 0) return;
+        var item = tDraft.splice(from, 1)[0];
+        var ti = tDraft.indexOf(t.id);
+        if (ti < 0) tDraft.splice(from, 0, item);
+        else tDraft.splice(t.after ? ti + 1 : ti, 0, item);
+      } else {
+        var cf = -1, ci, i;
+        for (i = 0; i < cDraft.length; i++) if (cDraft[i].id === d.id) { cf = i; break; }
+        if (cf < 0) return;
+        var cat = cDraft.splice(cf, 1)[0];
+        ci = -1;
+        for (i = 0; i < cDraft.length; i++) if (cDraft[i].id === t.id) { ci = i; break; }
+        if (ci < 0) cDraft.splice(cf, 0, cat);
+        else cDraft.splice(t.after ? ci + 1 : ci, 0, cat);
+      }
+    } else if (d.kind === "kid") {
+      var src = findTop(d.parent); if (!src || !src.kids) return;
+      var si = -1, j;
+      for (j = 0; j < src.kids.length; j++) if (src.kids[j].id === d.id) { si = j; break; }
       if (si < 0) return;
       var kn = src.kids[si];
-      if (t.appendTo) {
-        var destA = findTop(t.appendTo);
-        if (!destA || destA.k !== "group" || !destA.kids) return;
-        src.kids.splice(si, 1);
-        destA.kids.push(kn);
-      } else {
-        var dest = findTop(t.targetParent);
-        if (!dest || dest.k !== "group" || !dest.kids) return;
-        src.kids.splice(si, 1);
-        var kti = -1;
-        for (var b = 0; b < dest.kids.length; b++) if (dest.kids[b].id === t.targetId) kti = b;
-        if (kti < 0) { dest.kids.push(kn); } else dest.kids.splice(t.after ? kti + 1 : kti, 0, kn);
-      }
-    } else if (d.level === "cat") {
-      var ci = -1;
-      for (var c = 0; c < catsDraft.length; c++) if (catsDraft[c].id === d.id) ci = c;
-      if (ci < 0) return;
-      var cn = catsDraft[ci];
-      if (t.beforeFirst) { catsDraft.splice(ci, 1); catsDraft.unshift(cn); renderEdit(); return; }
-      if (t.targetId === d.id) return;
-      catsDraft.splice(ci, 1);
-      var cti = -1;
-      for (var e = 0; e < catsDraft.length; e++) if (catsDraft[e].id === t.targetId) cti = e;
-      if (cti < 0) { catsDraft.splice(ci, 0, cn); return; }
-      catsDraft.splice(t.after ? cti + 1 : cti, 0, cn);
+      var dest = findTop(t.parent); if (!dest || dest.k !== "group" || !dest.kids) return;
+      src.kids.splice(si, 1);
+      var kti = -1;
+      for (j = 0; j < dest.kids.length; j++) if (dest.kids[j].id === t.id) { kti = j; break; }
+      if (kti < 0) dest.kids.push(kn);
+      else dest.kids.splice(t.after ? kti + 1 : kti, 0, kn);
+      if (dest.on === false) dest.on = true;
+    } else if (d.kind === "top") {
+      var fi = -1, q;
+      for (q = 0; q < mDraft.length; q++) if (mDraft[q].id === d.id) { fi = q; break; }
+      if (fi < 0) return;
+      var node = mDraft.splice(fi, 1)[0];
+      var tq = -1;
+      for (q = 0; q < mDraft.length; q++) if (mDraft[q].id === t.id) { tq = q; break; }
+      if (tq < 0) { mDraft.splice(fi, 0, node); return; }
+      mDraft.splice(t.after ? tq + 1 : tq, 0, node);
     } else return;
-    renderEdit();
+    renderModal();
   }
-
-  /* ---------------------------------------------------------------- 이벤트 */
-  document.addEventListener("mousedown", function (ev) {
-    if (!editing) return;
-    var nav = document.querySelector(".erp-nav");
-    if (!nav || !nav.contains(ev.target)) return;
-    lastDownBtn = !!(ev.target.closest && ev.target.closest("button,input,textarea,select"));
-  }, true);
-  document.addEventListener("mouseup", function () { lastDownBtn = false; }, true);
-
-  document.addEventListener("click", function (ev) {
-    if (!editing) return;
-    var nav = document.querySelector(".erp-nav");
-    if (!nav || !nav.contains(ev.target)) return;
-    /* 편집 중에는 사이드바 안 링크로 페이지 이동을 막습니다. */
-    var a = ev.target.closest ? ev.target.closest("a") : null;
-    if (a) { ev.preventDefault(); return; }
-    var el = ev.target.closest ? ev.target.closest("[data-edit]") : null;
-    if (!el) return;
-    var act = el.getAttribute("data-edit");
-    if (act === "name") { ev.preventDefault(); ev.stopPropagation(); startNameEdit(el); return; }
-    if (act === "eye") {
-      ev.preventDefault(); ev.stopPropagation();
-      var lvl = el.getAttribute("data-level"), id = el.getAttribute("data-id"), par = el.getAttribute("data-parent");
-      if (lvl === "top") { var tn = findTop(id); if (tn) tn.on = tn.on === false; }
-      else if (lvl === "kid") { var tk = findKid(par, id); if (tk) tk.on = tk.on === false; }
-      else if (lvl === "cat") { var tc = findCat(id); if (tc) { tc.on = tc.on === false; delete catPanel[id]; } }
-      renderEdit();
-      return;
-    }
-    if (act === "hidden") { ev.preventDefault(); hiddenOpen = !hiddenOpen; renderEdit(); return; }
-    if (act === "chips") {
-      ev.preventDefault(); ev.stopPropagation();
-      var cid = el.getAttribute("data-id");
-      if (catPanel[cid]) { delete catPanel[cid]; }
-      else {
-        var cc0 = findCat(cid);
-        catPanel = {};
-        catPanel[cid] = cc0 && cc0.kind === "big" ? "big" : cc0 && cc0.kind === "small" ? "small" : "code";
-      }
-      renderEdit();
-      return;
-    }
-    if (act === "ctab") {
-      ev.preventDefault(); ev.stopPropagation();
-      var tid = el.getAttribute("data-id");
-      if (findCat(tid)) { catPanel[tid] = el.getAttribute("data-tab") || "code"; renderEdit(); }
-      return;
-    }
-    if (act === "chip") {
-      ev.preventDefault(); ev.stopPropagation();
-      var box = el.closest(".erpE-chips");
-      var cat = box ? findCat(box.getAttribute("data-cat")) : null;
-      var itab = el.getAttribute("data-tab") || "code";
-      if (!cat) return;
-      if (itab === "code") {
-        var codes = cat.kind === "code" ? (cat.codes || []) : [];
-        var nextCodes = toggleChip(codes, el.getAttribute("data-g"));
-        cat.kind = "code"; cat.codes = nextCodes; cat.bigCat = ""; cat.smallCat = "";
-        if (!cat.name || cat.name === "새 분류") cat.name = catAutoName(cat) || cat.name;
-      } else {
-        var val = el.getAttribute("data-v") || "";
-        if (cat.kind === itab && (itab === "big" ? cat.bigCat : cat.smallCat) === val) { renderEdit(); return; }
-        cat.kind = itab; cat.codes = [];
-        if (itab === "big") { cat.bigCat = val; cat.smallCat = ""; }
-        else { cat.smallCat = val; cat.bigCat = ""; }
-        if (!cat.name || cat.name === "새 분류") cat.name = val || cat.name;
-      }
-      renderEdit();
-      return;
-    }
-    if (act === "delcat") {
-      ev.preventDefault(); ev.stopPropagation();
-      var did = el.getAttribute("data-id");
-      for (var i = 0; i < catsDraft.length; i++) if (catsDraft[i].id === did) { catsDraft.splice(i, 1); break; }
-      delete catPanel[did];
-      renderEdit();
-      return;
-    }
-    if (act === "addcat") { ev.preventDefault(); addCat(); return; }
-    if (act === "reset") { ev.preventDefault(); resetDraft(); return; }
-    if (act === "cancel") { ev.preventDefault(); cancelEditor(); return; }
-    if (act === "done") { ev.preventDefault(); applyEdit(); return; }
-    if (act === "dup") {
-      ev.preventDefault(); ev.stopPropagation();
-      var dl = rowLocOf(el);
-      if (!dl) return;
-      var arr = dl.level === "top" ? draft : (findTop(dl.parent) || {}).kids;
-      if (!arr) return;
-      var idx = -1;
-      for (var q = 0; q < arr.length; q++) if (arr[q].id === dl.id) idx = q;
-      if (idx < 0) return;
-      var srcN = arr[idx];
-      if (!srcN || srcN.k !== "link") return;
-      var cp = { id: nextDupId(srcN.id), k: "link", ic: srcN.ic, label: srcN.label, on: true, href: srcN.href, r: srcN.r };
-      arr.splice(idx + 1, 0, cp);
-      renderEdit();
-      var ne = findNameEl(dl.level, cp.id, dl.level === "kid" ? dl.parent : null);
-      if (ne) { try { ne.scrollIntoView({ block: "nearest" }); } catch (e) {} startNameEdit(ne); }
-      return;
-    }
-    if (act === "del") {
-      ev.preventDefault(); ev.stopPropagation();
-      var ddl = rowLocOf(el);
-      if (!ddl) return;
-      var darr = ddl.level === "top" ? draft : (findTop(ddl.parent) || {}).kids;
-      if (!darr) return;
-      for (var d = 0; d < darr.length; d++) if (darr[d].id === ddl.id && !isBuiltinId(ddl.id)) { darr.splice(d, 1); break; }
-      renderEdit();
-      return;
-    }
-  }, true);
-
-  document.addEventListener("keydown", function (ev) {
-    if (!editing) return;
-    if (ev.key === "Escape") {
-      if (ev.target && ev.target.closest && ev.target.closest(".erpE-nameinp")) return; /* 입력칸이 직접 취소 처리 */
-      ev.preventDefault(); ev.stopPropagation();
-      if (window.confirm("메뉴 편집을 취소할까요? 저장하지 않은 변경은 사라집니다.")) cancelEditor();
-      return;
-    }
-    if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.classList && ev.target.classList.contains("erpE-name")) {
-      ev.preventDefault();
-      startNameEdit(ev.target);
-    }
-  }, true);
-
-  document.addEventListener("dragstart", function (ev) {
-    if (!editing) return;
-    var nav = document.querySelector(".erp-nav");
-    if (!nav || !nav.contains(ev.target)) return;
-    if (lastDownBtn) { ev.preventDefault(); return; }
-    var row = ev.target.closest ? ev.target.closest(".erpE-row") : null;
-    if (!row || !row.getAttribute("draggable") || row.dataset.rowLevel === "fixed") { ev.preventDefault(); return; }
-    dstate = { level: row.dataset.rowLevel, id: row.dataset.id, parent: row.dataset.parent || null };
-    row.classList.add("dragging");
-    try {
-      ev.dataTransfer.effectAllowed = "move";
-      ev.dataTransfer.setData("text/plain", dstate.level + ":" + dstate.id);
-    } catch (e) {}
-  });
-
-  document.addEventListener("dragover", function (ev) {
-    if (!editing || !dstate) return;
-    var t = ev.target;
-    var nav = document.querySelector(".erp-nav");
-    if (!nav || !t || !t.closest || !nav.contains(t)) { dropTarget = null; hideDropLine(); return; }
-    var cand = computeDrop(ev);
-    if (!cand) { dropTarget = null; hideDropLine(); return; }
+  function onDragOver(ev) {
+    if (!mDrag) return;
+    var list = listOn();
+    if (!list || !ev.target.closest || !list.contains(ev.target)) { mDrop = null; hideDropLine(); return; }
+    var row = ev.target.closest(".mts-row");
+    if (!row || !list.contains(row)) { mDrop = null; hideDropLine(); return; }
+    var k = row.dataset.kind;
+    if (mDrag.kind !== k) { mDrop = null; hideDropLine(); return; }
+    if (k === "kid" && row.dataset.id === mDrag.id && (row.dataset.parent || null) === mDrag.parent) { mDrop = null; hideDropLine(); return; }
+    if (k !== "kid" && row.dataset.id === mDrag.id) { mDrop = null; hideDropLine(); return; }
     ev.preventDefault();
     try { ev.dataTransfer.dropEffect = "move"; } catch (e) {}
-    dropTarget = cand;
-    showDropLine(cand.y);
-  });
+    var r = row.getBoundingClientRect();
+    var after = ev.clientY > r.top + r.height / 2;
+    mDrop = { kind: k, id: row.dataset.id, parent: row.dataset.parent || null, after: after };
+    showDropLine(after ? r.bottom - 1 : r.top - 1);
+  }
 
-  document.addEventListener("drop", function (ev) {
-    if (!editing || !dstate) return;
-    if (!dropTarget) { clearDrag(); return; }
-    ev.preventDefault();
-    ev.stopPropagation();
-    var d = dstate, t = dropTarget;
-    clearDrag();
-    applyDrop(d, t);
-  });
+  /* ---------------------------------------------------------------- 이벤트 연결 */
+  function bindModal(el) {
+    el.addEventListener("mousedown", function (ev) {
+      lastDownBtn = !!(ev.target.closest && ev.target.closest("button,input,select,textarea"));
+    }, true);
 
-  document.addEventListener("dragend", function () {
-    if (!editing) return;
-    clearDrag();
-  });
+    el.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (t === el) { closeModal(); return; }
+      var tabBtn = t.closest ? t.closest("[data-mts-tab]") : null;
+      if (tabBtn) { ev.preventDefault(); switchTab(tabBtn.getAttribute("data-mts-tab")); return; }
+      var btn = t.closest ? t.closest("[data-mts]") : null;
+      if (btn) {
+        var act = btn.getAttribute("data-mts");
+        var row = btn.closest(".mts-row");
+        if (act === "close" || act === "cancel") { ev.preventDefault(); closeModal(); return; }
+        if (act === "save") { ev.preventDefault(); applyModal(); return; }
+        if (act === "reset") { ev.preventDefault(); resetDrafts(); return; }
+        if (act === "hide") { ev.preventDefault(); ev.stopPropagation(); if (row) hideRow(row); return; }
+        if (act === "show") { ev.preventDefault(); ev.stopPropagation(); if (row) showRow(row); return; }
+        if (act === "rename") { ev.preventDefault(); ev.stopPropagation(); if (row) startRename(row); return; }
+        if (act === "addcat") { ev.preventDefault(); mAddOpen = true; renderModal(); return; }
+        if (act === "addcancel") { ev.preventDefault(); mAddOpen = false; renderModal(); return; }
+        if (act === "addsubmit") { ev.preventDefault(); addCustomCat(); return; }
+        return;
+      }
+      var orow = t.closest ? t.closest(".mts-row.off") : null;
+      if (orow) { ev.preventDefault(); showRow(orow); return; }
+    });
+
+    el.addEventListener("dblclick", function (ev) {
+      var t = ev.target;
+      var nm = t.closest ? t.closest(".mts-name") : null;
+      if (!nm) return;
+      var row = nm.closest(".mts-row");
+      if (!row) return;
+      ev.preventDefault();
+      startRename(row);
+    });
+
+    el.addEventListener("input", function (ev) {
+      var t = ev.target;
+      if (!t || !t.classList || !t.classList.contains("mts-q")) return;
+      mSearch = t.value;
+      var off = el.querySelector('.mts-list[data-list="off"]');
+      if (off) off.innerHTML = offListHtml();
+    });
+
+    el.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (!t || !t.classList || !t.classList.contains("mts-addkind")) return;
+      var val = el.querySelector(".mts-addval");
+      if (val) val.innerHTML = addValOptions(t.value);
+    });
+
+    el.addEventListener("keydown", function (ev) {
+      var t = ev.target;
+      if (!t || !t.classList) return;
+      if (t.classList.contains("mts-addname") && ev.key === "Enter") {
+        ev.preventDefault(); ev.stopPropagation(); addCustomCat();
+      }
+    });
+
+    el.addEventListener("dragstart", function (ev) {
+      if (lastDownBtn) { ev.preventDefault(); return; }
+      var list = listOn();
+      var row = ev.target && ev.target.closest ? ev.target.closest(".mts-row") : null;
+      if (!row || !list || !list.contains(row) || row.getAttribute("draggable") !== "true") { ev.preventDefault(); return; }
+      mDrag = { kind: row.dataset.kind, id: row.dataset.id, parent: row.dataset.parent || null };
+      mDrop = null;
+      row.classList.add("dragging");
+      try {
+        ev.dataTransfer.effectAllowed = "move";
+        ev.dataTransfer.setData("text/plain", mDrag.kind + ":" + mDrag.id);
+      } catch (e) {}
+    });
+    el.addEventListener("dragover", onDragOver);
+    el.addEventListener("drop", function (ev) {
+      if (!mDrag) return;
+      ev.preventDefault(); ev.stopPropagation();
+      applyDrop();
+    });
+    el.addEventListener("dragend", function () { clearDrag(); });
+  }
 
   /* 하단 톱니바퀴 팝오버: 바깥 클릭·Escape 로 닫기.
      재고현황·입출내역 표 행 클릭은 erp-v7.js 가 캡처 단계에서 전파를 멈추므로,
@@ -1100,7 +1004,7 @@
 
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
-    if (editing) return;
+    if (mts) return;
     if (acctPop) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -1116,7 +1020,7 @@
     var act = el.getAttribute("data-nav");
     if (act === "acctmenu") {
       ev.preventDefault();
-      if (editing) return;
+      if (mts) return;
       if (acctPop) closeAcctPop(); else openAcctPop();
       return;
     }
@@ -1124,7 +1028,7 @@
     if (act === "open") {
       ev.preventDefault();
       closeAcctPop();
-      openEditor();
+      openEditor("side");
     }
   });
 
@@ -1136,13 +1040,20 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 
-  window.erpNavEdit = openEditor;
+  window.erpNavEdit = function () { openEditor("side"); };
+  window.ERPEdit = {
+    open: function (tab) { openEditor(tab); },
+    close: function () { closeModal(); },
+    isOpen: function () { return !!mts; },
+    tab: function () { return mtsTab; }
+  };
   window.ERPNav7 = {
     model: function () { return JSON.parse(JSON.stringify(model)); },
     reset: restoreDefaults,
     render: renderNav,
     defaults: defaults,
     open: openEditor,
-    isEditing: isEditing
+    isEditing: function () { return false; },
+    isOpen: function () { return !!mts; }
   };
 })();

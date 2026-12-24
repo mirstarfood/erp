@@ -3,9 +3,11 @@
   "short_name": "MirstarFood",
   "description": "원료·제품 재고관리",
   "lang": "ko",
-  "start_url": "./",
+  "id": "./",
+  "start_url": "./#stock",
   "scope": "./",
   "display": "standalone",
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
   "icons": [

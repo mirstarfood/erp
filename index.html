@@ -548,15 +548,15 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=parcel_tab1224">
-<link rel="stylesheet" href="css/cal.css?v=prod1221c">
-<link rel="stylesheet" href="css/samcal.css?v=prod1221c">
-<link rel="stylesheet" href="css/samcalpc.css?v=guard1220b">
-<link rel="stylesheet" href="css/samtask.css?v=prod1221c">
-<link rel="stylesheet" href="css/erp-nav.css?v=tabedit_navpro1223">
-<link rel="stylesheet" href="css/erp-cats.css?v=prod1221c">
-<link rel="stylesheet" href="css/erp-v7.css?v=catcol_navedit1223">
-<link rel="stylesheet" href="css/erp-parcel.css?v=parcel_out1224">
+<link rel="stylesheet" href="css/erp.css?v=init_stock1224">
+<link rel="stylesheet" href="css/cal.css?v=init_stock1224">
+<link rel="stylesheet" href="css/samcal.css?v=init_stock1224">
+<link rel="stylesheet" href="css/samcalpc.css?v=init_stock1224">
+<link rel="stylesheet" href="css/samtask.css?v=init_stock1224">
+<link rel="stylesheet" href="css/erp-nav.css?v=init_stock1224">
+<link rel="stylesheet" href="css/erp-cats.css?v=init_stock1224">
+<link rel="stylesheet" href="css/erp-v7.css?v=init_stock1224">
+<link rel="stylesheet" href="css/erp-parcel.css?v=init_stock1224">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -625,14 +625,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=actual1223b"></script>
+<script src="js/erp-nav.js?v=init_stock1224"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=actual1223b"></script>
-<script src="js/cal.js?v=actual1223b"></script>
-<script src="js/calui.js?v=prod1221c"></script>
-<script src="js/samcal.js?v=prod1221c"></script>
-<script src="js/samcalpc.js?v=guard1220b"></script>
-<script src="js/samtask.js?v=prod1221c"></script>
+<script src="js/backend.js?v=init_stock1224"></script>
+<script src="js/cal.js?v=init_stock1224"></script>
+<script src="js/calui.js?v=init_stock1224"></script>
+<script src="js/samcal.js?v=init_stock1224"></script>
+<script src="js/samcalpc.js?v=init_stock1224"></script>
+<script src="js/samtask.js?v=init_stock1224"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -2658,6 +2658,22 @@ document.addEventListener('focusout',ev=>{const el=ev.target;if(el&&el.classList
 document.addEventListener('submit',ev=>{ev.preventDefault();const id=ev.target.id;if(id==='entryForm')submitEntry();else if(id==='lotForm')saveLot();else if(id==='itemForm')saveItem();else if(id==='partForm')savePart()});
 $('#impFile').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.files[0];if(f)importFile(f)});
 window.addEventListener('hashchange',route);
+/* 새로 열기·새로고침·뒤로가기 캐시 복원(bfcache)은 언제나 재고현황(#stock)부터 시작합니다.
+   알림 딥링크(#cal/<일정id> 처럼 / 뒤에 값이 붙은 주소)만 그 화면을 그대로 엽니다.
+   앱이 열려 있는 중의 화면 전환(hashchange·visibilitychange)은 건드리지 않습니다. */
+function erpDeepLink(hash){const hs=String(hash||'').replace(/^#/,'');const i=hs.indexOf('/');return i>0&&hs.slice(i+1).trim()!==''}
+function erpStartStockHash(){
+  if(erpDeepLink(location.hash))return;
+  if(location.hash!=='#stock'){try{history.replaceState(history.state,'','#stock')}catch(e){location.hash='stock'}}
+}
+window.addEventListener('pageshow',ev=>{
+  if(!ev.persisted||erpDeepLink(location.hash))return;
+  if(location.hash!=='#stock'){try{history.replaceState(history.state,'','#stock')}catch(e){location.hash='stock';return}}
+  if(guardDialog){try{guardDialog.close();guardDialog.remove()}catch(e){}guardDialog=null}
+  if(menuScreen&&entryModesFor(menuScreen).length)discardEntryForms(menuScreen);
+  if(st.sheet)closeSheet();
+  route();
+});
 
 function loadRoom(){try{const v=localStorage.getItem('erp.room');if(['all','F','R'].includes(v))return v}catch(e){}return 'all'}
 function stockRoom(){const r=st.ui.stock.room;return st.ui.cat==='M'&&(r==='F'||r==='R')?r:''}
@@ -3550,13 +3566,14 @@ async function connect(){
   db.collection('items').onSnapshot(s=>{const m=new Map();s.docs.forEach(d=>m.set(d.id,d.data()||{}));st.itemDocs=m;schedule()},()=>{});
   db.collection('partners').onSnapshot(s=>{const m=new Map();s.docs.forEach(d=>m.set(d.id,d.data()||{}));st.partDocs=m;schedule()},()=>{});
 }
+erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=actual1223b"></script>
-<script src="js/erp-cats.js?v=tabedit_navpro1223"></script>
-<script src="js/erp-nav7.js?v=parcel_out1224"></script>
-<script src="js/erp-v7.js?v=actual1223b"></script>
-<script src="js/erp-parcel.js?v=parcel_tab1224"></script>
+<script src="js/erp-v2.js?v=init_stock1224"></script>
+<script src="js/erp-cats.js?v=init_stock1224"></script>
+<script src="js/erp-nav7.js?v=init_stock1224"></script>
+<script src="js/erp-v7.js?v=init_stock1224"></script>
+<script src="js/erp-parcel.js?v=init_stock1224"></script>
 </body>
 </html>

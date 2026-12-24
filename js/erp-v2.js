@@ -1441,8 +1441,15 @@
     m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2})$/);
     if (m) {
       const a = +m[1], b2 = +m[2], c = +m[3];
-      /* 두 자리 연도는 앱이 보여 주는 YY/MM/DD (26/12/19)를 먼저 읽습니다. */
-      if (b2 >= 1 && b2 <= 12 && c >= 1 && c <= 31) return isoOk(2000 + a, b2, c);
+      /* 두 자리 연도는 앱이 보여 주는 YY/MM/DD (26/12/19)를 먼저 읽습니다.
+         12/5/26처럼 그렇게 읽으면 터무니없는 연도(2012년)가 되고 월/일/연으로도 읽히면
+         추측하지 않고 오류로 돌려 YYYY-MM-DD로 다시 쓰게 합니다. */
+      if (b2 >= 1 && b2 <= 12 && c >= 1 && c <= 31) {
+        const now = Number(T().slice(0, 4));
+        const odd = (y) => y < now - 5 || y > now + 15;
+        if (odd(2000 + a) && !odd(2000 + c) && a >= 1 && a <= 31) return "";
+        return isoOk(2000 + a, b2, c);
+      }
       if (a >= 1 && a <= 12 && b2 >= 1 && b2 <= 31) return isoOk(2000 + c, a, b2); /* 12/19/26 → 월/일/연 */
       if (a >= 1 && a <= 31 && b2 >= 1 && b2 <= 12) return isoOk(2000 + c, b2, a); /* 19/12/26 → 일/월/연 */
       return "";
@@ -1463,6 +1470,20 @@
       }
     }
   }
+  /* 엑셀 날짜 셀은 표시 서식(m/d/yy 등)이 아니라 실제 날짜 값으로 읽어 YYYY-MM-DD로 통일합니다. */
+  function isoDateCells(X, wb) {
+    const date1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
+    for (const sn of wb.SheetNames) {
+      const ws = wb.Sheets[sn];
+      for (const ref in ws) {
+        const cell = ws[ref];
+        if (ref[0] === "!" || !cell || cell.t !== "n" || !cell.z || !X.SSF.is_date(cell.z)) continue;
+        const d = X.SSF.parse_date_code(cell.v, { date1904: date1904 });
+        if (d && d.y >= 1990 && d.y <= 2100) cell.w = d.y + "-" + pad(d.m) + "-" + pad(d.d);
+      }
+    }
+    return wb;
+  }
   async function impIoRead(file) {
     const I = ioState();
     let rows;
@@ -1470,7 +1491,7 @@
       const X = window.XLSX;
       const buf = await file.arrayBuffer();
       const isText = /\.(csv|txt)$/i.test(file.name || "");
-      const wb = isText ? X.read(decodeBytes(buf), { type: "string", raw: true }) : X.read(buf, { type: "array" });
+      const wb = isText ? X.read(decodeBytes(buf), { type: "string", raw: true }) : isoDateCells(X, X.read(buf, { type: "array", cellNF: true }));
       const want = I.mode === "out" ? "출고" : "입고";
       const sn = wb.SheetNames.find((n) => S(n) === want) || wb.SheetNames[0];
       rows = X.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "", raw: false });

@@ -548,15 +548,15 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=init_stock1224">
-<link rel="stylesheet" href="css/cal.css?v=init_stock1224">
-<link rel="stylesheet" href="css/samcal.css?v=init_stock1224">
-<link rel="stylesheet" href="css/samcalpc.css?v=init_stock1224">
-<link rel="stylesheet" href="css/samtask.css?v=init_stock1224">
-<link rel="stylesheet" href="css/erp-nav.css?v=init_stock1224">
-<link rel="stylesheet" href="css/erp-cats.css?v=init_stock1224">
-<link rel="stylesheet" href="css/erp-v7.css?v=init_stock1224">
-<link rel="stylesheet" href="css/erp-parcel.css?v=init_stock1224">
+<link rel="stylesheet" href="css/erp.css?v=logicfix1224">
+<link rel="stylesheet" href="css/cal.css?v=logicfix1224">
+<link rel="stylesheet" href="css/samcal.css?v=logicfix1224">
+<link rel="stylesheet" href="css/samcalpc.css?v=logicfix1224">
+<link rel="stylesheet" href="css/samtask.css?v=logicfix1224">
+<link rel="stylesheet" href="css/erp-nav.css?v=logicfix1224">
+<link rel="stylesheet" href="css/erp-cats.css?v=logicfix1224">
+<link rel="stylesheet" href="css/erp-v7.css?v=logicfix1224">
+<link rel="stylesheet" href="css/erp-parcel.css?v=logicfix1224">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -625,14 +625,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=init_stock1224"></script>
+<script src="js/erp-nav.js?v=logicfix1224"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=init_stock1224"></script>
-<script src="js/cal.js?v=init_stock1224"></script>
-<script src="js/calui.js?v=init_stock1224"></script>
-<script src="js/samcal.js?v=init_stock1224"></script>
-<script src="js/samcalpc.js?v=init_stock1224"></script>
-<script src="js/samtask.js?v=init_stock1224"></script>
+<script src="js/backend.js?v=logicfix1224"></script>
+<script src="js/cal.js?v=logicfix1224"></script>
+<script src="js/calui.js?v=logicfix1224"></script>
+<script src="js/samcal.js?v=logicfix1224"></script>
+<script src="js/samcalpc.js?v=logicfix1224"></script>
+<script src="js/samtask.js?v=logicfix1224"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -765,7 +765,8 @@ function lotPriceChange(L,p){
   // Preserve the legacy reference on the first manual edit. Never rewrite a ledger row.
   return Object.hasOwn(L,'legacyPrice')?{p}:{p,legacyPrice:actualPrice(L.p)};
 }
-function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+/* 한 번에 수백 건을 만들어도 겹치지 않게 암호학적 난수 12자리(약 60비트)를 붙입니다. */
+function uid(p){let r='';for(const b of crypto.getRandomValues(new Uint8Array(12)))r+='0123456789abcdefghjkmnpqrstvwxyz'[b&31];return p+Date.now().toString(36)+r}
 function uniq(a){return a.filter((v,i)=>v&&a.indexOf(v)===i)}
 function evalExpr(src){
   let s=String(src==null?'':src).replace(/,/g,'').replace(/[×xX]/g,'*').replace(/÷/g,'/').trim();
@@ -2061,6 +2062,14 @@ function lotSheet(){
   return sheetWrap(esc(L.n),esc([CATN[c],isM?meatOf(L.t).label:'',L.o,isM?L.b:''].filter(Boolean).join(' / ')),chipOf(L),h);
 }
 function syncLotForm(){const f=$('#lotForm');if(!f)return;for(const k of ['n','o','v','b','u','p','s','packBox','packKg'])if(f.elements[k])st.sheet.form[k]=f.elements[k].value;for(const k of ['i','m','e'])if(f.elements[k]){const r=parseDateTxt(f.elements[k].value);st.sheet.form[k]=r.iso||f.elements[k].value}}
+/* 원료육만 창고(냉동고·냉장고)별로 재고를 셉니다. 다른 구분에서 원료육으로 바꿀 때
+   이력을 창고별로 나눠도 음수나 실온 기록이 없어야 합니다. DB 트리거 erp_check_lot_category()와 같은 규칙입니다. */
+function meatChangeIssue(L){
+  const bal={F:0,R:0},day=new Map();
+  for(const t of st.txs){if(t.vd||t.l!==L.id||!WHN[t.w])continue;if(t.w==='A')return '실온 입출고 기록이 있는 로트는 원료육으로 바꿀 수 없습니다. 새 로트로 등록하세요.';const k=t.d+'|'+t.w;day.set(k,(day.get(k)||0)+t.q)}
+  for(const k of [...day.keys()].sort()){const w=k.slice(-1);bal[w]=qtyDelta3(bal[w]+day.get(k));if(bal[w]<0)return '원료육으로 바꾸면 '+k.slice(0,10)+' '+ROOM[w]+' 재고가 '+fq(bal[w],unitOf(L))+'이 되어 바꿀 수 없습니다. 새 로트로 등록하세요.'}
+  return '';
+}
 async function saveLot(){
   const L=st.lots.get(st.sheet.id);if(!L||!st.db)return;
   const f=$('#lotForm');clearErrs(f);
@@ -2078,7 +2087,10 @@ async function saveLot(){
   if(E.u!==unitOf(L)&&st.txs.some(t=>t.l===L.id))return fieldErr(f.elements.u,'입출고 이력이 있는 로트의 단위를 바꾸면 기존 수량이 달라집니다. 단위 변경은 허용하지 않습니다.');
   if(E.u!==unitOf(L))ch.u=E.u;
   const spec=readPack(E);if(spec.error)return fieldErr(f.elements.packBox||f.elements.u,spec.error);const before=packSpec(L,unitOf(L));if(spec.box!==before.box)ch.packBox=spec.box;if(spec.kg!==before.kg)ch.packKg=spec.kg;
-  if(E.c!==catOf(L))ch.c=E.c;
+  if(E.c!==catOf(L)){
+    if(E.c==='M'){const issue=meatChangeIssue(L);if(issue){err.textContent=issue;return}}
+    ch.c=E.c;
+  }
   if(E.c!=='M'&&WHN[E.s]&&E.s!==storeOf(L))ch.s=E.s;
   if((E.c==='M'?E.t:'')!==(L.t||''))ch.t=E.c==='M'?E.t:'';
   const pr=String(E.p==null?'':E.p).trim();const p=pr===''?null:evalExpr(pr);
@@ -2388,7 +2400,7 @@ function balancesAt(end){
   }
   rows.sort((a,b)=>(a.c+a.t+a.n+a.e)<(b.c+b.t+b.n+b.e)?-1:1);return rows;
 }
-const REPORT_WIP=true; /* 2026-12-21 분석·마감 준비 중 안내 — 기능을 다시 열 때 false로 되돌리면 아래 기존 화면이 그대로 복원됩니다. */
+const REPORT_WIP=false; /* true로 바꾸면 분석·마감 화면이 '준비 중' 안내로 바뀝니다. */
 function renderReport(){
   if(REPORT_WIP){$('#main').innerHTML=ph('분석·마감','준비 중입니다')+'<section class="card closebox" style="display:block;padding:36px 24px;text-align:center"><h2 class="sec" style="margin:0 0 8px;font-size:18px">준비 중입니다</h2><p class="muted" style="margin:0;font-size:14px">분석·마감 기능은 현재 준비 중입니다.</p></section>';return}
   const m=$('#main');const nd=noData();
@@ -2431,7 +2443,7 @@ function renderReport(){
   const end=lastDay(u.ym);const c=st.closings.get(u.ym);const isPast=end<inventoryToday();
   const ct=c&&c.tot?WHS.filter(w=>c.tot[w]).map(w=>WHN[w]+' '+kg(c.tot[w])+' kg').join(', '):'';
   const closeHtml=c?'<span class="st done">'+ymLabel(u.ym)+' 마감 완료</span><span class="muted small">'+esc((c.at||'').slice(0,10))+(c.by?' '+esc(who(c.by)):'')+(ct?', 월말 원료육 '+esc(ct):'')+'</span>'+(st.canEdit?'<button class="btn sm danger needs-write" data-act="reopen">마감 취소</button>':'')
-    :'<span class="st">'+ymLabel(u.ym)+' 마감 전</span><span class="muted small">'+(isPast?'마감하면 이 달의 전표가 잠기고 월말 재고와 입출고 단가가 저장됩니다.':'이 달이 끝난 뒤 마감하세요.')+'</span>'+(st.db?'<button class="btn sm primary needs-write" data-act="closeMonth">마감하기</button>':'');
+    :'<span class="st">'+ymLabel(u.ym)+' 마감 전</span><span class="muted small">'+(isPast?(st.canEdit?'마감하면 이 달의 전표가 잠기고 월말 재고와 입출고 단가가 저장됩니다.':'마감은 관리자만 할 수 있습니다.'):'이 달이 끝난 뒤 마감할 수 있습니다.')+'</span>'+(st.db&&st.canEdit&&isPast?'<button class="btn sm primary needs-write" data-act="closeMonth">마감하기</button>':'');
   m.innerHTML=ph('분석·마감','월별 출고금액과 수불부, 월 마감')+catBar()+'<div class="toolbar row" style="margin-bottom:12px"><select data-f="report.ym" aria-label="월" style="width:auto">'+months.map(x=>'<option value="'+x+'"'+(x===u.ym?' selected':'')+'>'+ymLabel(x)+'</option>').join('')+'</select>'+(st.ui.cat==='M'?seg('report.wh',[['all','전체'],['F','냉동고'],['R','냉장고']]):'')+
     '<button class="btn sm needs-dl" data-act="xSubul">'+IC.dl+'수불부 내려받기</button><button class="btn sm needs-dl" data-act="xMonthEnd">'+IC.dl+'월말 재고 내려받기</button></div>'+
     '<section class="card closebox" style="margin-bottom:12px">'+closeHtml+'</section>'+head+panels+
@@ -2442,8 +2454,9 @@ function renderReport(){
     '</tbody></table></div>';
 }
 async function closeMonth(){
-  const ym=st.ui.report.ym;const end=lastDay(ym);
-  const ok=await ask(ymLabel(ym)+' 마감',(end>=inventoryToday()?'아직 이 달이 끝나지 않았습니다. ':'')+'월말 재고와 입출고 단가를 저장하고 '+esc(ymLabel(ym))+' 기록을 잠급니다.','','마감하기',false);
+  if(!st.canEdit)return toast('관리자만 마감할 수 있습니다.');
+  const ym=st.ui.report.ym;if(lastDay(ym)>=inventoryToday())return toast('이 달이 끝난 뒤 마감할 수 있습니다.');
+  const ok=await ask(ymLabel(ym)+' 마감','월말 재고와 입출고 단가를 저장하고 '+esc(ymLabel(ym))+' 기록을 잠급니다.','','마감하기',false);
   if(ok==null)return;
   try{await st.db.doc('closings/'+ym).set({ym,at:new Date().toISOString(),by:st.me||''});toast(ymLabel(ym)+' 마감했습니다')}catch(e){toast(errMsg(e))}
 }
@@ -2487,15 +2500,15 @@ function xSubul(){
 }
 function xMonthEnd(){
   const ym=st.ui.report.ym,c0=st.ui.cat;const cl=st.closings.get(ym);
-  const rows0=(cl&&Array.isArray(cl.rows)?cl.rows:balancesAt(lastDay(ym))).filter(r=>c0==='all'||(r.c||'M')===c0);
-  const sheets=[];
-  if(c0==='all'||c0==='M'){
+  const rows0=(cl&&Array.isArray(cl.rows)?cl.rows:balancesAt(lastDay(ym))).filter(r=>c0==='all'||inCat(st.lots.get(r.l)||r));
+  const sheets=[],only=CATN[c0]?c0:'all'; /* 대분류·소분류 탭이면 해당 로트를 구분별 시트에 나눠 담습니다. */
+  if(only==='all'||only==='M'){
     for(const w of ['F','R']){const rows=[['날짜','육류','품목명','원산지','업체명','브랜드','입고일','소비기한','재고','단위','단가(원)','재고금액(원)']];
       rows0.filter(r=>(r.c||'M')==='M'&&r[w]).forEach(r=>rows.push([lastDay(ym),meatOf(r.t).label,r.n,r.o,r.v,r.b,r.i,r.e,r[w],r.u||'kg',r.p||'',r.p?Math.round(r[w]*r.p):'']));
       sheets.push({name:'원료육 '+ROOM[w],rows})}
   }
   for(const c of ['P','S','K']){
-    if(c0!=='all'&&c0!==c)continue;
+    if(only!=='all'&&only!==c)continue;
     const rows=[['날짜','품목명','원산지','업체명','입고일','소비기한','보관방법','재고','단위','단가(원)','재고금액(원)']];
     rows0.filter(r=>r.c===c).forEach(r=>{const q=qtyDelta3((r.F||0)+(r.R||0)+(r.A||0));const so=r.s||WHS.find(w=>r[w])||'A';rows.push([lastDay(ym),r.n,r.o,r.v,r.i,r.e,WHN[so],q,r.u||'',r.p||'',r.p?Math.round(q*r.p):''])});
     sheets.push({name:CATN[c],rows});
@@ -3570,10 +3583,10 @@ erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=init_stock1224"></script>
-<script src="js/erp-cats.js?v=init_stock1224"></script>
-<script src="js/erp-nav7.js?v=init_stock1224"></script>
-<script src="js/erp-v7.js?v=init_stock1224"></script>
-<script src="js/erp-parcel.js?v=init_stock1224"></script>
+<script src="js/erp-v2.js?v=logicfix1224"></script>
+<script src="js/erp-cats.js?v=logicfix1224"></script>
+<script src="js/erp-nav7.js?v=logicfix1224"></script>
+<script src="js/erp-v7.js?v=logicfix1224"></script>
+<script src="js/erp-parcel.js?v=logicfix1224"></script>
 </body>
 </html>

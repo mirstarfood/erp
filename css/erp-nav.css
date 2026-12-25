@@ -269,18 +269,24 @@
    눈 아이콘·접히는 아코디언·2중 팝오버 없음. 모달이 닫혀 있을 때는 아무것도 그리지 않습니다.
    ========================================================================== */
 .mts-dim{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;
-  background:rgba(17,22,30,.42);box-sizing:border-box}
+  background:rgba(17,22,30,.26);box-sizing:border-box}
 body.mts-open{overflow:hidden}
 .mts-panel{width:min(780px,92vw);max-width:780px;height:min(560px,82vh);max-height:82vh;
   display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;outline:none;
   background:#FFFFFF;border:1px solid #E1E5EB;border-radius:12px;color:#283243;font-family:inherit;
   box-shadow:0 24px 60px -20px rgba(17,22,30,.42),0 4px 14px rgba(17,22,30,.08)}
-.mts-head{flex:none;display:flex;align-items:center;gap:8px;padding:16px 16px 8px 20px}
+.mts-head{flex:none;display:flex;align-items:center;gap:8px;padding:16px 16px 8px 20px;
+  cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
 .mts-title{flex:1 1 auto;min-width:0;margin:0;font-size:17px;font-weight:700;line-height:24px;color:#191C22;letter-spacing:-.1px}
 .mts-close{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:7px;background:transparent;color:#7C8798;cursor:pointer}
 .mts-close:hover{background:#F1F4F8;color:#283243}
 .mts-close .i2{width:16px;height:16px;stroke-width:2}
-.mts-tabs{flex:none;display:flex;padding:0 20px;border-bottom:1px solid #E1E5EB}
+.mts-tabs{flex:none;display:flex;padding:0 20px;border-bottom:1px solid #E1E5EB;
+  cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+/* 2026-12-25 (edit_drag1225) — 헤더를 끄는 동안에는 grabbing 커서로 바뀝니다. */
+.mts-panel.mts-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.mts-panel.mts-dragging .mts-head,.mts-panel.mts-dragging .mts-tabs{cursor:grabbing}
+.mts-panel.mts-dragging .mts-head button,.mts-panel.mts-dragging .mts-tabs button{cursor:pointer}
 .mts-tab{position:relative;height:40px;margin:0 4px -1px 0;padding:0 14px;border:0;border-bottom:2px solid transparent;
   background:transparent;color:#6B7586;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
 .mts-tab:hover{color:#283243}

@@ -11,6 +11,11 @@
      [취소]·×·Esc 는 아무것도 저장하지 않고 닫습니다.
    - 재고분류 기본값은 전부 숨김(off)이며, 켜진 항목이 없으면 사이드바 [재고분류] 섹션
      (제목·구분선·`전체`)을 통째로 그리지 않습니다(2026-12-24 stock_def1224 규칙 유지).
+   - 2026-12-25 (edit_drag1225): 팝업의 제목 줄(또는 탭 줄 빈 곳)을 잡고 끌면 팝업을 옮길 수
+     있습니다(버튼·입력칸은 제외, 화면 밖으로 나가지 않게 제한, 창이 줄면 다시 맞춤, 다시 열면 가운데).
+     이름 인라인 수정을 닫을 때 모달 전체를 다시 그리지 않고 그 자리만 되돌려, 수정 중 바로 누른
+     버튼(×·연필·저장·취소)이 한 번에 먹도록 했습니다. 다른 그룹으로 끌어 옮긴 기본 하위 메뉴가
+     새로고침 뒤에도 옮긴 그룹에 남도록 load 의 clean 도 고쳤습니다.
    ===================================================================== */
 (function () {
   "use strict";
@@ -149,7 +154,7 @@
     var id = String(x.id).replace(/[^A-Za-z0-9_]/g, "").slice(0, 32) || "dup";
     return { id: id, k: "link", ic: ICON[x.ic] ? x.ic : "stock", label: cleanLabel(x.label), on: x.on !== false, href: x.href, r: x.r };
   }
-  function nodeFromDef(d, s, used) {
+  function nodeFromDef(d, s, used, placed, kidDef, savedKid) {
     var o = { id: d.id, k: d.k, ic: d.ic, label: cleanLabel(s && s.label) || d.label, on: !(s && s.on === false) };
     if (d.href) o.href = d.href;
     if (d.r) o.r = d.r;
@@ -161,27 +166,38 @@
         var kd = null;
         d.kids.forEach(function (z) { if (z.id === x.id) kd = z; });
         if (kd) {
-          if (seen[kd.id]) return;
-          seen[kd.id] = 1; used[kd.id] = 1;
-          o.kids.push(nodeFromDef(kd, x, used));
+          if (seen[kd.id] || placed[kd.id]) return;
+          seen[kd.id] = 1; placed[kd.id] = 1; used[kd.id] = 1;
+          o.kids.push(nodeFromDef(kd, x, used, placed, kidDef, savedKid));
+        } else if (kidDef[x.id] && !seen[x.id] && !placed[x.id]) {
+          /* 2026-12-25 (edit_drag1225): 다른 그룹으로 끌어 옮긴 기본 하위 메뉴.
+             원래 기본 정의(아이콘·링크)로 그 그룹 안에 복원하고, 원래 그룹에는 다시 넣지 않습니다. */
+          seen[x.id] = 1; placed[x.id] = 1; used[x.id] = 1;
+          o.kids.push(nodeFromDef(kidDef[x.id], x, used, placed, kidDef, savedKid));
         } else if (validDup(x) && !seen[x.id] && !used[x.id]) {
           var nx = dupFromSaved(x);
           if (nx) { seen[nx.id] = 1; used[nx.id] = 1; o.kids.push(nx); }
         }
       });
       d.kids.forEach(function (kd) {
-        if (seen[kd.id]) return;
-        seen[kd.id] = 1; used[kd.id] = 1;
-        o.kids.push(nodeFromDef(kd, null, used));
+        /* 저장값의 다른 그룹으로 옮겨진 기본 하위 메뉴(savedKid)는 원래 그룹에 되살리지 않습니다. */
+        if (seen[kd.id] || placed[kd.id] || savedKid[kd.id]) return;
+        seen[kd.id] = 1; placed[kd.id] = 1; used[kd.id] = 1;
+        o.kids.push(nodeFromDef(kd, null, used, placed, kidDef, savedKid));
       });
     }
     return o;
   }
   function clean(saved) {
-    var def = defaults(), out = [], seen = {}, used = {};
+    var def = defaults(), out = [], seen = {}, used = {}, placed = {}, kidDef = {}, savedKid = {};
     def.forEach(function (z) {
       used[z.id] = 1;
-      if (z.kids) z.kids.forEach(function (k) { used[k.id] = 1; });
+      if (z.kids) z.kids.forEach(function (k) { used[k.id] = 1; kidDef[k.id] = k; });
+    });
+    /* 저장값의 어느 그룹에든 기본 하위 메뉴가 들어 있으면(savedKid) 그 메뉴는 저장된 자리에만 둡니다. */
+    (Array.isArray(saved) ? saved : []).forEach(function (s) {
+      if (!s || !Array.isArray(s.kids)) return;
+      s.kids.forEach(function (k) { if (k && kidDef[k.id]) savedKid[k.id] = 1; });
     });
     (Array.isArray(saved) ? saved : []).forEach(function (s) {
       if (!s || typeof s !== "object") return;
@@ -193,14 +209,14 @@
       if (d) {
         if (seen[d.id]) return;
         seen[d.id] = 1;
-        out.push(nodeFromDef(d, s, used));
+        out.push(nodeFromDef(d, s, used, placed, kidDef, savedKid));
       } else if (validDup(s) && !used[s.id]) {
         var nd = dupFromSaved(s);
         if (nd) { seen[nd.id] = 1; used[nd.id] = 1; out.push(nd); }
       }
     });
     var hadInv = !!seen["g_cat"];
-    def.forEach(function (d) { if (!seen[d.id]) out.push(nodeFromDef(d, null, used)); });
+    def.forEach(function (d) { if (!seen[d.id]) out.push(nodeFromDef(d, null, used, placed, kidDef, savedKid)); });
     /* v22 (invcat1223): 예전에 저장해 둔 메뉴에는 없던 [재고분류]를 재고관리 바로 아래에 끼워 넣습니다.
        (저장된 다른 메뉴 순서·표시는 그대로 지킵니다.) */
     if (!hadInv) {
@@ -382,6 +398,9 @@
   var mDrag = null, mDrop = null;
   var lastDownBtn = false;
   var lastFocus = null;
+  var mtsPos = null;         // 2026-12-25 (edit_drag1225): 헤더를 끌어 옮긴 팝업 위치 {x,y}. null 이면 화면 가운데
+  var mtsDrag = null;        // 헤더를 잡고 끄는 중인 포인터 {id,sx,sy,ox,oy}
+  var mtsDownSelf = false;   // 포인터 누름이 딤(바탕)에서 시작됐는지 — 드래그 뒤 클릭으로 닫히지 않게
 
   function findTop(id) { for (var i = 0; i < mDraft.length; i++) if (mDraft[i].id === id) return mDraft[i]; return null; }
   function findKid(parentId, id) {
@@ -571,6 +590,7 @@
     var loff = mts.querySelector('.mts-list[data-list="off"]');
     var son = lon ? lon.scrollTop : 0, soff = loff ? loff.scrollTop : 0;
     mts.innerHTML = panelHtml();
+    if (mtsPos) applyMtsPos();
     var nlon = mts.querySelector('.mts-list[data-list="on"]');
     var nloff = mts.querySelector('.mts-list[data-list="off"]');
     if (nlon) nlon.scrollTop = son;
@@ -585,6 +605,75 @@
     if (t === mtsTab) return;
     mtsTab = t; mSearch = ""; mAddOpen = false; mDrag = null; mDrop = null;
     renderModal();
+  }
+
+  /* ---------------------------------------------------------------- 헤더를 잡고 팝업 옮기기 (edit_drag1225) */
+  /* 왼쪽/위는 화면 안으로(위 >= 8px, 너비-120px 만큼은 보이게), 오른쪽 아래는
+     최소 120px 가로·60px 세로가 화면에 남도록 묶습니다. 창이 줄어들 때도 이 규칙으로 다시 맞춥니다. */
+  function clampMtsPos(x, y) {
+    var p = mts && mts.querySelector(".mts-panel");
+    var w = p ? (p.offsetWidth || 0) : 0;
+    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    var keepX = Math.min(120, w);
+    var minX = keepX - w, maxX = vw - keepX;
+    if (minX > maxX) minX = maxX = Math.round((vw - w) / 2);
+    var minY = 8, maxY = Math.max(minY, vh - 60);
+    return {
+      x: Math.round(Math.max(minX, Math.min(maxX, x))),
+      y: Math.round(Math.max(minY, Math.min(maxY, y)))
+    };
+  }
+  /* renderModal 로 .mts-panel 이 새로 그려져도 옮긴 위치를 그대로 잡아 줍니다. */
+  function applyMtsPos() {
+    if (!mts || !mtsPos) return;
+    var p = mts.querySelector(".mts-panel");
+    if (!p) return;
+    mtsPos = clampMtsPos(mtsPos.x, mtsPos.y);
+    p.style.position = "fixed";
+    p.style.left = mtsPos.x + "px";
+    p.style.top = mtsPos.y + "px";
+    p.style.margin = "0";
+  }
+  function mtsDragHandle(t) {
+    if (!t || !t.closest) return false;
+    if (t.closest("button,input,select,textarea,a,label")) return false;
+    return !!(t.closest(".mts-head") || t.closest(".mts-tabs"));
+  }
+  function mtsPointerDown(ev) {
+    mtsDownSelf = (ev.target === mts);
+    if (!mts || ev.button !== 0 || ev.isPrimary === false) return;
+    if (!mtsDragHandle(ev.target)) return;
+    var p = mts.querySelector(".mts-panel");
+    if (!p) return;
+    var r = p.getBoundingClientRect();
+    /* 누른 것만으로는 아직 옮기지 않습니다(제목을 그냥 눌러도 위치가 그대로).
+       포인터가 3px 넘게 움직이면 그때 고정 위치로 바꿔 따라갑니다. */
+    mtsDrag = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, ox: Math.round(r.left), oy: Math.round(r.top), moved: false };
+    try { mts.setPointerCapture(ev.pointerId); } catch (e) {}
+  }
+  function mtsPointerMove(ev) {
+    if (!mtsDrag || !mts || ev.pointerId !== mtsDrag.id) return;
+    var dx = ev.clientX - mtsDrag.sx, dy = ev.clientY - mtsDrag.sy;
+    if (!mtsDrag.moved) {
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+      mtsDrag.moved = true;
+      var p = mts.querySelector(".mts-panel");
+      if (p) p.classList.add("mts-dragging");
+    }
+    mtsPos = clampMtsPos(mtsDrag.ox + dx, mtsDrag.oy + dy);
+    applyMtsPos();
+    ev.preventDefault();
+  }
+  function mtsPointerUp(ev) {
+    if (!mtsDrag) return;
+    var id = mtsDrag.id;
+    mtsDrag = null;
+    if (mts && mts.querySelector) {
+      var p = mts.querySelector(".mts-panel");
+      if (p) p.classList.remove("mts-dragging");
+      try { if (mts.hasPointerCapture && mts.hasPointerCapture(id)) mts.releasePointerCapture(id); } catch (e) {}
+    }
   }
 
   /* ---------------------------------------------------------------- 열기 · 닫기 */
@@ -605,6 +694,7 @@
     if (!mts) return;
     if (mts.parentNode) mts.parentNode.removeChild(mts);
     mts = null; mDrag = null; mDrop = null; lastDownBtn = false;
+    mtsPos = null; mtsDrag = null; mtsDownSelf = false;
     document.body.classList.remove("mts-open");
     document.removeEventListener("keydown", modalKeydown, true);
     var lf = lastFocus; lastFocus = null;
@@ -620,6 +710,7 @@
     tDraft = (window.ERPCats && ERPCats.tabs) ? ERPCats.tabs() : [];
     mtsTab = tab === "tabs" ? "tabs" : "side";
     mSearch = ""; mAddOpen = false; mDrag = null; mDrop = null; lastDownBtn = false;
+    mtsPos = null; mtsDrag = null; mtsDownSelf = false;
     mts = document.createElement("div");
     mts.id = "erpMts";
     mts.className = "mts-dim";
@@ -708,7 +799,20 @@
         if (!v) { if (typeof toast === "function") toast("이름을 입력하세요."); }
         else setLabel(l, v);
       }
-      renderModal();
+      /* 2026-12-25 (edit_drag1225): 이름칸을 닫을 때 모달 전체를 다시 그리지 않고
+         그 자리만 글자로 되돌립니다. 그래야 이름 수정 중에 바로 누른 ×·연필·저장·취소
+         버튼이 한 번에 먹습니다(예전에는 blur 가 먼저 모달을 다시 그려 첫 클릭이 사라졌습니다). */
+      var sp = document.createElement("span");
+      sp.className = "mts-name";
+      sp.setAttribute("data-mts-name", "");
+      sp.title = "더블클릭하여 이름 수정";
+      sp.textContent = getLabel(l);
+      if (inp.parentNode) inp.parentNode.replaceChild(sp, inp);
+      if (l.kind === "cat") {
+        var metaEl = row.querySelector(".mts-meta");
+        var c = findCat(l.id);
+        if (metaEl && c) metaEl.textContent = catMeta(c);
+      }
     }
     inp.addEventListener("keydown", function (ev) {
       if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); finish(true); }
@@ -905,10 +1009,15 @@
     el.addEventListener("mousedown", function (ev) {
       lastDownBtn = !!(ev.target.closest && ev.target.closest("button,input,select,textarea"));
     }, true);
+    /* 헤더(제목 줄·탭 줄 빈 곳)를 잡고 끌어 팝업을 옮깁니다. 버튼·입력칸은 드래그 시작에서 제외. */
+    el.addEventListener("pointerdown", mtsPointerDown);
+    el.addEventListener("pointermove", mtsPointerMove);
+    el.addEventListener("pointerup", mtsPointerUp);
+    el.addEventListener("pointercancel", mtsPointerUp);
 
     el.addEventListener("click", function (ev) {
       var t = ev.target;
-      if (t === el) { closeModal(); return; }
+      if (t === el) { if (mtsDownSelf) closeModal(); return; }
       var tabBtn = t.closest ? t.closest("[data-mts-tab]") : null;
       if (tabBtn) { ev.preventDefault(); switchTab(tabBtn.getAttribute("data-mts-tab")); return; }
       var btn = t.closest ? t.closest("[data-mts]") : null;
@@ -1000,7 +1109,10 @@
     var t = ev.target;
     if (t === document || (t && t.closest && t.closest(".erp-nav"))) placeAcctPop();
   }, true);
-  window.addEventListener("resize", function () { if (acctPop) placeAcctPop(); });
+  window.addEventListener("resize", function () {
+    if (acctPop) placeAcctPop();
+    if (mts && mtsPos) applyMtsPos();
+  });
 
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;

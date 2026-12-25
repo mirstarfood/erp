@@ -660,6 +660,11 @@
     return P.queue.filter((q) => q.status === "check" && !q.excluded).length;
   }
   function updateBadges() {
+    if (typeof PARCEL_WIP !== "undefined" && PARCEL_WIP) {
+      /* 택배출고 준비 중(PARCEL_WIP): 대기 건수 배지를 표시하지 않습니다. (index.html renderParcelWip) */
+      document.querySelectorAll(".erp-nav a[data-r='parcel'] .pc-nav-badge,[data-parcel-mm],[data-parcel-tab]").forEach((el) => { el.textContent = ""; el.hidden = true; });
+      return;
+    }
     const n = pendingCount();
     const label = n > 99 ? "99+" : String(n);
     document.querySelectorAll(".erp-nav a[data-r='parcel']").forEach((a) => {
@@ -1240,6 +1245,10 @@
   }
 
   function render() {
+    if (typeof PARCEL_WIP !== "undefined" && PARCEL_WIP) {
+      if (typeof renderParcelWip === "function") renderParcelWip();
+      return;
+    }
     const m = document.getElementById("main");
     if (!m || !st.ui || st.ui.route !== "parcel") return;
     if (!P.shipDate) P.shipDate = todayStr();
@@ -1513,6 +1522,10 @@
      ================================================================ */
   function refresh() {
     if (!st.ui || st.ui.route !== "parcel") return;
+    if (typeof PARCEL_WIP !== "undefined" && PARCEL_WIP) {
+      if (typeof renderParcelWip === "function") renderParcelWip();
+      return;
+    }
     resolveAll();
     if (!isTyping() && !P.picker) render();
   }

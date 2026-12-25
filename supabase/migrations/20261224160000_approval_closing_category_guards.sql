@@ -1,4 +1,4 @@
--- 1) 새 계정은 다시 관리자 승인 대기로 시작합니다. 이미 승인된 계정은 그대로 둡니다.
+-- 1) [2026-12-25 수정] 새 계정은 관리자 승인 없이 바로 사용합니다. (원래 이 파일은 2026-12-24에 새 계정을 'pending' 대기로 되돌렸으나, 같은 날 저녁 사용자 지시로 승인 없이 바로 사용하도록 되돌렸습니다. 운영 DB 변경은 20261225190000_signup_auto_approve.sql)
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare first_user boolean;
@@ -10,12 +10,12 @@ begin
     new.id, new.email,
     coalesce(nullif(trim(new.raw_user_meta_data->>'name'), ''), split_part(new.email, '@', 1)),
     case when first_user then 'admin' else 'staff' end,
-    case when first_user then 'approved' else 'pending' end,
-    case when first_user then now() else null end
+    'approved',
+    now()
   );
   return new;
 end $$;
-alter table public.profiles alter column status set default 'pending';
+alter table public.profiles alter column status set default 'approved';
 
 -- 2) 월 마감은 관리자만, 끝난 달만 할 수 있습니다. (마감 취소는 기존 삭제 정책으로 관리자만 가능)
 -- 스냅샷 트리거(zy_...)보다 먼저 실행되도록 이름을 정했습니다.

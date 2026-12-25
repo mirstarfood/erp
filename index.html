@@ -553,15 +553,15 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=edit_drag1225">
-<link rel="stylesheet" href="css/cal.css?v=edit_drag1225">
-<link rel="stylesheet" href="css/samcal.css?v=edit_drag1225">
-<link rel="stylesheet" href="css/samcalpc.css?v=edit_drag1225">
-<link rel="stylesheet" href="css/samtask.css?v=edit_drag1225">
-<link rel="stylesheet" href="css/erp-nav.css?v=edit_drag1225">
-<link rel="stylesheet" href="css/erp-cats.css?v=edit_drag1225">
-<link rel="stylesheet" href="css/erp-v7.css?v=edit_drag1225">
-<link rel="stylesheet" href="css/erp-parcel.css?v=edit_drag1225">
+<link rel="stylesheet" href="css/erp.css?v=parcel_wip1225">
+<link rel="stylesheet" href="css/cal.css?v=parcel_wip1225">
+<link rel="stylesheet" href="css/samcal.css?v=parcel_wip1225">
+<link rel="stylesheet" href="css/samcalpc.css?v=parcel_wip1225">
+<link rel="stylesheet" href="css/samtask.css?v=parcel_wip1225">
+<link rel="stylesheet" href="css/erp-nav.css?v=parcel_wip1225">
+<link rel="stylesheet" href="css/erp-cats.css?v=parcel_wip1225">
+<link rel="stylesheet" href="css/erp-v7.css?v=parcel_wip1225">
+<link rel="stylesheet" href="css/erp-parcel.css?v=parcel_wip1225">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -630,14 +630,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=stockcheck1225"></script>
+<script src="js/erp-nav.js?v=parcel_wip1225"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=edit_drag1225"></script>
-<script src="js/cal.js?v=edit_drag1225"></script>
-<script src="js/calui.js?v=edit_drag1225"></script>
-<script src="js/samcal.js?v=edit_drag1225"></script>
-<script src="js/samcalpc.js?v=edit_drag1225"></script>
-<script src="js/samtask.js?v=edit_drag1225"></script>
+<script src="js/backend.js?v=parcel_wip1225"></script>
+<script src="js/cal.js?v=parcel_wip1225"></script>
+<script src="js/calui.js?v=parcel_wip1225"></script>
+<script src="js/samcal.js?v=parcel_wip1225"></script>
+<script src="js/samcalpc.js?v=parcel_wip1225"></script>
+<script src="js/samtask.js?v=parcel_wip1225"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -1029,7 +1029,7 @@ function refresh(){
   else if(r==='ledger')updateLedger();
   else if(r==='report')renderReport();
   else if(r==='master'){updateMaster();syncMasterCounts();}
-  else if(r==='parcel'&&window.ERPParcel)ERPParcel.refresh();
+  else if(r==='parcel'){if(PARCEL_WIP)renderParcelWip();else if(window.ERPParcel)ERPParcel.refresh();}
   if(st.sheet&&!st.sheet.editing)renderSheet();
 }
 function syncMasterCounts(){
@@ -2470,6 +2470,12 @@ function balancesAt(end){
   rows.sort((a,b)=>(a.c+a.t+a.n+a.e)<(b.c+b.t+b.n+b.e)?-1:1);return rows;
 }
 const REPORT_WIP=true; /* 분석·마감 준비 중 안내. 기능을 열 때 false로 바꿉니다. */
+const PARCEL_WIP=true; /* 택배출고 준비 중 안내. 기능을 열 때 false로 바꾸면 기존 택배출고 화면(js/erp-parcel.js)이 그대로 돌아옵니다. */
+function renderParcelWip(){
+  /* 분석·마감(REPORT_WIP)과 같은 머리글·카드 모양. 휴대폰에서는 등록 상단 5칸 탭(입고·출고·택배·이동·조정)을 그대로 두고 본문만 준비 중으로 바꿉니다. PC에서는 .e-modes 가 숨겨집니다. */
+  const modeTabs=typeof erpModeTabsHtml==='function'?erpModeTabsHtml('parcel','parcel'):'';
+  $('#main').innerHTML=ph('택배출고','준비 중입니다')+modeTabs+'<section class="card closebox" style="display:block;padding:36px 24px;text-align:center"><h2 class="sec" style="margin:0 0 8px;font-size:18px">준비 중입니다</h2><p class="muted" style="margin:0;font-size:14px">택배출고 기능은 현재 준비 중입니다.</p></section>';
+}
 function renderReport(){
   if(REPORT_WIP){$('#main').innerHTML=ph('분석·마감','준비 중입니다')+'<section class="card closebox" style="display:block;padding:36px 24px;text-align:center"><h2 class="sec" style="margin:0 0 8px;font-size:18px">준비 중입니다</h2><p class="muted" style="margin:0;font-size:14px">분석·마감 기능은 현재 준비 중입니다.</p></section>';return}
   const m=$('#main');const nd=noData();
@@ -2822,7 +2828,7 @@ function renderPage(){
   const r=st.ui.route;hiNav();
   if(r==='cal'||r==='tasks'){if(window.ERPCal)ERPCal.render(r);return}
   if(window.ERPCal)ERPCal.leave();
-  if(r==='parcel'){if(window.ERPParcel)ERPParcel.render();return}
+  if(r==='parcel'){if(PARCEL_WIP){renderParcelWip();return}if(window.ERPParcel)ERPParcel.render();return}
   if(r==='home')renderHome();else if(r==='stock')renderStock();else if(r==='entry')renderEntry();else if(r==='ledger')renderLedger();else if(r==='master')renderMaster();else renderReport();
   document.querySelectorAll('#main .dt').forEach(dtHint);
 }
@@ -3711,10 +3717,10 @@ erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=stockcheck1225"></script>
-<script src="js/erp-cats.js?v=edit_drag1225"></script>
-<script src="js/erp-nav7.js?v=edit_drag1225"></script>
-<script src="js/erp-v7.js?v=stockcheck1225"></script>
-<script src="js/erp-parcel.js?v=stockcheck1225"></script>
+<script src="js/erp-v2.js?v=parcel_wip1225"></script>
+<script src="js/erp-cats.js?v=parcel_wip1225"></script>
+<script src="js/erp-nav7.js?v=parcel_wip1225"></script>
+<script src="js/erp-v7.js?v=parcel_wip1225"></script>
+<script src="js/erp-parcel.js?v=parcel_wip1225"></script>
 </body>
 </html>

@@ -123,7 +123,7 @@ function cancellationPlan(id){
   const rows=pair?[t,pair]:[t],lot=st.lots.get(t.l);
   if(!lot||lot._missing)return {error:'로트 정보를 확인할 수 없습니다.'};
   // Only meat has independent warehouse balances. Other lots follow their current storage.
-  const s=lotStock(lot),unit=unitOf(lot),room=row=>whOfTx(row,lot);
+  const s=lotStock(lot),unit=unitOf(lot),room=row=>catOf(lot)==='M'?row.w:storeOf(lot);
   const preview=[],affected=new Set(rows.map(room));
   const balances=new Map(),removed=new Map();
   for(const row of st.txs){

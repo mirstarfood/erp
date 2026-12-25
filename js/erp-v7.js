@@ -143,7 +143,7 @@
           cell("c", expDday(L)) +
           cell("c", '<span class="wh wh-' + w + '">' + WHN[w] + "</span>") +
           cell("r", num(v, un)) +
-          cell("r", p != null ? nf.format(p) : v7m()) +
+          cell("r", p != null ? stockMoney.format(p) : v7m()) +
           cell("r", p != null ? '<b>' + stockMoney.format(amt) + "</b>" : v7m()) +
           cell("", note ? esc(note) : "", note) +
           "</tr>");
@@ -198,7 +198,7 @@
         cell("c", mgfCell(lot)) +
         cell("c", expDate(lot, "—")) +
         cell("c", expDday(lot)) +
-        cell("r", purchase === "로트별" ? purchase : purchase != null ? nf.format(purchase) + '<span class="v7unit">원</span>' : v7m()) +
+        cell("r", purchase === "로트별" ? purchase : purchase != null ? stockMoney.format(purchase) + '<span class="v7unit">원</span>' : v7m()) +
         cell("r", v7m()) +
         cell("c", stt ? esc(stt) : v7m()) +
         cell("", it && it.memo && it.memo !== CATN[p.c] ? esc(it.memo) : "", it ? it.memo : "") +

@@ -630,7 +630,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=edit_drag1225"></script>
+<script src="js/erp-nav.js?v=stockcheck1225"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
 <script src="js/backend.js?v=edit_drag1225"></script>
 <script src="js/cal.js?v=edit_drag1225"></script>
@@ -764,7 +764,7 @@ function actualPrice(value){
 function priceOf(L){return actualPrice(L?.p)??0}
 function priceLabel(L){
   const p=actualPrice(L?.p);
-  return p==null?'단가 미입력':nf.format(p)+'원/'+unitOf(L);
+  return p==null?'단가 미입력':stockMoney.format(p)+'원/'+unitOf(L);
 }
 function lotPriceChange(L,p){
   // Preserve the legacy reference on the first manual edit. Never rewrite a ledger row.
@@ -773,7 +773,7 @@ function lotPriceChange(L,p){
 /* 한 번에 수백 건을 만들어도 겹치지 않게 암호학적 난수 12자리(약 60비트)를 붙입니다. */
 function uid(p){let r='';for(const b of crypto.getRandomValues(new Uint8Array(12)))r+='0123456789abcdefghjkmnpqrstvwxyz'[b&31];return p+Date.now().toString(36)+r}
 function uniq(a){return a.filter((v,i)=>v&&a.indexOf(v)===i)}
-function evalExpr(src){
+function evalExpr(src,exact=false){
   let s=String(src==null?'':src).replace(/,/g,'').replace(/[×xX]/g,'*').replace(/÷/g,'/').trim();
   if(!s)return null;
   if(!/^[\d\s.+\-*/()]+$/.test(s))return NaN;
@@ -782,7 +782,7 @@ function evalExpr(src){
   const fac=()=>{ws();if(s[i]==='('){i++;const v=ex();ws();if(s[i]!==')')throw 0;i++;return v}if(s[i]==='-'){i++;return -fac()}if(s[i]==='+'){i++;return fac()}return num()};
   const term=()=>{let v=fac();for(;;){ws();if(s[i]==='*'){i++;v*=fac()}else if(s[i]==='/'){i++;const d=fac();if(d===0)throw 0;v/=d}else return v}};
   const ex=()=>{let v=term();for(;;){ws();if(s[i]==='+'){i++;v+=term()}else if(s[i]==='-'){i++;v-=term()}else return v}};
-  try{const v=ex();ws();if(i!==s.length||!Number.isFinite(v)||!Number.isFinite(v*1000))return NaN;return Math.round(v*1000)/1000}catch(e){return NaN}
+  try{const v=ex();ws();if(i!==s.length||!Number.isFinite(v)||!Number.isFinite(v*1000))return NaN;return exact?v:Math.round(v*1000)/1000}catch(e){return NaN}
 }
 /* PC 예상 결과: 입력 중인 식 끝의 미완성 연산자·괄호·소수점을 잠시 떼어 직전 값으로 계산합니다. (예: 27* → 27) */
 function previewExpr(src){
@@ -1310,7 +1310,7 @@ function lotRow(L,v,ws,nested){
   const ch=stockRoom()==='R'&&catOf(L)==='M'?chillTag(L):'';
   const wpill=has.map(w=>'<span class="wh wh-'+w+'">'+WHN[w]+'</span>'+(has.length>1?'<span class="wq">'+kg(s[w])+'</span>':'')).join('');
   const p=actualPrice(L.p);
-  const pb=st.canWrite===false?(p!=null?nf.format(p):'-'):'<button type="button" class="pbtn'+(p!=null?' has':'')+'" data-act="price" data-id="'+esc(L.id)+'" title="단가 입력">'+(p!=null?nf.format(p):'+ 입력')+'</button>';
+  const pb=st.canWrite===false?(p!=null?stockMoney.format(p):'-'):'<button type="button" class="pbtn'+(p!=null?' has':'')+'" data-act="price" data-id="'+esc(L.id)+'" title="단가 입력">'+(p!=null?stockMoney.format(p):'+ 입력')+'</button>';
   return '<div class="lot" role="button" tabindex="0" data-lot="'+esc(L.id)+'" style="--c:var(--c'+catOf(L)+')"><span class="lb"></span>'+
     '<span class="lm">'+(nested?'<b>'+esc(L.o||'원산지 미기재')+'</b>'+(L.b?'<span class="o2">'+esc(L.b)+'</span>':''):chipOf(L)+'<b>'+esc(L.n)+'</b><span class="o">'+esc([L.o,L.b].filter(Boolean).join(' / '))+'</span>')+'</span>'+
     '<span class="c-v">'+(L.v?esc(L.v):'<span class="muted">미기재</span>')+'</span>'+
@@ -1503,9 +1503,15 @@ function openEntryLot1(L,mode,ws){
  const e=st.ui.entry.mode===mode?st.ui.entry:entryDrafts.get(mode);if(e&&e.lot!==L.id)e.boxes='';
  return erpOpenEntryLot(L,mode,ws);
 }
+function exactInput(src,digits){
+  const value=evalExpr(src,true);
+  if(value===null||!Number.isFinite(value))return value;
+  const rounded=Number(value.toFixed(digits));
+  return Math.abs(value-rounded)<=Number.EPSILON*Math.max(1,Math.abs(value))*4?rounded:NaN;
+}
 function entryQuantity(e=st.ui.entry,spec=activePack(e),qSrc){
  const raw=String((qSrc!==undefined?qSrc:e.q)??'').trim(),boxes=String(e.boxes??'').trim();
- const n=raw?evalExpr(raw):0,b=spec.box&&boxes?evalExpr(boxes):0;
+ const n=raw?exactInput(raw,3):0,b=spec.box&&boxes?exactInput(boxes,3):0;
  if(!Number.isFinite(n)||!Number.isFinite(b)||n<0||b<0||(!spec.box&&boxes))return NaN;
  if(!validPackCount(n,spec)||!validPackCount(b,spec))return NaN;
  const q=n+b*spec.box;
@@ -1803,11 +1809,11 @@ function mergeCommittedInventory(patches,replayed){
   }
   recompute();
 }
-async function commitInventory(scope,sig,patches,resultText){
+async function commitInventory(scope,sig,patches,resultText,requestId){
   let p=pendingInventory(scope,sig);
   if(!p){
     if(!patches?.length)throw new Error('등록할 요청이 없습니다.');
-    const id=globalThis.crypto?.randomUUID?.()||uid('request')+uid('req2');
+    const id=requestId||globalThis.crypto?.randomUUID?.()||uid('request')+uid('req2');
     p={id,sig,patches,resultText};
     writeInventoryPending(scope,[...inventoryPendingList(scope),p]);
   }
@@ -1833,6 +1839,10 @@ async function commitInventory(scope,sig,patches,resultText){
   }
   if(!saved?.saved){const e=new Error('저장 결과를 확인할 수 없습니다. 같은 입력으로 다시 저장해 주세요.');e.code='entry_retry_pending';throw e}
   forgetInventory(scope,p);
+  if(saved.replayed&&p.id.startsWith('excel-in-')){
+    // 다른 사용자가 먼저 등록한 경우 임시 전표를 합치지 않고 서버의 이력을 사용한다.
+    return '같은 입고 요청이 이미 처리되었습니다. 입출고내역을 확인하세요.';
+  }
   try{mergeCommittedInventory(p.patches,saved.replayed)}catch(_){schedule()}
   return p.resultText;
 }
@@ -1878,7 +1888,7 @@ async function submitEntry(){
     const issue=lotDateIssue(c,e.date,I.m,I.e);
     if(issue)return fieldErr(issue[0]==='m'?mIn:eIn,issue[1]);
     const q=entryQuantity(e);if(!(q>0))return fieldErr('[data-f="entry.q"]',e.q||e.boxes?'입고 수량·팩·박스 수를 확인하세요.':'입고 수량을 입력하세요.');
-    const p=String(I.p??'').trim()===''?null:evalExpr(I.p);if(p!=null&&(isNaN(p)||p<0))return fieldErr('[data-f="entry.inl.p"]','단가를 숫자로 입력하세요.');
+    const p=String(I.p??'').trim()===''?null:exactInput(I.p,6);if(p!=null&&(isNaN(p)||p<0))return fieldErr('[data-f="entry.inl.p"]','단가를 숫자로 입력하세요.');
     const w=itemWh(it);
     const k=entryKey();
     const L=findLot(k);let lid;
@@ -1891,7 +1901,7 @@ async function submitEntry(){
     if(L.i&&e.date<L.i)return fieldErr(dIn,'작업일이 로트 입고일('+L.i+')보다 빠릅니다.');
     const wh=entryWh(),isM=catOf(L)==='M',w=isM?wh:storeOf(L),cur=availOf(L),un=unitOf(L),where=isM?ROOM[wh]+' 재고':'재고';
     if(e.mode==='adj'){
-      const a=evalExpr(e.actual);if(a==null||!Number.isFinite(a)||a<0||!validPackCount(a,activePack(e)))return fieldErr('[data-f="entry.actual"]',e.actual?'실사 수량을 확인하세요.':'실사 수량을 입력하세요.');
+      const a=exactInput(e.actual,3);if(a==null||!Number.isFinite(a)||a<0||!validPackCount(a,activePack(e)))return fieldErr('[data-f="entry.actual"]',e.actual?'실사 수량을 확인하세요.':'실사 수량을 입력하세요.');
       const dated=stockOnDate(L,e.date,w);
       const diff=qtyDelta3(a-dated);if(!diff)return fieldErr('[data-f="entry.actual"]','해당 날짜의 장부 재고와 같아 조정할 차이가 없습니다.');
       if(!base.nt)return fieldErr('[data-f="entry.nt"]','조정 사유를 입력하세요.');
@@ -1951,9 +1961,9 @@ async function editPrice(id){
   const L=st.lots.get(id);if(!L||L._missing||!st.db)return;const u=unitOf(L);
   const v=await ask('단가 입력','<b>'+esc(L.n)+'</b> '+esc(L.v||'')+' <span class="muted">'+esc(L.i||'')+' 입고분</span><br>현재 재고와 이후 출고에 적용됩니다. 기존 전표의 단가는 바뀌지 않습니다. 비우면 로트 단가를 지웁니다.','단가 (원/'+u+')','저장',false,L.p!=null?String(L.p):'',true);
   if(v==null)return;
-  const s=v.trim();const p=s===''?null:evalExpr(s);
+  const s=v.trim();const p=s===''?null:exactInput(s,6);
   if(p!==null&&(isNaN(p)||p<0)){toast('단가를 숫자로 입력하세요');return}
-  try{await st.db.doc('lots/'+L._doc).update({lots:{[L.id]:lotPriceChange(L,p)}});toast(p!=null?L.n+' 단가를 '+nf.format(p)+'원으로 저장했습니다':'단가를 지웠습니다')}catch(e){toast(errMsg(e))}
+  try{await st.db.doc('lots/'+L._doc).update({lots:{[L.id]:lotPriceChange(L,p)}});toast(p!=null?L.n+' 단가를 '+stockMoney.format(p)+'원으로 저장했습니다':'단가를 지웠습니다')}catch(e){toast(errMsg(e))}
 }
 
 /* ---------- 폐기 처리 (일반 출고와 분리된 경로, 사유 필수) ---------- */
@@ -2020,7 +2030,7 @@ async function saveDisposal(){
   if(!st.seen.lots||!st.seen.led||st.conn==='none')return dpErr('최신 재고가 연결되지 않았습니다. 다시 확인한 뒤 등록하세요.');
   const isM=catOf(L)==='M',w=isM?(d.wh==='R'?'R':'F'):storeOf(L),cur=dpCur(L),un=unitOf(L);
   if(isM&&cur<=1e-9)return dpErr(whEmptyReason(w));
-  const v=evalExpr(d.q);if(v==null||!Number.isFinite(v)||!(v>0))return dpErr('폐기 수량을 확인하세요.');
+  const v=exactInput(d.q,3);if(v==null||!Number.isFinite(v)||!(v>0))return dpErr('폐기 수량을 확인하세요.');
   const packError=packCountError(v,L);if(packError)return dpErr(packError);
   if(v>cur+1e-9)return dpErr((isM?ROOM[w]+' ':'')+'재고('+fq(cur,un)+')보다 많이 폐기할 수 없습니다.');
   const issue=withdrawalIssue(L,w,dr.iso,v);if(issue)return dpErr(issue);
@@ -2111,7 +2121,7 @@ function lotSheet(){
   }else{
     const ws=['F','R'].concat(s.A>1e-9?['A']:[]);
     h+='<div class="facts"><div><span>업체명</span><b>'+(L.v?esc(L.v):'<span class="muted">미기재</span>')+'</b></div><div><span>입고일</span><b>'+esc(L.i||'-')+'</b></div>'+(L.m?'<div><span>제조일</span><b>'+esc(L.m)+'</b></div>':'')+'<div><span>소비기한</span><b>'+esc(L.e||'-')+'</b> '+ddBadge(L.e)+'</div>'+
-      '<div><span>원산지</span><b>'+esc(L.o||'-')+'</b></div>'+(isM?'<div><span>브랜드</span><b>'+esc(L.b||'-')+'</b></div>':'<div><span>보관방법</span><b>'+WHN[so]+'</b></div>')+'<div><span>단가</span><b>'+(p!=null?nf.format(p)+'원/'+esc(un):'<span class="muted">없음</span>')+'</b></div></div>'+
+      '<div><span>원산지</span><b>'+esc(L.o||'-')+'</b></div>'+(isM?'<div><span>브랜드</span><b>'+esc(L.b||'-')+'</b></div>':'<div><span>보관방법</span><b>'+WHN[so]+'</b></div>')+'<div><span>단가</span><b>'+(p!=null?stockMoney.format(p)+'원/'+esc(un):'<span class="muted">없음</span>')+'</b></div></div>'+
       '<div class="stk">'+(isM?ws.map(w=>'<div class="'+w+'"><span>'+ROOM[w]+'</span><b>'+kg(s[w])+'<small>'+esc(un)+'</small></b></div>').join(''):'<div class="'+so+'"><span>재고, '+WHN[so]+' 보관</span><b>'+kg(totOf(L.id))+'<small>'+esc(un)+'</small></b></div>')+'</div>'+
       (packText(totOf(L.id),packSpec(L,un))?'<p class="small muted">'+esc(packText(totOf(L.id),packSpec(L,un)))+'</p>':'')+
       (p&&totOf(L.id)>0?'<p class="small muted" style="margin:-4px 0 14px">재고금액 '+stockMoney.format(stockAmount(totOf(L.id),p))+'원</p>':'')+
@@ -2152,7 +2162,7 @@ async function saveLot(){
   }
   if(E.c!=='M'&&WHN[E.s]&&E.s!==storeOf(L))ch.s=E.s;
   if((E.c==='M'?E.t:'')!==(L.t||''))ch.t=E.c==='M'?E.t:'';
-  const pr=String(E.p==null?'':E.p).trim();const p=pr===''?null:evalExpr(pr);
+  const pr=String(E.p==null?'':E.p).trim();const p=pr===''?null:exactInput(pr,6);
   if(p!=null&&(isNaN(p)||p<0))return fieldErr(f.elements.p,'단가를 숫자로 입력하세요.');
   if(p!==actualPrice(L.p))Object.assign(ch,lotPriceChange(L,p));
   if(ch.n!==undefined&&!ch.n)return fieldErr(f.elements.n,'품목명은 비울 수 없습니다.');
@@ -2232,7 +2242,7 @@ function itemUnitIssue(ex,rec){
 async function saveItem(){
   const f=$('#itemForm');clearErrs(f);syncItemForm();const E=st.sheet.form,id=st.sheet.item;
   if(!String(E.n||'').trim())return fieldErr(f.elements.n,NAME_LABEL[E.c]+'을 입력하세요.');
-  const p=String(E.p==null?'':E.p).trim()===''?null:evalExpr(E.p);if(p!=null&&(isNaN(p)||p<0))return fieldErr(f.elements.p,'기본 단가를 숫자로 입력하세요.');
+  const p=String(E.p==null?'':E.p).trim()===''?null:exactInput(E.p,6);if(p!=null&&(isNaN(p)||p<0))return fieldErr(f.elements.p,'기본 단가를 숫자로 입력하세요.');
   const spec=readPack(E);if(spec.error)return fieldErr(f.elements.packBox||f.elements.u,spec.error);
   const rec={packBox:spec.box,packKg:spec.kg,bigCat:String(E.bigCat||'').trim(),smallCat:String(E.smallCat||'').trim(),code:String(E.code||'').trim(),c:E.c,t:E.c==='M'?E.t:'',n:E.n.trim().replace(/\s*-\s*(냉장|냉동)$/,'-$1'),o:String(E.o||'').trim(),u:E.u,w:E.w||'',v:String(E.v||'').trim(),b:String(E.b||'').trim(),p,memo:String(E.memo||'').trim(),off:!!E.off,by:st.me||'',at:new Date().toISOString()};
   const dup=[...st.items.values()].find(x=>x.id!==id&&(itemKey(x)===itemKey(rec)||(rec.code&&x.code===rec.code)));
@@ -2314,7 +2324,7 @@ function parseItemRow(get){
   const u=get('단위')||(c?DEF_UNIT[c]:'kg');if(!UNITS.includes(u))errs.push('단위를 확인하세요: "'+u+'" ('+UNITS.join(', ')+' 중 하나)');
   const storage=parseStorage(get('보관방법')||get('기본창고'),c),w=storage.w||'';
   if(storage.error)errs.push(storage.error);
-  const pr=get('기본단가');let p=null;if(pr!==''){p=evalExpr(pr);if(p==null||isNaN(p)||p<0){errs.push('기본단가가 숫자가 아닙니다: "'+pr+'"');p=null}}
+  const pr=get('기본단가');let p=null;if(pr!==''){p=exactInput(pr,6);if(p==null||isNaN(p)||p<0){errs.push('기본단가가 숫자가 아닙니다: "'+pr+'"');p=null}}
   return {errs,rec:{code:get('품목코드'),c:c||'',t:c==='M'?t:'',bigCat:get('대분류'),smallCat:get('소분류'),n,o:get('원산지'),u,w,v:get('업체')||get('기본매입처'),b:get('브랜드'),p,memo:get('메모'),off:isOff(get('사용여부'))}};
 }
 function parsePartRow(get){
@@ -3523,7 +3533,7 @@ function txBody(t){
   const f=(lab,val,wide)=>'<div'+(wide?' class="wide"':'')+'><span>'+lab+'</span><b>'+val+'</b></div>';
   return '<p class="bigq '+(t.q>0?'pos':'neg')+'">'+sgn(t.q)+' '+esc(un)+'</p><div class="facts">'+
     f('날짜',esc(dLong(t.d)))+(catOf(L)==='M'?f('창고',esc(ROOM[t.w]||t.w)):f('보관방법',esc(WHN[whOfTx(t,L)])))+f('종류','<span class="kk '+kcls(k)+'">'+esc(k)+'</span>')+
-    f('업체',esc(L.v||'-'))+f('소비기한',esc(L.e||'-')+' '+dd2(L.e))+f(priceSource(t),p!=null?nf.format(p)+'원/'+esc(un):'-')+
+    f('업체',esc(L.v||'-'))+f('소비기한',esc(L.e||'-')+' '+dd2(L.e))+f(priceSource(t),p!=null?stockMoney.format(p)+'원/'+esc(un):'-')+
     (a!=null?f('금액',wonT(a)):'')+(t.k==='출고'?f('출고처',esc(t.to||'-')):'')+(t.dr?f('폐기 사유',esc(t.dr),1):'')+(t.pr?f('생산품목·용도',esc(t.pr)):'')+
     f('작성자',esc(t.by==='import'?'엑셀 이관':(who(t.by)||'-')))+(t.at&&t.by!=='import'?f('등록 시각',esc(localDay(t.at)+' '+new Date(t.at).toTimeString().slice(0,5))):'')+
     (t.nt?f('비고',esc(t.nt),1):'')+
@@ -3701,10 +3711,10 @@ erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=edit_drag1225"></script>
+<script src="js/erp-v2.js?v=stockcheck1225"></script>
 <script src="js/erp-cats.js?v=edit_drag1225"></script>
 <script src="js/erp-nav7.js?v=edit_drag1225"></script>
-<script src="js/erp-v7.js?v=edit_drag1225"></script>
-<script src="js/erp-parcel.js?v=edit_drag1225"></script>
+<script src="js/erp-v7.js?v=stockcheck1225"></script>
+<script src="js/erp-parcel.js?v=stockcheck1225"></script>
 </body>
 </html>

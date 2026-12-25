@@ -412,6 +412,7 @@
     if (!list) return null;
     for (const e of list) {
       if (e.sub === Number(row.subIndex)) return e;
+      if (row.subCount > 1 && e.tx.parcelSub != null && e.tx.parcelProduct === row.fullRaw) continue;
       if (row.itemId && e.tx.parcelItemId && e.tx.parcelItemId === row.itemId) return e;
       if (row.alias && e.alias && e.alias === row.alias) return e;
     }
@@ -533,7 +534,12 @@
       row.reason = "수량 없음 (라벨·증정?) · 제외하거나 수량 입력";
       return row;
     }
-    const q = row.qtyManual ? Number(row.qtyErp) : qtyDelta3(Number(row.qty) * f);
+    const rawQty = row.qtyManual ? Number(row.qtyErp) : Number(row.qty) * f;
+    const q = qtyDelta3(rawQty);
+    if (Number.isFinite(rawQty) && Math.abs(q - rawQty) > 1e-10) {
+      row.qtyErp = null;
+      row.status = "check"; row.reason = "수량은 소수점 셋째 자리까지 입력하세요."; return row;
+    }
     row.qtyErp = Number.isFinite(q) ? q : null;
     if (!(row.qtyErp > 0)) { row.status = "check"; row.reason = "수량을 입력하세요"; return row; }
 
@@ -671,9 +677,9 @@
      업로드 · 대기함 · 규칙 조작
      ================================================================ */
   function ruleFactorOf(row) {
+    if (row.qtyManual && Number(row.qty) > 0 && Number(row.qtyErp) > 0) return round4(Number(row.qtyErp) / Number(row.qty));
     const f = Number(row.factor);
     if (f > 0) return round4(f);
-    if (row.qtyManual && Number(row.qty) > 0 && Number(row.qtyErp) > 0) return round4(Number(row.qtyErp) / Number(row.qty));
     return 0;
   }
   function rememberRow(row) {
@@ -770,13 +776,17 @@
     P.queue = P.queue.map(q => updated.get(q.key) || q);
     /* 대기함에 같은 운송장번호+같은 물품명이 다른 행으로 이미 있으면 중복 */
     const parcelAlias = new Map();
-    for (const q of P.queue) if (!q.superseded) parcelAlias.set(q.parcelNo + "|" + q.alias, q.key);
+    for (const q of P.queue) if (!q.superseded) parcelAlias.set(q.parcelNo + "|" + q.alias, q);
     for (const row of rows) {
       row.dupQueue = false;
       if (row._fromQueue) continue;
       const pk = row.parcelNo + "|" + row.alias;
-      if (parcelAlias.has(pk) && parcelAlias.get(pk) !== row.key) row.dupQueue = true;
-      else parcelAlias.set(pk, row.key);
+      const prior = parcelAlias.get(pk);
+      // 한 셀의 여러 품목은 같은 이름이어도 각각 출고한다. 다른 행의 중복은 계속 차단한다.
+      const sameCell = prior && row.subCount > 1 && prior.sheet === row.sheet &&
+        prior.tableRow === row.tableRow && prior.fullRaw === row.fullRaw;
+      if (prior && prior.key !== row.key && !sameCell) row.dupQueue = true;
+      else parcelAlias.set(pk, row);
     }
     P.prev = {
       fileName: file.name || "업로드",
@@ -816,7 +826,7 @@
     return {
       _id: uid("t"), d: row.shipDate, l: row.lotId, w: row.wh, q: -Number(row.qtyErp),
       k: "출고", to: S(row.recipient) || "택배", pr: "", nt: memo, by: st.me || "", at: now,
-      parcelNo: row.parcelNo, parcelSub: Number(row.subIndex) || 0, parcelAlias: row.alias || "",
+      parcelNo: row.parcelNo, parcelProduct: row.fullRaw, parcelSub: Number(row.subIndex) || 0, parcelAlias: row.alias || "",
       parcelItemId: row.itemId || "", parcelOrder: row.orderNo || ""
     };
   }
@@ -1428,7 +1438,7 @@
       const raw = String(t.value || "").trim();
       row.qtyManual = true;
       if (raw === "") row.qtyErp = null;
-      else { const n = evalExpr(raw); row.qtyErp = n != null && Number.isFinite(n) ? qtyDelta3(n) : null; }
+      else { const n = exactInput(raw,3); row.qtyErp = n != null && Number.isFinite(n) ? n : null; }
       commitDecisions(false, row);
       return;
     }

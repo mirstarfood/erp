@@ -8,9 +8,9 @@
 .v7seg{display:inline-flex;flex:none;align-items:stretch;height:36px;box-sizing:border-box;border:1px solid #D5DAE1;border-radius:6px;overflow:hidden;background:#fff}
 .v7seg button{border:0;border-radius:0;background:#fff;color:#5A6678;font:inherit;font-size:14px;font-weight:600;line-height:1;padding:0 14px;height:34px;box-sizing:border-box;white-space:nowrap;cursor:pointer}
 .v7seg button+button{border-left:1px solid #E0E5EC}
-.v7seg button:hover{background:#F4F7FB}
-.v7seg button[aria-pressed="true"]{background:#E7EEFD;color:#1F54C8;font-weight:700}
-.v7seg button:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+.v7seg button:hover{background:#F7F7F6}
+.v7seg button[aria-pressed="true"]{background:#F7F7F6;color:#141416;font-weight:700}
+.v7seg button:focus-visible{outline:2px solid #141416;outline-offset:-2px}
 
 /* ---------- 2) 데스크탑 표 공통 ---------- */
 .v7tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
@@ -34,8 +34,8 @@
 .v7t td.r{text-align:right}
 .v7t td.c{text-align:center}
 .v7t tbody tr{cursor:pointer}
-.v7t tbody tr:hover{background:#F5F9FF}
-.v7t tbody tr:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
+.v7t tbody tr:hover{background:#F7F7F6}
+.v7t tbody tr:focus-visible{outline:2px solid #141416;outline-offset:-2px}
 .v7t th+th,.v7t td+td{border-left:1px solid #EFF3F8}
 .v7t tbody tr.daysep>td{border-top:1px solid #DCE2EA}
 .v7t .kk,.v7t .wh,.v7t .mt,.v7t .dd{line-height:1.35}
@@ -78,9 +78,9 @@
   border:1px solid #DFE4EB;border-radius:6px;background:#fff;color:#4A5568;font:inherit;font-size:13.5px;font-weight:600;
   text-align:left;cursor:pointer;margin-top:auto}
 .erp-nav .erp-nav-edit .i2{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#7A828F}
-.erp-nav .erp-nav-edit:hover{background:#EEF2F7;color:#2F6AE8;border-color:#C9D6F0}
-.erp-nav .erp-nav-edit:hover .i2{color:#2F6AE8}
-.erp-nav .erp-nav-edit:focus-visible{outline:2px solid #2F6AE8;outline-offset:1px}
+.erp-nav .erp-nav-edit:hover{background:#EEF2F7;color:#141416;border-color:#EDEDEB}
+.erp-nav .erp-nav-edit:hover .i2{color:#141416}
+.erp-nav .erp-nav-edit:focus-visible{outline:2px solid #141416;outline-offset:1px}
 .erp-nav .acct{margin-top:auto!important;padding-top:4px}
 @media (min-width:760px) and (max-width:1023px){
   .erp-nav .erp-nav-edit{flex-direction:column;gap:3px;height:auto;padding:8px 2px;font-size:11px;text-align:center}
@@ -95,7 +95,7 @@
 .v7nav .v7ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .v7nav .v6-row{margin:0;padding:6px 8px 5px}
 .v7nav .v6-row.kid{border-left:3px solid #DCE4F1;margin-left:16px}
-.v7nav .v6-row.group{background:#F7F9FC;border-color:#D8E0EC}
+.v7nav .v6-row.group{background:#F7F7F6;border-color:#D8E0EC}
 .v7nav .v6-row.group .v6-name{font-weight:700}
 .v7nav .v6-row.off{opacity:.55}
 .v7nav .v6-row.dead{background:#FDF6F6}
@@ -181,11 +181,11 @@
   }
   #main > .ph .ph-a .v7seg button + button { border-left:0 }
   #main > .ph .ph-a .v7seg button[aria-pressed="true"] {
-    background:#FFFFFF;color:#1F54C8;font-weight:700;
+    background:#FFFFFF;color:#141416;font-weight:700;
     box-shadow:0 1px 2px rgba(16,24,40,.10);
   }
   @media (hover:hover) {
-    #main > .ph .ph-a .v7seg button:hover { background:rgba(255,255,255,.6);color:#1F54C8 }
+    #main > .ph .ph-a .v7seg button:hover { background:rgba(255,255,255,.6);color:#141416 }
     #main > .ph .ph-a .v7seg button[aria-pressed="true"]:hover { background:#FFFFFF }
   }
   /* 화면 전환과 엑셀 실행 사이의 얇은 세로 구분선 */
@@ -212,12 +212,12 @@
     font-size:14px;font-weight:500;white-space:nowrap;
   }
   #main > .stock-category-tabs button[aria-pressed="true"] {
-    background:transparent;color:#1F54C8;font-weight:700;border-bottom-color:#2F6AE8;
+    background:transparent;color:#141416;font-weight:700;border-bottom-color:#141416;
     text-shadow:none;
   }
   @media (hover:hover) {
-    #main > .stock-category-tabs button:hover { color:#1F54C8 }
-    #main > .stock-category-tabs button[aria-pressed="true"]:hover { color:#1F54C8 }
+    #main > .stock-category-tabs button:hover { color:#141416 }
+    #main > .stock-category-tabs button[aria-pressed="true"]:hover { color:#141416 }
   }
 
   /* ================================================================
@@ -267,7 +267,7 @@
   .v7tools .erp-room-buttons button[aria-pressed="true"],
   .tb1 .erp-room-buttons button[aria-pressed="true"],
   .pcstock .pc-tools-row .erp-room-buttons button[aria-pressed="true"] {
-    background:#EEF4FF;color:#2F6AE8;font-weight:700;box-shadow:none;
+    background:#F7F7F6;color:#141416;font-weight:700;box-shadow:none;
   }
 
   /* 종류 세그먼트(입출고내역)도 같은 규격 */
@@ -294,7 +294,7 @@
   .pcstock .pc-tools-row .seg2.led-kseg button[aria-pressed="true"],
   .led-mtools .seg2.led-kseg button[aria-pressed="true"],
   .led-kwrap .seg2.led-kseg button[aria-pressed="true"] {
-    background:#EEF4FF;color:#2F6AE8;font-weight:700;box-shadow:none;
+    background:#F7F7F6;color:#141416;font-weight:700;box-shadow:none;
   }
 
   /* --- 정렬(소비기한) 상자 --- */
@@ -410,15 +410,15 @@
   }
   .v7tools > .v7tr .b1.v7act .i2 { width:16px;height:16px;flex:none;stroke:currentColor;color:inherit }
   /* 입고 = 파란 계열, 출고 = 흰 상자, 기록 취소 = 붉은 계열 (역할이 한눈에 보이게) */
-  .v7tools > .v7tr .b1.v7act[data-v7act="in"] { border-color:#C9D6F0;background:#F4F8FF;color:#1F54C8 }
+  .v7tools > .v7tr .b1.v7act[data-v7act="in"] { border-color:#EDEDEB;background:#F7F7F6;color:#141416 }
   .v7tools > .v7tr .b1.v7act[data-v7act="out"] { border-color:#D5DAE1;background:#FFFFFF;color:#3A4250 }
   .v7tools > .v7tr .b1.v7act[data-v7act="txvoid"] { border-color:#EBD3D0;background:#FFF7F6;color:#B3261E }
   @media (hover:hover) {
-    .v7tools > .v7tr .b1.v7act:hover { background:#EEF4FF;border-color:#B9CBEC;color:#1F54C8 }
+    .v7tools > .v7tr .b1.v7act:hover { background:#F7F7F6;border-color:#CDCDD2;color:#141416 }
     .v7tools > .v7tr .b1.v7act[data-v7act="txvoid"]:hover { background:#FDECEA;border-color:#E3B4AE;color:#8E1B15 }
   }
   .v7tools > .v7tr .b1.v7act:disabled { opacity:.45;background:#FFFFFF;border-color:#E2E6EC;color:#9AA3B0 }
-  .v7tools > .v7tr .b1.v7act:focus-visible { outline:2px solid #2F6AE8;outline-offset:1px }
+  .v7tools > .v7tr .b1.v7act:focus-visible { outline:2px solid #141416;outline-offset:1px }
 
   /* 입출고내역 쪽은 [로트 보기] [이 기록 취소] 두 개라 라벨 폭을 조금 줄입니다. */
   .v7tools > .v7tr .v7pick b { max-width:150px }
@@ -432,12 +432,12 @@
   /* ================================================================
      2) 데스크탑 표: 행을 고르면 연한 파란 하이라이트
      ================================================================ */
-  .v7t tbody tr.v7sel > td { background:#EDF3FF }
-  .v7t tbody tr.v7sel > td:first-child { box-shadow:inset 3px 0 0 #2F6AE8 }
+  .v7t tbody tr.v7sel > td { background:#F7F7F6 }
+  .v7t tbody tr.v7sel > td:first-child { box-shadow:inset 3px 0 0 #141416 }
   .v7t tbody tr.v7sel > td.v7name,
-  .v7t tbody tr.v7sel .v7name { color:#1F54C8 }
-  .v7t tbody tr.v7sel:hover > td { background:#E7EFFF }
-  .v7t tbody tr.v7sel:focus-visible { outline:2px solid #2F6AE8;outline-offset:-2px }
+  .v7t tbody tr.v7sel .v7name { color:#141416 }
+  .v7t tbody tr.v7sel:hover > td { background:#F7F7F6 }
+  .v7t tbody tr.v7sel:focus-visible { outline:2px solid #141416;outline-offset:-2px }
 
   /* ================================================================
      3) 사이드바 [메뉴 편집]: 맨 위(로고 바로 아래)로 올리고, 품목구분 옆 [편집]은 없앱니다.
@@ -461,17 +461,17 @@
      1) 입고 모달: 위쪽 품목 칸을 누르면 다른 품목을 고를 수 있습니다.
      ================================================================ */
   .ipsel.qe-pick { cursor:pointer }
-  .ipsel.qe-pick:hover { border-color:#1F54C8;background:#EDF3FF }
-  .ipsel.qe-pick:focus-visible { outline:2px solid #2F6AE8;outline-offset:2px }
+  .ipsel.qe-pick:hover { border-color:#141416;background:#F7F7F6 }
+  .ipsel.qe-pick:focus-visible { outline:2px solid #141416;outline-offset:2px }
   /* 칸 안의 [다른 품목] 버튼은 칸 클릭과 같은 일을 합니다(버튼이 먼저 잡힙니다). */
-  .ipsel .b1.qe-chg { height:32px;padding:0 12px;font-size:13px;font-weight:600;color:#1F54C8;border-color:#C9D6F0;background:#FFFFFF }
-  @media (hover:hover) { .ipsel .b1.qe-chg:hover { background:#E7EFFF;border-color:#B9CBEC } }
+  .ipsel .b1.qe-chg { height:32px;padding:0 12px;font-size:13px;font-weight:600;color:#141416;border-color:#EDEDEB;background:#FFFFFF }
+  @media (hover:hover) { .ipsel .b1.qe-chg:hover { background:#F7F7F6;border-color:#CDCDD2 } }
 
   /* 품목 고르기 목록 위의 안내줄: 지금 분류의 품목만 보이는지 + [전체 분류 보기] */
   .qe-pickbar { display:flex;align-items:center;gap:8px;margin:6px 0 0;min-height:26px }
   .qe-pickbar > span { flex:1 1 auto;min-width:0;font-size:12.5px;color:#5A6272;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
   .qe-pickbar > .b1 { flex:none;height:26px;min-height:26px;max-height:26px;padding:0 10px;font-size:12.5px;border-radius:6px;color:#3A4250 }
-  @media (hover:hover) { .qe-pickbar > .b1:hover { background:#EEF4FF;border-color:#B9CBEC;color:#1F54C8 } }
+  @media (hover:hover) { .qe-pickbar > .b1:hover { background:#F7F7F6;border-color:#CDCDD2;color:#141416 } }
 
   /* ================================================================
      2) 완제품·부재료·부자재 표: 열이 12개로 늘어 좁은 PC에서도 글자가 눌리지 않게
@@ -511,12 +511,12 @@
   /* 위쪽 품목 선택 칸: 빈 상태 / 고른 품목 카드 */
   .qe-v12 .qe-selection { min-height:70px; min-width:0; }
   .qe-v12 .qe-selection .ipsel,
-  .qe-v12 .qe-selection .e-select-empty { min-height:70px; padding:10px 12px; gap:10px; border:1px solid #DBE6F8; border-radius:6px; background:#F2F6FD; box-sizing:border-box; font-size:14px; }
+  .qe-v12 .qe-selection .e-select-empty { min-height:70px; padding:10px 12px; gap:10px; border:1px solid #EDEDEB; border-radius:6px; background:#F7F7F6; box-sizing:border-box; font-size:14px; }
   .qe-v12 .qe-selection .ipsel { margin:0; flex-wrap:nowrap; }
   .qe-v12 .qe-selection .ipsel .ipm b { font-size:15px; overflow-wrap:anywhere; }
-  .qe-v12 .qe-selection .e-select-empty { display:flex; align-items:center; width:100%; border:1px dashed var(--work-border,#D9DFE8); background:#F7F9FC; color:#667181; cursor:pointer; text-align:left; font:inherit; font-size:14px; font-weight:500; }
-  .qe-v12 .qe-selection .e-select-empty:hover { border-color:#2F6AE8; background:#F3F7FF; color:#1F54C8; }
-  .qe-v12 .qe-selection .e-select-empty:focus-visible { outline:2px solid #2F6AE8; outline-offset:2px; }
+  .qe-v12 .qe-selection .e-select-empty { display:flex; align-items:center; width:100%; border:1px dashed var(--work-border,#D9DFE8); background:#F7F7F6; color:#667181; cursor:pointer; text-align:left; font:inherit; font-size:14px; font-weight:500; }
+  .qe-v12 .qe-selection .e-select-empty:hover { border-color:#141416; background:#F7F7F6; color:#141416; }
+  .qe-v12 .qe-selection .e-select-empty:focus-visible { outline:2px solid #141416; outline-offset:2px; }
 
   /* 원산지·업체 선택 / 보관 위치: 날짜 두 칸의 짝을 흐트러뜨리지 않게 한 줄 전체에 따로 둡니다. */
   .qe-v12 .qe-extra { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
@@ -566,9 +566,9 @@
     white-space:nowrap;cursor:pointer;box-shadow:none;text-shadow:none;
   }
   .erp-nav .erp-brandrow .erp-nav-edit .i2 { width:12px;height:12px;stroke-width:2;color:#98A0AE }
-  .erp-nav .erp-brandrow .erp-nav-edit:hover { background:#E9EDF3;color:#2F6AE8 }
-  .erp-nav .erp-brandrow .erp-nav-edit:hover .i2 { color:#2F6AE8 }
-  .erp-nav .erp-brandrow .erp-nav-edit:focus-visible { outline:2px solid #2F6AE8;outline-offset:1px }
+  .erp-nav .erp-brandrow .erp-nav-edit:hover { background:#E9EDF3;color:#141416 }
+  .erp-nav .erp-brandrow .erp-nav-edit:hover .i2 { color:#141416 }
+  .erp-nav .erp-brandrow .erp-nav-edit:focus-visible { outline:2px solid #141416;outline-offset:1px }
 
   /* ================================================================
      2) 메뉴 편집 창: 카드 · 입력칸 · 순서 버튼의 테두리를 걷어낸 리스트
@@ -597,7 +597,7 @@
   .v7nav .v7rows > .v6-row.cat {
     border-left:0!important;margin-left:0;padding-left:30px;
   }
-  .v7nav .v7rows > .v6-row:hover { background:#FBFCFE }
+  .v7nav .v7rows > .v6-row:hover { background:#F7F7F6 }
   .v7nav .v7rows > .v6-row.group:hover { background:#F2F5F9 }
   .v7nav .v6-row.off { opacity:.5 }
   .v7nav .v6-top { gap:6px }
@@ -611,8 +611,8 @@
   }
   .v7nav .v6-name::placeholder { font-weight:400;color:#AEB6C2 }
   .v7nav .v6-name:hover { background:#F2F5F9 }
-  .v7nav .v6-name:focus { outline:0;background:#fff;box-shadow:inset 0 0 0 1.5px #A9C2F0 }
-  .v7nav .v6-name:focus-visible { outline:0;box-shadow:inset 0 0 0 1.5px #A9C2F0 }
+  .v7nav .v6-name:focus { outline:0;background:#fff;box-shadow:inset 0 0 0 1.5px #CDCDD2 }
+  .v7nav .v6-name:focus-visible { outline:0;box-shadow:inset 0 0 0 1.5px #CDCDD2 }
   .v7nav .v6-row.group .v6-name { font-weight:700;color:#283243 }
 
   /* 표시 스위치: 테두리 없이 스위치와 글자만 */
@@ -623,7 +623,7 @@
   .v7nav .v6-on:hover { background:#F2F5F9 }
   .v7nav .v6-on .v6-sw { width:28px;height:16px;background:#D3D9E2 }
   .v7nav .v6-on .v6-sw::after { width:12px;height:12px;top:2px;left:2px }
-  .v7nav .v6-on input:checked + .v6-sw { background:#2F6AE8 }
+  .v7nav .v6-on input:checked + .v6-sw { background:#141416 }
   .v7nav .v6-on input:checked + .v6-sw::after { transform:translateX(12px) }
   .v7nav .v6-on em { font-style:normal;font-size:11.5px;font-weight:600;color:#8A94A6 }
   .v7nav .v6-on:hover em { color:#5A6678 }
@@ -635,7 +635,7 @@
     border:0;border-radius:6px;background:transparent;color:#8A94A6;
   }
   .v7nav .v6-ord button svg { width:10px;height:6px;display:block }
-  .v7nav .v6-ord button:hover:not(:disabled) { background:#EAEEF4;color:#2F6AE8;border-color:transparent }
+  .v7nav .v6-ord button:hover:not(:disabled) { background:#EAEEF4;color:#141416;border-color:transparent }
   .v7nav .v6-ord button:disabled { opacity:.28;background:transparent;cursor:default }
 
   /* 카테고리 삭제 ×: 상자 없이 아이콘, 올릴 때만 연한 붉은 바탕 */
@@ -655,7 +655,7 @@
     background:#EFF2F7;color:#4E5765;font-size:12.5px;font-weight:500;
   }
   .v7nav .v6-grp button:hover { background:#E5EAF2 }
-  .v7nav .v6-grp button[aria-pressed="true"] { background:#E1EBFF;color:#1F54C8;font-weight:700 }
+  .v7nav .v6-grp button[aria-pressed="true"] { background:#F7F7F6;color:#141416;font-weight:700 }
   .v7nav .v6-grp button[data-g="G"] { margin-left:4px;background:#F3F0FB;color:#5B47A0 }
   .v7nav .v6-grp button[data-g="G"]:hover { background:#ECE6F9 }
   .v7nav .v6-grp button[data-g="G"][aria-pressed="true"] { background:#E7E0FB;color:#4A3690;font-weight:700 }
@@ -668,9 +668,9 @@
   /* 아래 버튼 줄 */
   .v7nav .v6-add {
     height:36px;border:1px dashed #D9E1EC;border-radius:8px;background:#FAFBFD;
-    color:#3A6ED8;font-size:13.5px;font-weight:600;
+    color:#141416;font-size:13.5px;font-weight:600;
   }
-  .v7nav .v6-add:hover { background:#F2F7FF;border-color:#B9CCF4 }
+  .v7nav .v6-add:hover { background:#F7F7F6;border-color:#CDCDD2 }
   .v7nav .v6-foot { margin-top:12px;padding-top:10px;border-top:1px solid #EEF1F5 }
   .v7nav .v6-note { color:#9AA3B0 }
 }
@@ -708,8 +708,8 @@
     width:14px;height:14px;display:block;stroke:currentColor;fill:none;
     stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
   }
-  .v7nav .v6-dup:hover { background:#EAEEF4;color:#2F6AE8; }
-  .v7nav .v6-dup:focus-visible { outline:2px solid #2F6AE8;outline-offset:1px; }
+  .v7nav .v6-dup:hover { background:#EAEEF4;color:#141416; }
+  .v7nav .v6-dup:focus-visible { outline:2px solid #141416;outline-offset:1px; }
 
   /* 복제한 메뉴 삭제 ×: v13 .v6-del 규격 그대로 보이게 */
   .v7nav .v6-del.v6-dupdel { display:grid; }
@@ -722,7 +722,7 @@
     font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;max-width:170px;
   }
   .v7nav .v6-movegrp:hover { background:#E5EAF2; }
-  .v7nav .v6-movegrp:focus-visible { outline:2px solid #2F6AE8;outline-offset:1px; }
+  .v7nav .v6-movegrp:focus-visible { outline:2px solid #141416;outline-offset:1px; }
 }
 
 
@@ -763,21 +763,21 @@
 
   /* 고른 탭: 진한 파란 알약 */
   #main > .stock-category-tabs button[aria-pressed="true"] {
-    background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF;font-weight:600;
+    background:#141416;border-color:#141416;color:#FFFFFF;font-weight:600;
     box-shadow:none;text-shadow:none;
   }
 
   @media (hover:hover) {
     #main > .stock-category-tabs button:hover {
-      background:#F3F6FB;border-color:#C2CEDF;color:#1F54C8;
+      background:#F7F7F6;border-color:#C2CEDF;color:#141416;
     }
     #main > .stock-category-tabs button[aria-pressed="true"]:hover {
-      background:#2A61D6;border-color:#2A61D6;color:#FFFFFF;
+      background:#141416;border-color:#141416;color:#FFFFFF;
     }
   }
 
   #main > .stock-category-tabs button:focus-visible {
-    outline:2px solid #2F6AE8;outline-offset:2px;
+    outline:2px solid #141416;outline-offset:2px;
   }
 
   /* ================================================================
@@ -834,7 +834,7 @@
   }
   .v7tools .erp-sort.per-set > button:focus-visible,
   .v7tools .erp-sort.per-set > select:focus-visible {
-    outline:2px solid #2F6AE8;outline-offset:-2px;
+    outline:2px solid #141416;outline-offset:-2px;
   }
   @media (hover:hover) {
     .v7tools .erp-sort.per-set > button:hover { background:#F4F6F9 }
@@ -857,10 +857,10 @@
       760~950px 구간은 이미 같은 `main` 기본 셸(padding 0 32px 48px · max-width 1280px)을 쓰므로 그대로 둡니다.
    2) 오른쪽 위 버튼:
       [↑ 엑셀 일괄등록] [↓ 엑셀 다운로드] = 재고현황과 같은 초록 엑셀 버튼
-      [+ 품목 등록] / [+ 거래처 등록]       = 파란 기본 버튼(#2F6AE8)
+      [+ 품목 등록] / [+ 거래처 등록]       = 파란 기본 버튼(#141416)
       높이 36px · 모서리 6px · 글자 14px/600 · 버튼 사이 8px.
    3) 필터 줄:
-      구분 알약(전체 · 원료육 … / 거래처 전체 · 매입처 …) = 재고현황 분류 탭과 같은 파란 알약(#2F6AE8)
+      구분 알약(전체 · 원료육 … / 거래처 전체 · 매입처 …) = 재고현황 분류 탭과 같은 파란 알약(#141416)
       검색창·체크박스 = 재고현황과 같은 34px.
    4) 품목코드 열(0000000649)은 white-space:nowrap 으로 절대 줄바꿈하지 않습니다. */
 
@@ -894,7 +894,7 @@
     outline:2px solid #167648;outline-offset:1px;
   }
 
-  /* [+ 품목 등록] / [+ 거래처 등록]: 파란 기본 버튼(#2F6AE8) · 36px · 모서리 6px · 14px/600 */
+  /* [+ 품목 등록] / [+ 거래처 등록]: 파란 기본 버튼(#141416) · 36px · 모서리 6px · 14px/600 */
   #main:has(#masterBody) > .ph .ph-a .b1.p {
     height:36px;min-height:36px;max-height:36px;box-sizing:border-box;
     padding:0 14px;
@@ -919,19 +919,19 @@
     transition:background .12s ease,border-color .12s ease,color .12s ease;
   }
   #main:has(#masterBody) > .tb1 .chiprow button[aria-pressed="true"] {
-    background:#2F6AE8;border-color:#2F6AE8;color:#FFFFFF;font-weight:600;
+    background:#141416;border-color:#141416;color:#FFFFFF;font-weight:600;
     box-shadow:none;text-shadow:none;
   }
   @media (hover:hover) {
     #main:has(#masterBody) > .tb1 .chiprow button:hover {
-      background:#F3F6FB;border-color:#C2CEDF;color:#1F54C8;
+      background:#F7F7F6;border-color:#C2CEDF;color:#141416;
     }
     #main:has(#masterBody) > .tb1 .chiprow button[aria-pressed="true"]:hover {
-      background:#2A61D6;border-color:#2A61D6;color:#FFFFFF;
+      background:#141416;border-color:#141416;color:#FFFFFF;
     }
   }
   #main:has(#masterBody) > .tb1 .chiprow button:focus-visible {
-    outline:2px solid #2F6AE8;outline-offset:2px;
+    outline:2px solid #141416;outline-offset:2px;
   }
 
   #main:has(#masterBody) > .tb1 .srch { height:34px;min-height:34px;max-height:34px }
@@ -1049,19 +1049,19 @@
     box-shadow:none;text-shadow:none;
   }
   #main > .stock-category-tabs button[aria-pressed="true"] {
-    background:transparent;color:#1F54C8;font-weight:700;
-    border-bottom-color:#2F6AE8;box-shadow:none;text-shadow:none;
+    background:transparent;color:#141416;font-weight:700;
+    border-bottom-color:#141416;box-shadow:none;text-shadow:none;
   }
   @media (hover:hover) {
     #main > .stock-category-tabs button:hover {
-      background:transparent;border-bottom-color:#B9CCF4;color:#1F54C8;
+      background:transparent;border-bottom-color:#CDCDD2;color:#141416;
     }
     #main > .stock-category-tabs button[aria-pressed="true"]:hover {
-      background:transparent;border-bottom-color:#2F6AE8;color:#1F54C8;
+      background:transparent;border-bottom-color:#141416;color:#141416;
     }
   }
   #main > .stock-category-tabs button:focus-visible {
-    outline:2px solid #2F6AE8;outline-offset:-2px;
+    outline:2px solid #141416;outline-offset:-2px;
   }
 
   /* ================================================================
@@ -1219,10 +1219,10 @@
 .qe-whro b{font-variant-numeric:tabular-nums}
 .qe-v12 .qe-form .f .seg2.qe-wh{display:inline-flex;height:38px;max-width:100%;margin-top:6px}
 .qe-v12 .qe-form .f .seg2.qe-wh button{height:36px;min-height:36px;padding:0 12px;font-size:13.5px;font-weight:600}
-.qe-v12 .qe-form .f .seg2.qe-wh button[aria-pressed="true"]{background:#2F6AE8;color:#fff}
+.qe-v12 .qe-form .f .seg2.qe-wh button[aria-pressed="true"]{background:#141416;color:#fff}
 .sheet.qe .f .seg2.qe-wh{display:inline-flex;height:38px;max-width:100%}
 .sheet.qe .f .seg2.qe-wh button{height:36px;min-height:36px;padding:0 12px;font-size:13.5px;font-weight:600}
-.sheet.qe .f .seg2.qe-wh button[aria-pressed="true"]{background:#2F6AE8;color:#fff}
+.sheet.qe .f .seg2.qe-wh button[aria-pressed="true"]{background:#141416;color:#fff}
 
 
 /* ===== v20: 900~1199px 좁은 PC 툴바 높이 고정 (보조 버튼 접기) ===== */
@@ -1690,40 +1690,40 @@
    디자인 개선 (refine1226): PC 재고현황. 760px 미만은 적용하지 않습니다.
    ===================================================================== */
 @media (min-width:760px){
-  #main.v7desk:has(#v7Body){--rf-ink:#141416;--rf-sub:#6b6b70;--rf-faint:#9a9aa0;--rf-line:#ececee;--rf-wash:#f7f7f6;--rf-hot:#c8361d;
+  #main.v7desk:has(#v7Body,#v7LBody){--rf-ink:#141416;--rf-sub:#6b6b70;--rf-faint:#9a9aa0;--rf-line:#ececee;--rf-wash:#f7f7f6;--rf-hot:#c8361d;
     font-family:Pretendard,Inter,"Noto Sans KR",sans-serif;color:var(--rf-ink);letter-spacing:-.011em;padding:24px 32px 14px}
-  #main.v7desk:has(#v7Body)>.ph h1{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--rf-ink)}
-  #main.v7desk:has(#v7Body)>.ph p{display:none}
+  #main.v7desk:has(#v7Body,#v7LBody)>.ph h1{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--rf-ink)}
+  #main.v7desk:has(#v7Body,#v7LBody)>.ph p{display:none}
   #main.v7desk>.rf-sum{flex:none;display:flex;flex-wrap:wrap;gap:12px 52px;padding:4px 0 18px}
   .rf-sum small{display:block;font-size:13px;color:var(--rf-sub);margin-bottom:2px}
   .rf-sum strong{font-size:26px;font-weight:600;letter-spacing:-.025em}
   .rf-sum em{font-style:normal;font-size:14px;font-weight:500;color:var(--rf-faint);margin-left:4px}
   .rf-sum .over small,.rf-sum .over strong,.rf-sum .over em{color:var(--rf-hot)}
-  #main.v7desk:has(#v7Body) .stock-category-tabs button[aria-current="page"],
-  #main.v7desk:has(#v7Body) .stock-category-tabs button[aria-pressed="true"]{color:var(--rf-ink);background:transparent;border-bottom-color:var(--rf-ink)}
-  #main.v7desk:has(#v7Body) .v7tools{background:transparent;border:0;padding-left:0;padding-right:0}
-  #main.v7desk:has(#v7Body) .v7tools .v7act[data-v7act="in"]{background:var(--rf-ink);border-color:var(--rf-ink);color:#fff}
+  #main.v7desk:has(#v7Body,#v7LBody) .stock-category-tabs button[aria-current="page"],
+  #main.v7desk:has(#v7Body,#v7LBody) .stock-category-tabs button[aria-pressed="true"]{color:var(--rf-ink);background:transparent;border-bottom-color:var(--rf-ink)}
+  #main.v7desk:has(#v7Body,#v7LBody) .v7tools{background:transparent;border:0;padding-left:0;padding-right:0}
+  #main.v7desk:has(#v7Body,#v7LBody) .v7tools .v7act[data-v7act="in"]{background:var(--rf-ink);border-color:var(--rf-ink);color:#fff}
 
-  #main.v7desk #v7Body .v7t{font-size:14px}
-  #main.v7desk #v7Body .v7t th{background:#fff;border-left:0;border-right:0;border-bottom:1px solid var(--rf-line);color:var(--rf-faint);font-size:12px;font-weight:500}
-  #main.v7desk #v7Body .v7t tbody td{border-left:0;border-right:0;border-bottom:1px solid var(--rf-line);color:var(--rf-sub);height:44px}
-  #main.v7desk #v7Body .v7t.all tbody td{height:58px}
-  #main.v7desk #v7Body .v7t .v7name{color:var(--rf-ink);font-weight:600;font-size:15px}
-  #main.v7desk #v7Body .v7t td.r{color:var(--rf-ink);font-size:16px}
-  #main.v7desk #v7Body .v7t td.r b{font-weight:600}
-  #main.v7desk #v7Body .v7t tr.v7sel td{background:var(--rf-wash)}
-  #main.v7desk #v7Body .v7t tr.v7sel td:first-child{box-shadow:inset 2px 0 var(--rf-ink)}
-  #main.v7desk #v7Body .v7wrap.hstock{border:0;border-radius:0}
-  #main.v7desk #v7Body .v7t .wh,#main.v7desk #v7Body .v7t .mchip,#main.v7desk #v7Body .v7t .cchip,#main.v7desk #v7Body .v7t td:first-child>span:not(.v7name):not(.v7sub):not(.rf-who),#main.v7desk #v7Body .v7t.all td:nth-child(2)>span{
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t{font-size:14px}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t th{background:#fff;border-left:0;border-right:0;border-bottom:1px solid var(--rf-line);color:var(--rf-faint);font-size:12px;font-weight:500}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t tbody td{border-left:0;border-right:0;border-bottom:1px solid var(--rf-line);color:var(--rf-sub);height:44px}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t.all tbody td{height:58px}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t .v7name{color:var(--rf-ink);font-weight:600;font-size:15px}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t td.r{color:var(--rf-ink);font-size:16px}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t td.r b{font-weight:600}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t tr.v7sel td{background:var(--rf-wash)}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t tr.v7sel td:first-child{box-shadow:inset 2px 0 var(--rf-ink)}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7wrap{border:0;border-radius:0}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t .wh,#main.v7desk :is(#v7Body,#v7LBody) .v7t .mchip,#main.v7desk :is(#v7Body,#v7LBody) .v7t .cchip,#main.v7desk :is(#v7Body,#v7LBody) .v7t td:first-child>span:not(.v7name):not(.v7sub):not(.rf-who),#main.v7desk :is(#v7Body,#v7LBody) .v7t.all td:nth-child(2)>span{
     background:transparent;border:0;padding:0;color:var(--rf-sub);font-size:13px;font-weight:500}
-  #main.v7desk #v7Body .v7t .dd2{background:transparent;border:0;padding:0;color:var(--rf-ink);font-weight:600}
-  #main.v7desk #v7Body .v7t .dd2.expired,#main.v7desk #v7Body .v7t .dd2.over{color:var(--rf-hot)}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t .dd2{background:transparent;border:0;padding:0;color:var(--rf-ink);font-weight:600}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t .dd2.expired,#main.v7desk :is(#v7Body,#v7LBody) .v7t .dd2.over{color:var(--rf-hot)}
   .v7t .rf-who{display:block;font-size:13px;color:var(--rf-sub);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rf-due{display:grid;grid-template-columns:60px auto;column-gap:8px}
   .rf-due b{font-weight:600;color:var(--rf-ink)}
   .rf-due.over,.rf-due.over b{color:var(--rf-hot)}
 
-  #main.v7desk #v7Body .v7t.all{min-width:0}
+  #main.v7desk :is(#v7Body,#v7LBody) .v7t.all{min-width:0}
   .rf-panel{display:none}
 }
 @media (min-width:1280px){
@@ -1744,4 +1744,15 @@
   .rf-acts{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:auto;padding-top:16px;position:sticky;bottom:0;background:#fff}
   .rf-acts .b1{justify-content:center;height:40px}
   .rf-acts .b1.rf-pri{background:var(--rf-ink);border-color:var(--rf-ink);color:#fff}
+}
+/* 입출고내역(전체): 두 줄 품목 표시 + 오른쪽 상세 */
+@media (min-width:760px){
+  #main.v7desk #v7LBody .v7t.all{min-width:0;table-layout:fixed;width:100%}
+  #main.v7desk #v7LBody .v7t.all tbody td{height:54px}
+}
+@media (min-width:1280px){
+  #main.v7desk>#v7LBody:has(.rf-panel){display:grid;grid-template-columns:minmax(0,1fr) 264px;grid-template-rows:minmax(0,1fr) auto;column-gap:20px;overflow:hidden}
+  #main.v7desk #v7LBody:has(.rf-panel)>.v7wrap.wl{grid-column:1;grid-row:1;overflow:auto;width:auto;min-width:0;min-height:0}
+  #main.v7desk #v7LBody:has(.rf-panel)>.v7foot{grid-column:1;grid-row:2}
+  #main.v7desk #v7LBody>.rf-panel{grid-column:2;grid-row:1 / span 2}
 }

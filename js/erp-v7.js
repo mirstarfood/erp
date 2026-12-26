@@ -302,10 +302,9 @@
     '<thead><tr><th>날짜</th><th>입출구분</th><th>품목코드</th><th>품목명</th><th>규격</th><th class="c">단위</th>' +
     '<th class="r">수량</th><th>출고처/용도</th><th>비고</th></tr></thead>'];
 
-  var HEAD_LA = ['<col style="width:6.6%"><col style="width:6.4%"><col style="width:5.5%"><col style="width:24%">' +
-    '<col style="width:14.5%"><col style="width:9.5%"><col style="width:9%"><col style="width:24.5%">',
-    '<thead><tr><th>날짜</th><th>입출구분</th><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">창고</th>' +
-    '<th class="r">수량</th><th>출고처/비고</th></tr></thead>'];
+  var HEAD_LA = ['<col style="width:76px"><col style="width:56px"><col><col style="width:60px"><col style="width:52px">' +
+    '<col style="width:104px"><col style="width:17%">',
+    '<thead><tr><th>날짜</th><th>구분</th><th>품목</th><th>분류</th><th>창고</th><th class="r">수량</th><th>출고처/비고</th></tr></thead>'];
 
   function kcell(k) {
     return '<span class="kk ' + kcls(k) + '">' + esc(k) + "</span>";
@@ -374,10 +373,10 @@
       out.push('<tr class="' + (sep && out.length ? "daysep " : "") + (t.vd ? "v7void" : "") + '" data-tx="' + esc(t.id) + '" tabindex="0">' +
         cell("c", fd(t.d)) +
         cell("", kcell(kindOf(t))) +
+        cell("", '<span class="v7name">' + esc(L.n || "?") + "</span>" + (spec ? ' <span class="v7sub">(' + esc(spec) + ")</span>" : "") +
+          '<span class="rf-who">' + (who ? esc(who) : "—") + "</span>", [L.n, who].filter(Boolean).join(" · ")) +
         cell("", c === "M" && L.t ? mchip(L.t) : cchip(c)) +
-        cell("", '<span class="v7name">' + esc(L.n || "?") + "</span>" + (spec ? ' <span class="v7sub">(' + esc(spec) + ")</span>" : "")) +
-        cell("", who ? esc(who) : v7m(), who) +
-        cell("c", '<span class="wh wh-' + esc(w) + '">' + (mvDir(kindOf(t)) || WHN[w] || "") + "</span>") +
+        cell("", '<span class="wh wh-' + esc(w) + '">' + (mvDir(kindOf(t)) || WHN[w] || "") + "</span>") +
         cell("r", inOut(kindOf(t), t.q, un)) +
         cell("", esc([destOf(t), noteOfTx(t)].filter(Boolean).join(" · "))) +
         "</tr>");
@@ -580,7 +579,7 @@
     var kind = kinds.length === 0 ? kindOfCat() : kinds.length === 1 ? kinds[0] : seen.M ? "ALL" : "X";
     var body;
     if (!shown.length) {
-      var cols = kind === "M" ? 13 : kind === "ALL" ? 8 : 9;
+      var cols = kind === "M" ? 13 : kind === "ALL" ? 7 : 9;
       body = '<div class="v7wrap wl"><table class="v7t led"><tbody><tr class="v7none"><td colspan="' + cols + '">' +
         (u.q.trim() || fCount("ledger") ? "조건에 맞는 기록이 없습니다." : "이 기간의 기록이 없습니다. 기간을 넓혀 보세요.") + "</td></tr></tbody></table></div>";
     } else if (kind === "M") {
@@ -594,7 +593,7 @@
       (rows.length ? " · " + fd(rows[rows.length - 1].d) + " ~ " + fd(rows[0].d) : "") + "</span>" +
       (rows.length > shown.length ? '<button type="button" class="more1" data-act="more" data-k="ledger">' + (rows.length - shown.length) + "건 더 보기</button>" : "") +
       "</div>";
-    box.innerHTML = body + foot;
+    box.innerHTML = body + foot + (kind === "ALL" ? '<aside class="rf-panel" id="rfLedPanel" aria-label="선택한 기록 상세"></aside>' : "");
     applyLedgerSel();
     return true;
   }
@@ -709,6 +708,28 @@
   function paintLedgerActs() {
     var b = $("#v7LedActs");
     if (b) b.innerHTML = ledgerActsHtml();
+    paintLedgerPanel();
+  }
+
+  /* 고른 기록의 상세. 버튼은 툴바의 [로트 보기] [이 기록 취소]와 같은 동작·같은 조건입니다. */
+  function paintLedgerPanel() {
+    var box = $("#rfLedPanel");
+    if (!box) return;
+    var t = txOf(selTx);
+    if (!t) { box.innerHTML = '<p class="rf-empty">표에서 기록을 고르면<br>상세가 여기에 표시됩니다.</p>'; return; }
+    var L = st.lots.get(t.l) || {}, un = unitOf(L), w = whOfTx(t, L), p = txPrice(t);
+    var canVoid = !!(!t.vd && t.k !== "기초" && !locked(t.d) && st.canWrite !== false);
+    function row(k, v) { return "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>"; }
+    box.innerHTML = "<h2>" + esc(L.n || "?") + "</h2>" +
+      '<p class="rf-who">' + esc([S(L.v), S(L.o), S(L.b)].filter(Boolean).join(" · ") || "—") + "</p>" +
+      '<p class="rf-big">' + sgn(t.q) + "<em>" + esc(un) + "</em></p>" +
+      '<p class="rf-who">' + esc(kindOf(t)) + (t.vd ? " · 취소됨" : "") + "</p>" +
+      "<dl>" + row("날짜", fd(t.d)) + row("창고", esc(WHN[w] || "—")) +
+      row("출고처/용도", esc(destOf(t) || "—")) + row("비고", esc(noteOfTx(t) || "—")) +
+      row("단가", p != null ? stockMoney.format(p) + "원" : "미등록") +
+      row("금액", p != null ? stockMoney.format(stockAmount(Math.abs(t.q), p)) + "원" : "—") + "</dl>" +
+      '<div class="rf-acts"><button type="button" class="b1" data-v7act="txlot">로트 보기</button>' +
+      '<button type="button" class="b1 needs-write" data-v7act="txvoid"' + (canVoid ? "" : " disabled") + ">이 기록 취소</button></div>";
   }
 
   /* 재고현황 오른쪽 끝: [선택: 품목명] [입고] [출고]

@@ -228,33 +228,18 @@
 .erp-acct-pop button:hover .i2{color:#1F54C8}
 
 /* ==========================================================================
-   2026-12-24 (edit_2col1224) — 상단 분류 탭 설정 연필 버튼
-   PC(≥760px) 재고현황·입출고내역 상단 탭 줄 맨 오른쪽 끝의 작은 연필 버튼.
-   누르면 통합 설정 창 [메뉴·탭 설정](js/erp-nav7.js)이 `상단 탭` 탭으로 열립니다.
-   기본 상태(5개 탭)에서는 버튼 하나만 더해질 뿐 탭 높이·글자 크기는 그대로입니다.
+   2026-12-24 (edit_2col1224) — 상단 분류 탭 균등 채움 (.tab-editable)
+   2026-12-26 (no_pencil1226) — 오른쪽 끝 연필 버튼(.sct-edit) 제거. 탭 설정은
+   사이드바 아래 톱니바퀴 → [메뉴편집] → [메뉴·탭 설정] 창의 `상단 탭`에서 합니다.
    ========================================================================== */
 @media (min-width:760px){
   #main > .stock-category-tabs.tab-editable{display:flex;align-items:stretch;gap:2px}
   #main > .stock-category-tabs.tab-editable > button[data-act]{flex:1 1 0;min-width:0;width:auto;padding:0 8px;text-align:center;overflow:hidden;text-overflow:ellipsis}
-  #main > .stock-category-tabs.tab-editable > button.sct-edit{
-    flex:0 0 32px;width:32px;min-width:32px;height:44px;min-height:44px;padding:0;margin:0;
-    display:inline-flex;align-items:center;justify-content:center;
-    border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;
-    background:transparent;color:#8A94A6;cursor:pointer;
-    transition:background .12s,color .12s;
-  }
-  #main > .stock-category-tabs.tab-editable > button.sct-edit:hover{background:#F0F4FA;color:#1F54C8}
-  #main > .stock-category-tabs.tab-editable > button.sct-edit[aria-expanded="true"]{background:#EEF4FF;color:#1F54C8}
-  #main > .stock-category-tabs.tab-editable > button.sct-edit:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
-  #main > .stock-category-tabs.tab-editable > button.sct-edit .i2{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   /* 탭이 5개를 넘으면(탭 편집으로 켠 경우) 글자를 줄이거나 넘치게 하지 않고
-     내용 폭만큼 두고 가로 스크롤로 이어 보게 합니다. 연필 버튼은 오른쪽에 고정. */
+     내용 폭만큼 두고 가로 스크롤로 이어 보게 합니다. */
   #main > .stock-category-tabs.tab-editable.many{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
   #main > .stock-category-tabs.tab-editable.many::-webkit-scrollbar{display:none}
   #main > .stock-category-tabs.tab-editable.many > button[data-act]{flex:1 0 auto;padding:0 12px;overflow:visible;text-overflow:clip;white-space:nowrap}
-  #main > .stock-category-tabs.tab-editable.many > button.sct-edit{position:sticky;right:0;z-index:2;background:#FFFFFF;box-shadow:-8px 0 8px -6px rgba(255,255,255,.95)}
-  #main > .stock-category-tabs.tab-editable.many > button.sct-edit:hover{background:#F0F4FA}
-  #main > .stock-category-tabs.tab-editable.many > button.sct-edit[aria-expanded="true"]{background:#EEF4FF}
 }
 /* 재고분류 필터 선택 표시(2026-12-24): 화면 선택(파란 배경·왼쪽 막대)과 확실히 구분되는 보조 표시 —
    배경 없이 글자만 굵게 + 오른쪽 작은 파란 점(5px). 재고현황·입출고내역 화면일 때만 켜집니다. */
@@ -264,8 +249,7 @@
 
 /* ==========================================================================
    2026-12-24 (edit_2col1224) — 통합 설정 창 [메뉴·탭 설정] (좌우 2단)
-   사이드바 맨 아래 톱니바퀴 → [메뉴편집](사이드바 탭) /
-   재고현황·입출고내역 상단 탭 끝 연필 아이콘(상단 탭 탭)에서 같은 모달이 열립니다.
+   사이드바 맨 아래 톱니바퀴 → [메뉴편집] → 사이드바 탭 / 상단 탭 탭에서 설정합니다.
    눈 아이콘·접히는 아코디언·2중 팝오버 없음. 모달이 닫혀 있을 때는 아무것도 그리지 않습니다.
    ========================================================================== */
 .mts-dim{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;

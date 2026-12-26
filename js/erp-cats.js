@@ -8,7 +8,7 @@
      (항목이 하나도 켜져 있지 않으면 섹션 제목·구분선·`전체`까지 통째로 숨깁니다 — js/erp-nav7.js renderNav)
    - 상단 분류 탭(재고현황·입출고내역)은 별도 순서/표시 설정(erp.tabs11)을 쓰며
      기본은 전체 · 원료육 · 완제품 · 부재료 · 부자재(5개) 그대로입니다.
-   - 오른쪽 끝 연필 아이콘을 누르면 통합 설정 창 [메뉴·탭 설정](js/erp-nav7.js)이 `상단 탭` 탭으로 열립니다.
+   - 상단 탭 설정은 사이드바 아래 톱니바퀴 → [메뉴편집] → 통합 설정 창 [메뉴·탭 설정](js/erp-nav7.js)의 `상단 탭` 탭에서 합니다(2026-12-26 상단 탭 오른쪽 연필 버튼 제거).
    - 저장은 이 브라우저의 localStorage에만 씁니다. 원격 저장소·운영 Supabase는 건드리지 않습니다.
    ===================================================================== */
 (function () {
@@ -514,11 +514,7 @@
     return '<nav class="' + base + ' mtabs' + (mtabStuck[scope] ? " is-stuck" : "") + (mtabOpen[scope] ? " ms-open" : "") + '" data-mtab="' + scope + '"' + inner.attr + ">" + inner.btns + mtabExtra(scope) + "</nav>";
   }
 
-  /* ---------------------------------------------------------------- 상단 분류 탭 + 설정 연필 버튼 */
-  var TAB_EDIT_SVG = '<svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.4 8.8a1.5 1.5 0 0 0 0-2.1l-2.1-2.1a1.5 1.5 0 0 0-2.1 0L4 15.8V20zM13.5 6.5l4 4"/></svg>';
-  function tabEditBtnHtml() {
-    return '<button type="button" class="sct-edit" data-act="tabEdit" aria-label="상단 탭 설정" title="상단 탭 설정" aria-haspopup="dialog">' + TAB_EDIT_SVG + '</button>';
-  }
+  /* ---------------------------------------------------------------- 상단 분류 탭 */
   function tabBtnsHtml(act, list) {
     return list.map(function (o) {
       return '<button type="button" data-act="' + act + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (st.ui.cat === o[0]) + '">' + esc(o[1]) + '</button>';
@@ -529,14 +525,14 @@
     var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="재고 품목 분류"';
     var btns = tabBtnsHtml("catStock", list);
     if (mtabPhone()) return mtabNavHtml("stock-category-tabs", "stock", { attr: attr, btns: btns });
-    return '<nav class="stock-category-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="재고 품목 분류">' + btns + tabEditBtnHtml() + '</nav>';
+    return '<nav class="stock-category-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="재고 품목 분류">' + btns + '</nav>';
   };
   erpLedgerTabs = function () {
     var list = [["all", "전체"]].concat(stockTabCats());
     var attr = (list.length === 5 ? "" : ' style="grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))"') + ' aria-label="입출고내역 품목 구분"';
     var btns = tabBtnsHtml("cat", list);
     if (mtabPhone()) return mtabNavHtml("stock-category-tabs ledger-cat-tabs", "ledger", { attr: attr, btns: btns });
-    return '<nav class="stock-category-tabs ledger-cat-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="입출고내역 품목 구분">' + btns + tabEditBtnHtml() + '</nav>';
+    return '<nav class="stock-category-tabs ledger-cat-tabs tab-editable' + (list.length > 5 ? " many" : "") + '" aria-label="입출고내역 품목 구분">' + btns + '</nav>';
   };
   catBar = function (given) {
     var cnt = given;
@@ -589,7 +585,7 @@
   window.erpCatMatchItem = matchItemById;
   window.erpCatMatchLot = matchLotById;
 
-  /* ---------------------------------------------------------------- 상단 탭 연필 버튼 → 통합 설정 창 */
+  /* ---------------------------------------------------------------- 상단 탭 상태 저장(통합 설정 창 [메뉴·탭 설정]에서) */
   function setTabsState(next) {
     tabs = cleanTabs(next);
     persistTabs();
@@ -597,14 +593,6 @@
       try { renderPage(); } catch (e) {}
     }
   }
-  document.addEventListener("click", function (ev) {
-    var t = ev.target;
-    var editBtn = t && t.closest ? t.closest("#main .stock-category-tabs .sct-edit") : null;
-    if (!editBtn) return;
-    ev.preventDefault(); ev.stopPropagation();
-    if (window.ERPEdit && typeof window.ERPEdit.open === "function") window.ERPEdit.open("tabs");
-  }, true);
-
   /* ---------------------------------------------------------------- 시작 */
   function boot() {
     var want = loadCat();

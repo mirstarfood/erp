@@ -1349,7 +1349,7 @@
     margin-bottom:0;box-sizing:border-box;
   }
 
-  /* 4) 캘린더(PC): 머리글 바를 같은 셸(위 18px) 안에 넣어 머리글 끝 75.09px·본문 시작 85.09px로 맞춤 */
+  /* 4) 캘린더(PC): 머리글 바를 같은 셸(위 18px) 안에 넣어 머리글 끝 74px·본문 시작 84px로 맞춤(top_fix1226: 57.09→56px) */
   body.sampc-on #main{
     padding:18px 22px 14px !important;
     height:100vh !important;height:100dvh !important;
@@ -1359,11 +1359,19 @@
   }
   body.sampc-on #main > .sampc{flex:1 1 0;min-height:0;height:auto;}
   body.sampc-on #main > .sampc > .sp-header{
-    height:57.09375px;min-height:57.09375px;max-height:57.09375px;
+    height:56px;min-height:56px;max-height:56px;
     flex:none;box-sizing:border-box;margin:0 0 10px;
     border-bottom:1px solid #E2E7EF;
   }
   body.sampc-on #main > .sampc > .sp-body{flex:1 1 0;min-height:0;}
+
+  /* 6) top_fix1226: 상단 분류 탭(.stock-category-tabs) 규격 통일 — 6개 화면 모두 탭 줄 45px.
+        탭 버튼을 44px로 해서 파란 밑줄이 줄 구분선(1px) 바로 위에 닿게 하고,
+        글자 세로 중앙(y 106) · 밑줄 끝(y 128) · 줄 끝(y 129) · 아래 패널 시작(y 139)이
+        재고현황·입출고내역(연필 버튼 44px)과 입고·출고·이동·조정에서 0px 차이로 같아집니다. */
+  #main > .stock-category-tabs > button{
+    height:44px;min-height:44px;box-sizing:border-box;
+  }
 }
 
 /* 5) 툴바 띠(52px): 1200px 이상에서 재고현황·입출고내역·품목관리·거래처관리·분석·마감이 같은 툴바 높이(134.09→186.09) */

@@ -553,15 +553,15 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=align_5050_1226">
-<link rel="stylesheet" href="css/cal.css?v=align_5050_1226">
-<link rel="stylesheet" href="css/samcal.css?v=align_5050_1226">
-<link rel="stylesheet" href="css/samcalpc.css?v=align_5050_1226">
-<link rel="stylesheet" href="css/samtask.css?v=align_5050_1226">
-<link rel="stylesheet" href="css/erp-nav.css?v=align_5050_1226">
-<link rel="stylesheet" href="css/erp-cats.css?v=align_5050_1226">
-<link rel="stylesheet" href="css/erp-v7.css?v=align_5050_1226">
-<link rel="stylesheet" href="css/erp-parcel.css?v=align_5050_1226">
+<link rel="stylesheet" href="css/erp.css?v=top_fix1226">
+<link rel="stylesheet" href="css/cal.css?v=top_fix1226">
+<link rel="stylesheet" href="css/samcal.css?v=top_fix1226">
+<link rel="stylesheet" href="css/samcalpc.css?v=top_fix1226">
+<link rel="stylesheet" href="css/samtask.css?v=top_fix1226">
+<link rel="stylesheet" href="css/erp-nav.css?v=top_fix1226">
+<link rel="stylesheet" href="css/erp-cats.css?v=top_fix1226">
+<link rel="stylesheet" href="css/erp-v7.css?v=top_fix1226">
+<link rel="stylesheet" href="css/erp-parcel.css?v=top_fix1226">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -576,7 +576,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main .eg3.ein .side-tools#ipBox,
   #main .eg3 .side-tools#entryLotTools{
     display:grid;grid-template-rows:34px 34px;gap:8px;
-    height:97px;min-height:97px;padding:10px 12px 11px;
+    height:97px;min-height:97px;padding:10px 12px;
   }
   #main .eg3 #ipBox>.srch,
   #main .eg3 #ipBox>.srch input,
@@ -586,11 +586,23 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main .eg3 .e-main:has(>#entryForm)>.r-tools>.srch input{
     height:34px;min-height:34px;max-height:34px;
   }
+  /* top_fix1226: 검색 입력 글자·여백·아이콘을 재고현황 검색창(pcstock: 13.5px · 왼쪽 34px · 아이콘 17px/left 11/top 9)과 동일 규격으로 */
+  #main .eg3 #ipBox>.srch input,
+  #main .eg3 #entryLotTools>.srch input,
+  #main .eg3 .e-main:has(>#entryForm)>.r-tools>.srch input{
+    padding:0 12px 0 34px;font-size:13.5px;
+  }
   #main .eg3 #ipBox>.srch .i2,
   #main .eg3 #entryLotTools>.srch .i2,
-  #main .eg3 .e-main:has(>#entryForm)>.r-tools>.srch .i2{top:8px}
+  #main .eg3 .e-main:has(>#entryForm)>.r-tools>.srch .i2{width:17px;height:17px;left:11px;top:9px}
+  /* top_fix1226: 검색창 아래 둘째 줄(세그먼트·안내)을 재고현황 필터 줄(pc-tools-row)과 같은 높이 34px 박스로 — y 238~272 */
+  #main .eg3 .side-tools .side-row{height:34px;min-height:34px}
+  #main .eg3 .side-tools .side-row>.seg2,
+  #main .eg3 .side-tools .side-row>.mv-dir{height:34px;min-height:34px}
+  #main .eg3 .side-tools .side-row>.seg2 button,
+  #main .eg3 .side-tools .side-row>.mv-dir button{height:28px;min-height:28px}
   #main .eg3.ein .in-pc-search-help{
-    display:flex;align-items:center;
+    display:flex;align-items:center;height:34px;
     color:#53647A;font-size:12px;
   }
   #main .eg3.ein #itemPick,
@@ -613,13 +625,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
     display:flex;align-items:center;justify-content:space-between;flex:none;
     position:sticky;top:0;z-index:1;
     height:42px;box-sizing:border-box;padding:7px 13px;
-    border-bottom:1px solid #DFE4EB;background:#F4F6F9;
+    border-bottom:1px solid #DCE1E8;background:#F4F6F9;
     color:#4C5869;font-size:12px;font-weight:500;
   }
   #main .eg3.ein #itemPickRows>.iph:first-child{
     display:flex;align-items:center;flex:none;
     height:42px;box-sizing:border-box;
     padding:7px 13px;color:#4C5869;font-size:12px;font-weight:500;
+    background:#F4F6F9;border-bottom:1px solid #DCE1E8;
   }
 }
 /* v23: PC(≥760px) 입고·출고·이동·조정 화면에도 상단 분류 탭(.stock-category-tabs)을 두므로,
@@ -630,14 +643,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=align_5050_1226"></script>
+<script src="js/erp-nav.js?v=top_fix1226"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=align_5050_1226"></script>
-<script src="js/cal.js?v=align_5050_1226"></script>
-<script src="js/calui.js?v=align_5050_1226"></script>
-<script src="js/samcal.js?v=align_5050_1226"></script>
-<script src="js/samcalpc.js?v=align_5050_1226"></script>
-<script src="js/samtask.js?v=align_5050_1226"></script>
+<script src="js/backend.js?v=top_fix1226"></script>
+<script src="js/cal.js?v=top_fix1226"></script>
+<script src="js/calui.js?v=top_fix1226"></script>
+<script src="js/samcal.js?v=top_fix1226"></script>
+<script src="js/samcalpc.js?v=top_fix1226"></script>
+<script src="js/samtask.js?v=top_fix1226"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -3717,10 +3730,10 @@ erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=align_5050_1226"></script>
-<script src="js/erp-cats.js?v=align_5050_1226"></script>
-<script src="js/erp-nav7.js?v=align_5050_1226"></script>
-<script src="js/erp-v7.js?v=align_5050_1226"></script>
-<script src="js/erp-parcel.js?v=align_5050_1226"></script>
+<script src="js/erp-v2.js?v=top_fix1226"></script>
+<script src="js/erp-cats.js?v=top_fix1226"></script>
+<script src="js/erp-nav7.js?v=top_fix1226"></script>
+<script src="js/erp-v7.js?v=top_fix1226"></script>
+<script src="js/erp-parcel.js?v=top_fix1226"></script>
 </body>
 </html>

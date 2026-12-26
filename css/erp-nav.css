@@ -371,3 +371,13 @@ body.mts-open{overflow:hidden}
 .mts-close:focus-visible,.mts-tab:focus-visible,.mts-reset:focus-visible,.mts-btn:focus-visible,.mts-x:focus-visible,.mts-pen:focus-visible,.mts-plus:focus-visible,.mts-addlink:focus-visible{outline:2px solid #2F6AE8;outline-offset:-2px}
 .mts-dropline{position:absolute;left:8px;right:8px;height:2px;margin-top:-1px;border-radius:1px;background:#2F6AE8;box-shadow:0 0 0 1px rgba(47,106,232,.16);pointer-events:none;z-index:3;display:none}
 .mts-dropline::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#2F6AE8}
+
+/* 디자인 개선 (refine1226): PC 왼쪽 메뉴의 색·글꼴만 바꿉니다. 배치와 메뉴 편집 기능은 그대로입니다. */
+@media (min-width:760px){
+  .nav.erp-nav{--erp-nav-accent:#141416;--erp-nav-selected:#fff;--erp-nav-ink:#141416;--erp-nav-line:#ececee;background:#f7f7f6;font-family:Pretendard,Inter,"Noto Sans KR",sans-serif;letter-spacing:-.011em}
+  .nav.erp-nav a.erp-mid{color:#6b6b70}
+  .nav.erp-nav a[aria-current="page"]:not(.brand){background:#fff;color:#141416;font-weight:700;border-radius:8px!important;box-shadow:0 0 0 1px #ececee!important}
+  .nav.erp-nav a[aria-current="page"]:not(.brand)::before{display:none}
+  .nav.erp-nav .i2{display:none}
+  .nav.erp-nav .acct .i2,.nav.erp-nav .erp-stock-toggle .i2,.nav.erp-nav button .i2{display:inline-block}
+}

@@ -1624,9 +1624,6 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .led-row .pc-qty b.pos{color:#2160D3}
 .led-row .pc-qty b.neg{color:#CF2E2E}
 .led-row .pc-roomnote{height:14px;font-size:10.5px;color:#657181}
-.led-day{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;height:30px;min-height:30px;margin:0;padding:0 13px;background:#f5f7fa;border-bottom:1px solid #e6eaef;border-top:1px solid #eef1f5;font-size:12px;font-weight:600;color:#4c5869}
-.led-day:first-child{border-top:0}
-.led-day small{font-size:11.5px;font-weight:500;color:#667181}
 .pc-list>.more1{width:100%;height:40px;border:0;border-bottom:1px solid #edf0f3;background:#fafbfd;color:#2863d6;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .pc-list>.more1:hover{background:#f0f5ff}
 

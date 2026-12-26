@@ -1173,13 +1173,7 @@
     const wide = ledgerWide();
     let html = groups
       .map((g) => {
-        if (wide) {
-          const cnt2 = g.list.length, all = cnt[g.d];
-          return (
-            '<h2 class="led-day"><span>' + esc(dayTitle(g.d)) + "</span><small>" + all + "건</small></h2>" +
-            g.list.map(ledRow).join("")
-          );
-        }
+        if (wide) return g.list.map(ledRow).join("");
         return '<section class="lg"><h2>' + esc(dayTitle(g.d)) + " · " + cnt[g.d] + "건</h2>" + g.list.map((t) => txLine(t, false)).join("") + "</section>";
       })
       .join("");

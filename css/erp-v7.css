@@ -1018,9 +1018,9 @@
   @media (min-width:951px) {
     #main.v7desk > .ph,
     #main:has(#masterBody) > .ph {
-      height:auto;min-height:56px;max-height:none;box-sizing:border-box;
-      margin:0 0 10px;padding:0 0 10px;
-      display:flex;align-items:center;overflow:visible;
+      height:56px;min-height:56px;max-height:56px;flex:none;box-sizing:border-box;
+      margin:0 0 10px;padding:0;
+      display:flex;align-items:center;overflow:hidden;
     }
     #main.v7desk > .ph > .ph-row,
     #main:has(#masterBody) > .ph > .ph-row {
@@ -1275,7 +1275,7 @@
     background:#FFFFFF;box-sizing:border-box;
   }
 
-  /* 2) 페이지 머리글(.ph): 모든 ERP 화면 공통 — 위 18px·높이 57.09px(내용 46.09+아래 10+선 1)·아래 여백 10px */
+  /* 2) 페이지 머리글(.ph): 모든 ERP 화면 공통 — 위 18px·높이 56px 고정(아래 선 1px 포함)·아래 여백 10px */
   #main.v7desk > .ph,
   #main:has(.pcstock) > .ph,
   #main:has(#stockBody) > .ph,
@@ -1284,9 +1284,9 @@
   #main:has(#ledBody) > .ph,
   #main:has(#masterBody) > .ph,
   #main:has(> .closebox) > .ph{
-    height:auto;min-height:56px;max-height:none;
-    margin:0 0 10px;padding:0 0 10px;
-    display:flex;align-items:center;overflow:visible;
+    height:56px;min-height:56px;max-height:56px;flex:none;
+    margin:0 0 10px;padding:0;
+    display:flex;align-items:center;overflow:hidden;
     border-bottom:1px solid #E2E7EF;box-sizing:border-box;
   }
   #main.v7desk > .ph > .ph-row,

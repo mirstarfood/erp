@@ -600,10 +600,10 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 
 /* Approved desktop stock geometry — only when the new PC workspace is present. */
 @media(min-width:951px){
-#main:has(.pcstock){max-width:none;width:100%;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:19px 23px 12px;background:#fff}
-#main:has(.pcstock)>.ph{padding:0 0 11px;min-height:70px;flex:none}
+#main:has(.pcstock){max-width:none;width:100%;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:18px 22px 14px;box-sizing:border-box;background:#fff}
+#main:has(.pcstock)>.ph{height:56px;min-height:56px;max-height:56px;flex:none;margin:0 0 10px;padding:0;display:flex;align-items:center;overflow:hidden}
 #main:has(.pcstock)>.ph .ph-row{align-items:center}
-#main:has(.pcstock)>.ph h1{font-size:23px;white-space:nowrap}
+#main:has(.pcstock)>.ph h1{font-size:22px;line-height:1.25;white-space:nowrap}
 #main:has(.pcstock)>.ph p{font-size:12px}
 /* 엑셀 일괄등록·엑셀 다운로드 버튼은 데스크탑/모바일 모드에서 같은 .b1 기본 규격(회색 테두리)을 쓴다.
    (예전엔 이 자리만 초록색으로 덧칠해 두 모드가 달라 보였다) */
@@ -778,10 +778,10 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
  .eg3 .e-side,.eg3 .e-main{min-height:420px}
 }
 @media(min-width:951px){
- #main:has(.eg3){max-width:none;width:100%;min-width:0;padding:19px 23px 24px;background:#fff}
- #main:has(.eg3)>.ph{padding:0 0 11px;min-height:70px;flex:none}
+ #main:has(.eg3){max-width:none;width:100%;min-width:0;padding:18px 22px 14px;box-sizing:border-box;background:#fff}
+ #main:has(.eg3)>.ph{height:56px;min-height:56px;max-height:56px;flex:none;margin:0 0 10px;padding:0;display:flex;align-items:center;overflow:hidden}
  #main:has(.eg3)>.ph .ph-row{align-items:center}
- #main:has(.eg3)>.ph h1{font-size:23px;white-space:nowrap}
+ #main:has(.eg3)>.ph h1{font-size:22px;line-height:1.25;white-space:nowrap}
  #main:has(.eg3)>.ph p{font-size:12px}
  .pcstock{gap:var(--work-gap,12px);border:0;border-radius:0;background:transparent}
  .pcstock .pc-left,.pcstock .pc-right{border:1px solid var(--work-border);border-radius:var(--work-radius);background:#fff;overflow:hidden}
@@ -792,7 +792,7 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
  .pcstock .pc-listhead{background:#FAFBFC}
 }
 @media(min-width:1280px){
- #main:has(.eg3){height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}
+ #main:has(.eg3){height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px}
  .eg3,.eg3.ein{grid-template-columns:minmax(190px,3fr) minmax(310px,4fr) minmax(190px,3fr);flex:1 1 0;min-height:0;overflow:hidden}
  .eg3 .e-today,.eg3.ein .e-today{grid-column:auto}
  .eg3 .es-list,.eg3 #itemPick,.eg3 .e-today #todayList{max-height:none}
@@ -1367,7 +1367,7 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   /* 2단 그리드 — 입고입력·출고입력·이동입력·재고조정도 재고현황·입출고내역과 같은 5 : 5(50fr : 50fr) */
   #main .eg3,
   #main .eg3.ein{flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(380px,50fr) minmax(0,50fr)}
-  #main .eg3.lgr{grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr)}
+  #main .eg3.lgr{grid-template-columns:minmax(380px,50fr) minmax(0,50fr)}
   #main .eg3.lgr.one{grid-template-columns:minmax(0,1fr)}
 
   /* 요약 바 1줄 */

@@ -35,6 +35,8 @@
     move: "M4 8h15M15.5 4.5L19 8l-3.5 3.5M20 16H5M8.5 12.5L5 16l3.5 3.5",
     ledger: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
     adj: "M5 4v6M5 14v6M12 4v3M12 11v9M19 4v9M19 17v3M3 10h4M10 7h4M17 13h4",
+    opening: "M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6",
+    count: "M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 14l2.5 2.5 4.5-5",
     cat: "M4 5h7l9 9-7 7-9-9zM7.5 8.5h.01",
     report: "M4 20V10M10 20V4M16 20v-7M21 20H3",
     base: "M4 6c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3zM4 6v6c0 2 3.6 3 8 3s8-1 8-3V6M4 12v6c0 2 3.6 3 8 3s8-1 8-3v-6",
@@ -104,7 +106,9 @@
           { id: "out", k: "link", label: "출고입력", href: "#out", r: "out", ic: "out", on: true },
           { id: "parcel", k: "link", label: "택배출고", href: "#parcel", r: "parcel", ic: "parcel", on: true },
           { id: "move", k: "link", label: "이동입력", href: "#move", r: "move", ic: "move", on: true },
-          { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true }
+          { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true },
+          { id: "opening", k: "link", label: "기초재고등록", href: "#opening", r: "opening", ic: "opening", on: true },
+          { id: "count", k: "link", label: "실사등록", href: "#count", r: "count", ic: "count", on: true }
         ]
       },
       { id: "g_cat", k: "catgroup", label: "재고분류", ic: "cat", on: true },
@@ -252,6 +256,22 @@
           var node = nodeFromDef(parcelDef, null, used);
           if (at >= 0) n.kids.splice(at + 1, 0, node); else n.kids.push(node);
         });
+      }
+    }
+    /* count1228: 예전에 저장해 둔 메뉴에 없던 기초재고등록·실사등록을 재고조정 바로 밑에 나란히 넣습니다. */
+    var fresh = ["opening", "count"].filter(function (id) { return !savedKid[id]; }), nodes = [];
+    if (fresh.length) {
+      out.forEach(function (n) {
+        if (!n.kids) return;
+        n.kids = n.kids.filter(function (k) { if (fresh.indexOf(k.id) < 0) return true; nodes.push(k); return false; });
+      });
+      var host = null;
+      out.forEach(function (n) { if (n.kids && n.kids.some(function (k) { return k.id === "adj"; })) host = n; });
+      if (!host) out.forEach(function (n) { if (n.id === "g_stock") host = n; });
+      if (host) {
+        var pos = host.kids.length;
+        host.kids.forEach(function (k, i) { if (k.id === "adj") pos = i + 1; });
+        Array.prototype.splice.apply(host.kids, [pos, 0].concat(nodes));
       }
     }
     return out;

@@ -1956,3 +1956,17 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 @media (min-width:900px){.sheet.modal.io .panel{width:min(1080px,94vw);max-width:none}}
 .sheet.io .tbl th,.sheet.io .tbl td{text-align:left}
 .sheet.io .tbl th:nth-last-child(-n+2),.sheet.io .tbl td:nth-last-child(-n+2){text-align:right}
+
+/* count1228: 기초재고등록·실사등록 전용 화면 */
+.cnt-tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid #D9DEE6}
+.cnt-tabs a{padding:11px 18px;font-size:15px;font-weight:600;color:#5A6575;text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.cnt-tabs a[aria-current]{color:#1F5FD6;border-bottom-color:#2F6BEA}
+.cnt-card.sheet{position:static;inset:auto;display:block;z-index:auto;padding:18px;background:#fff}
+.cnt-card .io-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.cnt-card .tbl-wrap{max-height:none!important}
+.cnt-tbl .tbl th:nth-last-child(3),.cnt-tbl .tbl td:nth-last-child(3){text-align:right}
+.cnt-cat{white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.cnt-cat select{height:38px;padding:0 10px;border:1px solid #D5DAE1;border-radius:6px;background:#fff;font:inherit}
+.cnt-sub{margin:12px 0 4px;font-size:14px;font-weight:600;color:#8F1717}
+.cnt-foot{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;margin-top:14px;padding:12px 0;background:#fff;border-top:1px solid #E5E8ED}
+@media (max-width:759px){.cnt-tabs a{flex:1;text-align:center;padding:12px 6px}.cnt-card.sheet{padding:14px}.cnt-foot{bottom:64px}}

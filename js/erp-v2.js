@@ -1262,7 +1262,8 @@
   const IO_LABEL = { in: "입고", open: "기초재고", out: "출고" };
   function ioMode(m) { return m === "out" || m === "open" ? m : "in"; }
   function ioState(mode) {
-    if (!st.io) st.io = { mode: ioMode(mode), recs: [], err: "", busy: false, file: "", base: T(), picks: {} };
+    if (!st.io) st.io = { mode: ioMode(mode), recs: [], err: "", busy: false, file: "", base: T(), picks: {}, page: !!document.getElementById("ioPage") };
+    if (st.io.page) st.io.mode = "open";
     return st.io;
   }
   function impIoOpen(mode) {
@@ -1270,7 +1271,9 @@
       toast("보기 전용 권한이라 등록할 수 없습니다.");
       return;
     }
+    if (st.io && st.io.page) { if (st.io.busy) return; st.io = null; }
     const I = ioState(mode);
+    I.page = false;
     if (IO_LABEL[mode]) I.mode = mode;
     renderImpIo();
   }
@@ -1901,7 +1904,8 @@
       ["F", "R"].map((w) => '<option value="' + w + '"' + (r.w === w ? " selected" : "") + ">" + WHN[w] + "</option>").join("") + "</select>";
   }
   function renderImpIo() {
-    const I = ioState();
+    const I = ioState(), page = I.page ? document.getElementById("ioPage") : null;
+    if (I.page && !page) return; /* 다른 화면으로 옮긴 뒤에는 그리지 않습니다. */
     const isIn = I.mode !== "out";
     const pl = ioPlan();
     const isOpen = I.mode === "open", picking = pl.pick;
@@ -1956,6 +1960,17 @@
         '<button type="button" class="btn danger" data-qact="dupall">그래도 ' + pl.ok.length + "줄 모두 등록</button></div></div>"
       : "";
 
+    const body = base +
+      (I.err ? '<p class="io-err" role="alert">' + esc(I.err) + "</p>" : "") +
+      sum + foot + warning + errHtml + more + table + note + past;
+    const runBtn = '<button type="button" class="btn primary" data-qact="run"' + ((pl.ok.length || resuming) && !I.busy && !foot ? "" : " disabled") + ">" +
+      (I.busy ? "등록하는 중" : resuming ? "이전 저장 확인" : pl.ok.length + "줄 등록하기") + "</button>";
+    if (page) {
+      page.innerHTML = '<div class="row io-tools"><button type="button" class="btn" data-qact="tpl" data-v="open">' + IC2.dl + '기초재고 양식 내려받기</button><span class="grow"></span>' +
+        '<button type="button" class="btn primary" data-qact="pick"' + (I.busy ? " disabled" : "") + ">" + IC2.up + "엑셀 파일 올리기</button></div>" + body +
+        (I.recs.length ? '<div class="row cnt-foot"><button type="button" class="btn" data-qact="close"' + (I.busy ? " disabled" : "") + '>파일 비우기</button><span class="grow"></span>' + runBtn + "</div>" : "");
+      return;
+    }
     $("#pop").innerHTML =
       '<div class="sheet modal fp io"><div class="bd" data-qact="close"></div><div class="panel" role="dialog" aria-modal="true" aria-label="입출고 엑셀 일괄등록">' +
       '<div class="sh-h"><h2>입출고 엑셀 일괄등록<small>양식을 채워 올리면 미리보기 후 한 번에 등록합니다</small></h2>' +
@@ -1968,12 +1983,9 @@
       '<button type="button" class="btn" data-qact="tpl" data-v="open">' + IC2.dl + "기초재고 양식 내려받기</button>" +
       '<button type="button" class="btn" data-qact="tpl" data-v="out">' + IC2.dl + "출고 양식 내려받기</button>" +
       '<span class="grow"></span><button type="button" class="btn primary" data-qact="pick">' + IC2.up + "엑셀 파일 올리기</button></div>" +
-      base +
-      (I.err ? '<p class="io-err" role="alert">' + esc(I.err) + "</p>" : "") +
-      sum + foot + warning + errHtml + more + table + note + past +
+      body +
       '<div class="row io-foot"><button type="button" class="btn" data-qact="close">취소</button><span class="grow"></span>' +
-      '<button type="button" class="btn primary" data-qact="run"' + ((pl.ok.length || resuming) && !I.busy && !foot ? "" : " disabled") + ">" +
-      (I.busy ? "등록하는 중" : resuming ? "이전 저장 확인" : pl.ok.length + "줄 등록하기") + "</button></div></div></div>";
+      runBtn + "</div></div></div>";
   }
   async function impIoRun(how) {
     const I = ioState();
@@ -2091,6 +2103,7 @@
     const q = st.qe,
       I = st.io;
     if (act === "close") {
+      if (st.io && st.io.page) { st.io = null; renderImpIo(); return; }
       st.qe = null;
       st.io = null;
       $("#pop").innerHTML = "";
@@ -2361,7 +2374,14 @@
     renderQuick: function () { if (st.qe) renderQuick(); else if (st.io) renderImpIo(); },
     outWhFor: outWhFor,
     qePreview: qePreview,
-    ymd: ymd
+    ymd: ymd,
+    openingPage: function () { if (st.io && !st.io.page && !st.io.busy) st.io = null; ioState("open"); renderImpIo(); },
+    saveXlsx: saveXlsx2,
+    readRows: async function (file, sheet, numeric) {
+      const X = window.XLSX, buf = await file.arrayBuffer();
+      const wb = /\.(csv|txt)$/i.test(file.name || "") ? X.read(decodeBytes(buf), { type: "string", raw: true }) : isoDateCells(X, X.read(buf, { type: "array", cellNF: true }));
+      return excelRows(X, wb.Sheets[wb.SheetNames.find((n) => S(n) === sheet) || wb.SheetNames[0]], numeric);
+    }
   };
 
   /* 업로드용 파일 입력은 미리 만들어 둡니다(테스트·자동화에서도 바로 쓸 수 있게). */

@@ -77,7 +77,7 @@ function switchDraft(mode){
 }
 function scopedRooms(L,ws){
   const s=lotStock(L);
-  return {F:ws.includes('F')?s.F:0,R:ws.includes('R')?s.R:0,A:ws.includes('A')?s.A:0};
+  return {F:ws.includes('F')?s.F:0,R:ws.includes('R')?s.R:0,A:ws.includes('A')?s.A:0,N:ws.includes('N')?s.N||0:0};
 }
 function stockNotes(arr,val){
   const units=new Map();
@@ -183,7 +183,7 @@ function erpOriginOptions(lots){
 }
 function erpStorageValues(L){
   if(catOf(L)!=='M')return [WHN[storeOf(L)]].filter(Boolean);
-  const s=lotStock(L);return ['F','R','A'].filter(w=>s[w]>1e-9).map(w=>WHN[w]);
+  const s=lotStock(L);return WHS.filter(w=>s[w]>1e-9).map(w=>WHN[w]);
 }
 function erpRoomButtons(){
   if(st.ui.cat!=='M')return '';

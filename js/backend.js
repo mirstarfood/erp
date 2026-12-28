@@ -90,6 +90,10 @@
 
   var dbApi = {
     inventoryUserId: function () { return session && session.user && session.user.id; },
+    writeLock: async function () {
+      var res = await sb.from("erp_write_lock").select("locked").eq("id", 1).maybeSingle();
+      return res.error ? null : res.data;
+    },
     commitInventory: async function (id, patches) {
       var res = await sb.rpc("erp_commit_inventory", { p_request: id, p_patches: patches });
       if (res.error) throw mapErr(res.error);

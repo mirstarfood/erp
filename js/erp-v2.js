@@ -902,7 +902,7 @@
           const upd = {};
           if (qMg && qMg !== L.m) upd.m = qMg;
           if (!L.it && it) upd.it = it.id;
-          if (ctx.c !== "M" && storeOf(L) !== w) upd.s = w;
+          if (ctx.c !== "M" && w !== "N" && storeOf(L) !== w) upd.s = w;
           if (Object.keys(upd).length) {
             lotRec = upd;
             lotMerge = true;
@@ -1116,7 +1116,7 @@
     const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
     const pv = txPrice(t);
     const a = ledgerAmount(t);
-    const canVoid = !t.vd && t.k !== "기초" && !locked(t.d) && st.db && st.canWrite !== false;
+    const canVoid = !t.vd && !locked(t.d) && st.db && st.canWrite !== false;
     const f = (lab, val, wide) => '<div' + (wide ? ' class="wide"' : "") + "><span>" + lab + "</span><b>" + val + "</b></div>";
     const stat = (lab, val, suffix, cls) =>
       '<div class="pc-stat"><label>' + lab + '</label><div class="pc-num' + (cls ? " " + cls : "") + '">' +
@@ -1259,8 +1259,10 @@
   const IN_COLS = ["품목코드", "구분", "육류", "품목명", "원산지", "업체", "브랜드", "단위", "보관방법", "입고일", "제조일", "소비기한", "수량", "단가", "비고"];
   const OUT_COLS = ["로트ID", "품목명", "원산지", "업체", "브랜드", "단위", "소비기한", "창고", "수량", "출고일", "출고처", "생산품목·용도", "비고"];
 
+  const IO_LABEL = { in: "입고", open: "기초재고", out: "출고" };
+  function ioMode(m) { return m === "out" || m === "open" ? m : "in"; }
   function ioState(mode) {
-    if (!st.io) st.io = { mode: mode === "out" ? "out" : "in", recs: [], err: "", busy: false, file: "" };
+    if (!st.io) st.io = { mode: ioMode(mode), recs: [], err: "", busy: false, file: "", base: T(), picks: {} };
     return st.io;
   }
   function impIoOpen(mode) {
@@ -1269,7 +1271,7 @@
       return;
     }
     const I = ioState(mode);
-    if (mode === "in" || mode === "out") I.mode = mode;
+    if (IO_LABEL[mode]) I.mode = mode;
     renderImpIo();
   }
   function ioFileEl() {
@@ -1376,7 +1378,7 @@
       ]);
   }
   function impIoTpl(mode) {
-    const isIn = mode !== "out";
+    const isIn = mode !== "out", isOpen = mode === "open", sheet = IO_LABEL[ioMode(mode)];
     const rows = [isIn ? IN_COLS.slice() : OUT_COLS.slice()];
     const samples = isIn ? sampleIn() : sampleOut();
     if (samples.length) samples.forEach((r) => rows.push(r));
@@ -1391,12 +1393,13 @@
           ["항목", "넣는 값"],
           ["품목코드", "품목관리에 있는 코드. 있으면 코드로 먼저 찾습니다"],
           ["품목명", "필수. 품목관리에 있는 품목과 같아야 합니다"],
-          ["구분·육류·단위·보관방법", "비우면 품목에 등록된 값을 씁니다"],
+          ["구분·육류·단위", "비우면 품목에 등록된 값을 씁니다"],
+          ["보관방법", "비우면 품목에 등록된 값을 씁니다. 품목에도 없으면 ‘확인요망’으로 등록하고 나중에 지정합니다"],
           ["원산지·업체·브랜드", "비우면 품목에 등록된 값을 씁니다"],
-          ["입고일", "YYYY-MM-DD (예: 2026-12-15)"],
+          ["입고일", "YYYY-MM-DD (예: 2026-12-15)" + (isOpen ? ". 비우면 기초재고 기준일로 등록합니다" : "")],
           ["제조일·소비기한", "YYYY-MM-DD. 원료육·완제품·부재료는 소비기한이 필요합니다"],
           ["수량", "품목 단위로 숫자만 (예: 340.5)"],
-          ["단가", "선택. 원/단위"],
+          ["단가", "선택. 원/단위. 나중에 입력하면 단가 없이 등록한 입출고에도 적용됩니다"],
           ["같은 로트", "품목·날짜·규격·실제 단가가 같은 로트에 더합니다. 단가가 다르거나 비어 있으면 분리합니다."],
           ["비고", "‘예시 줄입니다’로 시작하는 줄은 등록하지 않습니다"],
         ]
@@ -1411,8 +1414,8 @@
           ["출고처", "예: 가공실, 택배"],
           ["비고", "‘예시 줄입니다’로 시작하는 줄은 등록하지 않습니다"],
         ];
-    saveXlsx2((isIn ? "입고" : "출고") + "일괄등록_양식_" + T().replace(/-/g, "") + ".xlsx", [
-      { name: isIn ? "입고" : "출고", rows: rows },
+    saveXlsx2(sheet + "일괄등록_양식_" + T().replace(/-/g, "") + ".xlsx", [
+      { name: sheet, rows: rows },
       { name: "안내", rows: guide },
     ]);
   }
@@ -1472,29 +1475,96 @@
     const hash = await crypto.subtle.digest("SHA-256", bytes);
     return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2,"0")).join("");
   }
-  function priorReceipt(I, rows) {
-    if (I.mode !== "in" || !rows.length || !I.receiptHash) return null;
-    const matches = st.txs.filter(t => t.k === "입고" && t.importHash === I.receiptHash);
-    if (matches.length) return matches.reduce((last,t) => (t.at || "") > (last.at || "") ? t : last);
-    // 이전 버전 전표는 같은 시각에 등록된 입고 묶음의 내용으로 비교한다.
-    const key = (r, q, price, date, wh, note) => JSON.stringify([
-      date,wh,r.c,r.t || "",r.n,r.o || "",r.v || "",r.b || "",r.i,r.e || "",r.m || "",
-      r.u,q,price ?? null,note || ""
-    ]);
-    const expected = rows.map(r => key({...r,n:r.name,i:r.date,m:r.mg},r.q,r.p,r.date,r.w,r.nt)).sort();
-    const batches = new Map();
+  /* 이미 등록된 내용과 겹치는지 확인합니다. 취소했거나 지운 기록은 겹침으로 보지 않습니다. */
+  const isReceipt = (t) => t.k === "입고" || t.k === "기초";
+  function ioDup(I, rows) {
+    const none = { same: null, last: null, dupRows: new Set(), open: 0, any: false };
+    if (I.mode === "out" || !rows.length || !I.receiptHash) return none;
+    const key = (L, i, q) => JSON.stringify([L.c || "M", S(L.n), S(L.o), S(L.v), S(L.b), i || "", L.e || "", qtyDelta3(q)]);
+    const have = new Map();
+    let same = null, last = null, n = 0, open = 0;
     for (const t of st.txs) {
-      if (t.k !== "입고" || !t.at || t.vd || t.importHash || !Object.hasOwn(t,"unitPrice")) continue;
-      const lot = st.lots.get(t.l);
-      if (!lot || lot._missing) continue;
-      const batch = JSON.stringify([t.by,t.at]);
-      if (!batches.has(batch)) batches.set(batch,{tx:t,keys:[]});
-      batches.get(batch).keys.push(key(lot,t.q,t.unitPrice,t.d,t.w,t.nt));
+      if (!isReceipt(t)) continue;
+      if (t.importHash === I.receiptHash && (!last || (t.at || "") >= (last.at || ""))) last = t;
+      if (t.vd) continue;
+      if (t.importHash === I.receiptHash) { n++; if (!same || (t.at || "") > (same.at || "")) same = t; }
+      if (t.k === "기초") open++;
+      const L = st.lots.get(t.l);
+      if (!L || L._missing) continue;
+      const k = key({ ...L, c: catOf(L) }, L.i, t.q);
+      have.set(k, (have.get(k) || 0) + 1);
     }
-    for (const b of batches.values()) {
-      if (b.keys.length === expected.length && b.keys.sort().every((v,i) => v === expected[i])) return b.tx;
+    const dupRows = new Set();
+    for (const r of rows) {
+      const k = key({ ...r, n: r.name }, r.date, r.q), left = have.get(k) || 0;
+      if (left) { have.set(k, left - 1); dupRows.add(r.row); }
     }
-    return null;
+    if (I.mode !== "open") open = 0;
+    return { same: same && { at: same.at, n: n }, last: last, dupRows: dupRows, open: open, any: !!(same || dupRows.size || open) };
+  }
+  function dupText(I, d) {
+    const p = [];
+    if (d.same) p.push("이 파일은 <b>" + esc(localDay(d.same.at)) + "에 " + d.same.n + "줄</b> 등록한 파일입니다.");
+    if (d.dupRows.size) p.push("이미 등록된 것과 품목·입고일·소비기한·수량이 같은 줄이 <b>" + d.dupRows.size + "줄</b> 있습니다.");
+    if (d.open) p.push("기초재고가 이미 <b>" + d.open + "건</b> 등록되어 있습니다. 다시 등록하면 재고가 더해집니다.");
+    return p.join("<br>");
+  }
+  /* 최근 엑셀로 올린 입고·기초재고 묶음(취소되지 않은 것만) */
+  function ioBatches() {
+    const m = new Map();
+    for (const t of st.txs) {
+      if (t.vd || !isReceipt(t) || !t.importRequest) continue;
+      if (!m.has(t.importRequest)) m.set(t.importRequest, { id: t.importRequest, at: t.at || "", k: t.k, rows: [] });
+      m.get(t.importRequest).rows.push(t);
+    }
+    return [...m.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 5);
+  }
+  async function ioUndo(id) {
+    const I = ioState();
+    if (I.busy || st.canWrite === false) return;
+    const find = () => ioBatches().find((b) => b.id === id);
+    const blocked = (b) => {
+      if (!st.fresh.led || !st.fresh.lots) return "최신 재고를 불러온 뒤 다시 시도하세요.";
+      const closed = b.rows.find((t) => locked(t.d));
+      if (closed) return ymLabel(ymOf(closed.d)) + "은 마감된 달이라 취소할 수 없습니다.";
+      const mine = new Set(b.rows.map((t) => t.id)), lots = new Set(b.rows.map((t) => t.l)), used = new Set();
+      for (const t of st.txs) if (!t.vd && !mine.has(t.id) && lots.has(t.l) && !isReceipt(t)) used.add(t.l);
+      if (used.size) return "이미 출고·이동·조정한 로트가 " + used.size + "개 있어 전체 취소할 수 없습니다(" +
+        [...used].slice(0, 3).map((x) => (st.lots.get(x) || {}).n || "").join(", ") + (used.size > 3 ? " 등" : "") + "). 그 기록을 먼저 취소하세요.";
+      return "";
+    };
+    let b = find();
+    if (!b) return;
+    I.err = blocked(b);
+    if (I.err) { renderImpIo(); return; }
+    const why = await ask("업로드 전체 취소", esc(localDay(b.at)) + "에 등록한 " + (b.k === "기초" ? "기초재고 " : "입고 ") + b.rows.length + "건을 모두 취소합니다.<br>재고에서 빠지고 내역에는 취소로 남습니다.", "취소 사유 (선택)", "전체 취소");
+    if (why == null || st.io !== I) return;
+    b = find();
+    I.err = b ? blocked(b) : "이미 취소되었습니다.";
+    if (I.err) { renderImpIo(); return; }
+    I.busy = true;
+    renderImpIo();
+    const vd = { by: st.me || "", at: nowIso(), why: why.trim() }, docs = new Map();
+    for (const t of b.rows) {
+      if (!docs.has(t._doc)) docs.set(t._doc, {});
+      docs.get(t._doc)[t.id] = { vd: vd };
+    }
+    const patches = [...docs].map(([doc, tx]) => ({ coll: "ledger", id: doc, patch: { tx: tx } }));
+    try {
+      const msg = await commitInventory("cancel", "batch:" + id, patches, b.rows.length + "건을 취소했습니다");
+      for (const p of patches) {
+        const doc = st.ledDocs.get(p.id);
+        if (!doc) continue;
+        const tx = { ...(doc.tx || {}) };
+        for (const [k, v] of Object.entries(p.patch.tx)) if (tx[k]) tx[k] = { ...tx[k], ...v };
+        st.ledDocs.set(p.id, { ...doc, tx: tx });
+      }
+      recompute();
+      refreshAfterWrite();
+      toast(msg);
+    } catch (e) { I.err = errMsg(e); }
+    I.busy = false;
+    if (st.io === I) { if (I.rows) ioReparse(I); renderImpIo(); }
   }
   async function impIoRead(file) {
     const I = ioState();
@@ -1506,10 +1576,10 @@
       const buf = await file.arrayBuffer();
       const isText = /\.(csv|txt)$/i.test(file.name || "");
       const wb = isText ? X.read(decodeBytes(buf), { type: "string", raw: true }) : isoDateCells(X, X.read(buf, { type: "array", cellNF: true }));
-      const want = I.mode === "out" ? "출고" : "입고";
+      const want = I.mode === "out" ? "출고" : I.mode === "open" ? "기초재고" : "입고";
       const sn = wb.SheetNames.find((n) => S(n) === want) || wb.SheetNames[0];
       rows = excelRows(X, wb.Sheets[sn], ["수량", "단가"]);
-      const hash = mode === "in" ? await receiptDigest(rows) : "";
+      const hash = mode !== "out" ? await receiptDigest(rows) : "";
       if (st.io !== I || I.mode !== mode || I.upload !== upload) return;
       I.receiptHash = hash;
     } catch (e) {
@@ -1521,10 +1591,17 @@
     }
     I.file = file.name || "";
     I.err = "";
-    I.intent = JSON.stringify([I.file,rows]);
-    I.recs = parseIoRows(I.mode, rows);
+    I.rows = rows;
+    I.picks = {};
+    ioReparse(I);
     if (!I.recs.length && !I.err) I.err = "등록할 줄을 찾지 못했습니다. 양식의 제목 줄 아래에 내용을 채워 주세요.";
     renderImpIo();
+  }
+  /* 기준일·창고 선택이 바뀌면 같은 파일을 다시 판독합니다. */
+  function ioReparse(I) {
+    I.confirm = false;
+    I.intent = JSON.stringify([I.file,I.rows].concat(I.mode === "open" ? [I.base] : [],Object.keys(I.picks).length ? [I.picks] : []));
+    I.recs = parseIoRows(I.mode, I.rows);
   }
   function outBeforeReceipt(lot, date) {
     return !!(lot && date && /^\d{4}-\d{2}-\d{2}$/.test(lot.i || "") && date < lot.i);
@@ -1583,7 +1660,7 @@
             }
             const uRow = get(r, "단위") || DEF_UNIT[c] || "kg";
             if (!UNITS.includes(uRow)) rec.errs.push("단위를 확인하세요: " + uRow);
-            const w = DEF_WH[c] || "F";
+            const w = c === "M" ? "" : "N";
             if (!rec.errs.length) {
               rec.noItem = true;
               rec.name = name;
@@ -1613,16 +1690,19 @@
           rec.o = get(r, "원산지") || it.o || "";
           rec.v = get(r, "업체") || it.v || "";
           rec.b = get(r, "브랜드") || it.b || "";
-          rec.w = itemWh(it);
+          rec.w = it.c === "M" ? (["F","R"].includes(it.w) ? it.w : "") : itemWh(it);
           if (it.c === "U" && c !== "U") rec.errs.push("확인필요 품목은 분류를 확정한 뒤 입고하세요.");
         }
         const storage = parseStorage(get(r, "보관방법") || get(r, "기본창고"),rec.c);
         if (storage.error) rec.errs.push(storage.error);
-        else if (storage.w) rec.w = storage.w;
+        else if (storage.w) { rec.w = storage.w; rec.fileW = true; }
         const dRaw = get(r, "입고일");
-        if (!dRaw) rec.errs.push("입고일이 비어 있습니다");
+        if (!dRaw && mode === "open") { rec.date = I.base; rec.noDate = true; }
+        else if (!dRaw) rec.errs.push("입고일이 비어 있습니다");
         else if (!ymd(dRaw)) rec.errs.push("입고일을 확인하세요: " + dRaw);
         else rec.date = ymd(dRaw);
+        if (mode === "open" && rec.date > I.base) rec.errs.push("입고일(" + rec.date + ")이 기초재고 기준일(" + I.base + ")보다 늦습니다");
+        if (rec.c === "M" && !rec.w && I.picks[rec.row]) rec.w = I.picks[rec.row];
         const er = get(r, "소비기한");
         if (er) {
           if (!ymd(er)) rec.errs.push("소비기한을 확인하세요: " + er);
@@ -1725,7 +1805,8 @@
       if (rowIssue) rec.errs.push(rowIssue);
       const future = rec.date && futureInventoryDate(rec.date);
       if (future) rec.errs.push(future);
-      if (rec.date && locked(rec.date)) rec.errs.push(ymLabel(ymOf(rec.date)) + "은 마감된 달입니다");
+      const day = mode === "open" ? I.base : rec.date;
+      if (day && locked(day)) rec.errs.push(ymLabel(ymOf(day)) + "은 마감된 달입니다");
       if (!isIn && !rec.errs.length && rec.lot && rec.w && rec.q > 0) {
         const lot = st.lots.get(rec.lot);
         const key = reservationKey(lot, rec.w);
@@ -1752,6 +1833,7 @@
     if (!isIn && target && actualPrice(target.p) !== r.lotPrice) return "로트 단가가 바뀌었습니다. 엑셀을 다시 올려 주세요.";
     return packCountError(r.q,target);
   }
+  function txDay(I, r) { return I.mode === "open" ? I.base : r.date; }
   function ioPlan() {
     const I = ioState();
     const rows = I.recs || [];
@@ -1764,12 +1846,14 @@
       else ok.push(r);
     }
     if (I.mode !== "out") {
-      const keep=[];
+      const keep=[],pick=[];
       for(const r of ok){
-        if(locked(r.date))bad.push({...r,errs:[ymLabel(ymOf(r.date))+"은 마감된 달입니다"]});
+        const day=txDay(I,r);
+        if(locked(day))bad.push({...r,errs:[ymLabel(ymOf(day))+"은 마감된 달입니다"]});
+        else if(!r.w)pick.push(r);
         else keep.push(r);
       }
-      return {ok:keep,bad};
+      return {ok:keep,bad,pick};
     }
     /* v19: 출고는 로트 총량이 아니라 실제 차감할 창고(냉동고/냉장고)의 잔량으로 검사합니다. */
     const used = new Map(), dated = new Map();
@@ -1807,19 +1891,24 @@
       used.set(k, prev + r.q);
       keep.push(r);
     }
-    return { ok: keep, bad: bad };
+    return { ok: keep, bad: bad, pick: [] };
   }
   function excelIntent(I){
     return I.intent||JSON.stringify([I.file,I.recs.map(r=>[r.row,r.item,r.lot,r.name,r.w,r.date,r.q,r.u,r.p,r.e,r.mg,r.o,r.v,r.b,r.to,r.pr,r.nt])]);
+  }
+  function whPick(r) {
+    return '<select data-iowh="' + r.row + '" aria-label="' + esc(r.name) + ' 보관방법"><option value="">보관 선택</option>' +
+      ["F", "R"].map((w) => '<option value="' + w + '"' + (r.w === w ? " selected" : "") + ">" + WHN[w] + "</option>").join("") + "</select>";
   }
   function renderImpIo() {
     const I = ioState();
     const isIn = I.mode !== "out";
     const pl = ioPlan();
-    const rowsHtml = pl.ok
+    const isOpen = I.mode === "open", picking = pl.pick;
+    const rowsHtml = picking.concat(pl.ok)
       .map(
         (r) =>
-          '<tr><td><span class="pos">등록</span>' + (isIn ? " · " + esc(ROOM[r.w]) : "") + "</td><td>" + esc(r.date || "-") + "</td><td>" + esc(r.name || "-") + "</td><td>" +
+          '<tr><td>' + (r.w ? '<span class="pos">등록</span>' : '<span class="neg">선택 필요</span>') + (isIn ? " · " + (r.c === "M" && !st.items.get(r.item)?.w && !r.fileW ? whPick(r) : '<span class="wh wh-' + r.w + '">' + esc(WHN[r.w]) + "</span>") : "") + "</td><td>" + esc(r.date || "-") + (r.noDate ? ' <small class="muted">기준일</small>' : "") + "</td><td>" + esc(r.name || "-") + "</td><td>" +
           esc([r.o, r.v, r.b].filter(Boolean).join(" · ")) + "</td><td>" + esc(r.e ? fd(r.e) : "") + "</td>" +
           (isIn ? "" : "<td>" + esc(r.lot) + "</td><td>" + esc(ROOM[r.w] || WHN[r.w] || r.w) + "</td>") + "<td>" +
           esc(kg(r.q)) + " " + esc(r.u || "") + "</td><td>" + esc(isIn ? (r.p != null ? stockMoney.format(r.p) : "미입력") : r.to || "") + "</td></tr>"
@@ -1834,20 +1923,37 @@
     const sum = I.recs.length
       ? '<div class="imp-sum"><div><b class="pos">' + pl.ok.length + "</b><span>등록할 줄</span></div><div><b" +
         (pl.bad.length ? ' class="neg"' : "") + ">" + pl.bad.length + "</b><span>오류, 건너뜀</span></div><div><b>" +
-        (isIn ? "입고" : "출고") + "</b><span>종류</span></div>" + '<div class="iofile"><b>' + esc(I.file || "-") + "</b><span>파일</span></div></div>"
+        IO_LABEL[I.mode] + "</b><span>종류</span></div>" + '<div class="iofile"><b>' + esc(I.file || "-") + "</b><span>파일</span></div></div>"
       : "";
     const table = rowsHtml
       ? '<div class="tbl-wrap" style="max-height:38vh"><table class="tbl"><thead><tr><th>처리</th><th>날짜</th><th>품목</th><th>원산지·업체</th><th>소비기한</th>' + (isIn ? "" : "<th>로트ID</th><th>창고</th>") + '<th>수량</th><th>' +
         (isIn ? "단가" : "출고처") + "</th></tr></thead><tbody>" + rowsHtml + "</tbody></table></div>"
       : '<div class="empty">' + (I.recs.length ? "등록할 줄이 없습니다." : "아직 올린 파일이 없습니다. 양식을 내려받아 채운 뒤 올려 주세요.") + "</div>";
     const resuming = !!(I.recs.length && pendingInventory("excel:"+I.mode,excelIntent(I)));
-    const prior = !resuming && priorReceipt(I,pl.ok);
-    const warning = prior ? '<p class="io-err" role="alert">같은 입고 내역이 있습니다. ' +
-      esc(prior.d + " · " + (st.lots.get(prior.l)?.n || "") + " · " + fq(prior.q,unitOf(st.lots.get(prior.l))) +
-        (prior.vd ? " · 취소됨" : "")) + "</p>" : "";
+    const d = resuming ? null : ioDup(I, pl.ok);
+    const warning = d && d.any && !I.confirm ? '<p class="io-err" role="alert">' + dupText(I, d) + "</p>" : "";
     const noItem = pl.ok.filter((r) => r.noItem).length;
     const note = noItem
       ? '<p class="io-note">품목관리에 없는 이름 ' + noItem + "줄은 그 이름으로 새 로트를 만들어 등록합니다. 같은 이름이 여러 개면 품목코드를 넣어 주세요.</p>"
+      : "";
+    const unset = isIn ? pl.ok.filter((r) => r.w === "N").length : 0;
+    const noDate = pl.ok.filter((r) => r.noDate).length;
+    const more = (picking.length ? '<p class="io-err" role="alert">보관방법이 없는 원료육 ' + picking.length + "줄은 표에서 냉동 또는 냉장을 골라야 등록됩니다.</p>" : "") +
+      (unset ? '<p class="io-note">보관방법이 없는 ' + unset + "줄은 ‘확인요망’으로 등록합니다. 등록한 뒤 재고현황에서 한꺼번에 지정할 수 있습니다.</p>" : "") +
+      (noDate ? '<p class="io-note">입고일이 빈 ' + noDate + "줄은 기준일(" + esc(I.base) + ")을 입고일로 씁니다.</p>" : "");
+    const base = isOpen
+      ? '<label class="io-base">기준일 <input type="date" data-iobase value="' + esc(I.base) + '" max="' + T() + '"><span>이 날짜의 기초재고로 등록하며 입고량에는 더하지 않습니다.</span></label>'
+      : "";
+    const batches = isIn && !I.recs.length ? ioBatches() : [];
+    const past = batches.length
+      ? '<div class="io-past"><b>최근 올린 파일</b>' + batches.map((x) => "<div><span>" + esc(localDay(x.at)) + " · " + (x.k === "기초" ? "기초재고" : "입고") + " " + x.rows.length +
+          '건</span><button type="button" class="btn" data-qact="undo" data-v="' + esc(x.id) + '"' + (I.busy ? " disabled" : "") + ">전체 취소</button></div>").join("") + "</div>"
+      : "";
+    const fresh = d ? pl.ok.length - d.dupRows.size : 0;
+    const foot = I.confirm && d && d.any && !I.busy
+      ? '<div class="io-dup" role="alertdialog" aria-label="중복 등록 확인"><p>' + dupText(I, d) + '</p><div class="row"><button type="button" class="btn" data-qact="dupno">취소</button>' +
+        (d.dupRows.size && fresh ? '<button type="button" class="btn primary" data-qact="dupskip">겹치는 줄 빼고 ' + fresh + "줄 등록</button>" : "") +
+        '<button type="button" class="btn danger" data-qact="dupall">그래도 ' + pl.ok.length + "줄 모두 등록</button></div></div>"
       : "";
 
     $("#pop").innerHTML =
@@ -1855,18 +1961,21 @@
       '<div class="sh-h"><h2>입출고 엑셀 일괄등록<small>양식을 채워 올리면 미리보기 후 한 번에 등록합니다</small></h2>' +
       '<button type="button" class="x" data-qact="close" aria-label="닫기">✕</button></div>' +
       '<div class="seg2 io-seg" role="group" aria-label="입고/출고">' +
-      '<button type="button" data-qact="mode" data-v="in" aria-pressed="' + isIn + '">입고</button>' +
+      '<button type="button" data-qact="mode" data-v="in" aria-pressed="' + (I.mode === "in") + '">입고</button>' +
+      '<button type="button" data-qact="mode" data-v="open" aria-pressed="' + isOpen + '">기초재고</button>' +
       '<button type="button" data-qact="mode" data-v="out" aria-pressed="' + !isIn + '">출고</button></div>' +
       '<div class="row io-tools"><button type="button" class="btn" data-qact="tpl" data-v="in">' + IC2.dl + "입고 양식 내려받기</button>" +
+      '<button type="button" class="btn" data-qact="tpl" data-v="open">' + IC2.dl + "기초재고 양식 내려받기</button>" +
       '<button type="button" class="btn" data-qact="tpl" data-v="out">' + IC2.dl + "출고 양식 내려받기</button>" +
       '<span class="grow"></span><button type="button" class="btn primary" data-qact="pick">' + IC2.up + "엑셀 파일 올리기</button></div>" +
+      base +
       (I.err ? '<p class="io-err" role="alert">' + esc(I.err) + "</p>" : "") +
-      sum + warning + errHtml + table + note +
+      sum + foot + warning + errHtml + more + table + note + past +
       '<div class="row io-foot"><button type="button" class="btn" data-qact="close">취소</button><span class="grow"></span>' +
-      '<button type="button" class="btn primary" data-qact="run"' + ((pl.ok.length || resuming) && !I.busy ? "" : " disabled") + ">" +
+      '<button type="button" class="btn primary" data-qact="run"' + ((pl.ok.length || resuming) && !I.busy && !foot ? "" : " disabled") + ">" +
       (I.busy ? "등록하는 중" : resuming ? "이전 저장 확인" : pl.ok.length + "줄 등록하기") + "</button></div></div></div>";
   }
-  async function impIoRun() {
+  async function impIoRun(how) {
     const I = ioState();
     if (!st.db || I.busy) return;
     if (st.canWrite === false) {
@@ -1893,29 +2002,16 @@
     const pending = new Map();
     const keyOf = (k, w) => JSON.stringify([k.it || "", k.c, k.t, k.n, k.o, k.v, k.b, k.i, k.e, k.m, k.u, k.p, k.c === "M" ? "" : w]);
     try {
-      let requestId;
+      let requestId, rowsIn = pl.ok;
       if (isIn) {
-        const originalHash = I.receiptHash;
-        const prior = priorReceipt(I,pl.ok);
-        if (prior) {
-          const answer = await ask("같은 입고 내역 확인",
-            esc(prior.d + " · " + (st.lots.get(prior.l)?.n || "") + " · " + fq(prior.q,unitOf(st.lots.get(prior.l))) +
-              (prior.vd ? " · 취소됨" : "")) + "<br>별도 거래로 " + pl.ok.length + "줄을 다시 등록할까요?",
-            "", "별도 거래로 등록", true);
-          if (answer === null || st.io !== I || priorReceipt(I,pl.ok)?.id !== prior.id) {
-            I.busy = false;
-            if (st.io === I) renderImpIo();
-            return;
-          }
-        }
-        requestId = "excel-in-" + await receiptDigest([I.receiptHash,prior?.importRequest || prior?.id || ""]);
-        if (st.io !== I || originalHash !== I.receiptHash || priorReceipt(I,pl.ok)?.id !== prior?.id) {
-          I.busy = false;
-          if (st.io === I) renderImpIo();
-          return;
-        }
+        const d = ioDup(I, pl.ok), hash = I.receiptHash;
+        if (d.any && !how) { I.busy = false; I.confirm = true; renderImpIo(); return; }
+        if (how === "skip") rowsIn = pl.ok.filter((r) => !d.dupRows.has(r.row));
+        if (!rowsIn.length) { I.busy = false; I.confirm = false; renderImpIo(); return; }
+        requestId = "excel-in-" + await receiptDigest([hash, I.mode, d.last?.importRequest || d.last?.id || ""]);
+        if (st.io !== I || hash !== I.receiptHash) { I.busy = false; if (st.io === I) renderImpIo(); return; }
       }
-      for (const r of pl.ok) {
+      for (const r of rowsIn) {
         if (isIn) {
           const it = r.item ? st.items.get(r.item) : null;
           const key = {
@@ -1932,7 +2028,7 @@
             u: r.u,
             p: r.p ?? null,
           };
-          const w = r.w || (r.c === "M" ? "F" : DEF_WH[r.c] || "F");
+          const w = r.w;
           const L = findLot(key, true, w);
           const batchKey = keyOf(key, w);
           let lid = L ? L.id : key.p == null ? null : pending.get(batchKey);
@@ -1954,7 +2050,7 @@
             lotWrites.get(doc)[lid] = rec;
             if (key.p != null) pending.set(batchKey, lid);
           }
-          recs.push({ _id: uid("t"), d: r.date, to: "", pr: "", nt: r.nt, by: by, at: at, l: lid, w: w, q: r.q, k: "입고", unitPrice: key.p, importHash: I.receiptHash, importRequest: requestId });
+          recs.push({ _id: uid("t"), d: txDay(I, r), to: "", pr: "", nt: r.nt, by: by, at: at, l: lid, w: w, q: r.q, k: I.mode === "open" ? "기초" : "입고", unitPrice: key.p, importHash: I.receiptHash, importRequest: requestId });
         } else {
           const L = st.lots.get(r.lot);
           if (!L) continue;
@@ -1964,7 +2060,7 @@
         }
       }
       await finishExcelSave(scope,sig,inventoryPatches(recs,lotWrites,true),
-        (isIn?"입고":"출고") + " " + recs.length + "건을 등록했습니다", requestId);
+        IO_LABEL[I.mode] + " " + recs.length + "건을 등록했습니다", requestId);
     } catch (e) {
       I.busy=false;I.err=errMsg(e);renderImpIo();
     }
@@ -1977,6 +2073,17 @@
   /* ------------------------------------------------------------------
      연결
      ------------------------------------------------------------------ */
+  document.addEventListener("change", function (ev) {
+    const I = st.io, el = ev.target;
+    if (!I || I.busy || !el.matches || !el.matches("[data-iobase],[data-iowh]")) return;
+    if (el.matches("[data-iobase]")) {
+      if (!ymd(el.value) || el.value > T()) { toast("기준일은 오늘까지만 고를 수 있습니다."); el.value = I.base; return; }
+      I.base = el.value;
+    } else if (el.value) I.picks[el.dataset.iowh] = el.value;
+    else delete I.picks[el.dataset.iowh];
+    if (I.rows) ioReparse(I);
+    renderImpIo();
+  });
   document.addEventListener("click", function (ev) {
     const el = ev.target.closest("[data-qact]");
     if (!el) return;
@@ -2112,7 +2219,8 @@
     }
     if (act === "mode") {
       if (!I) return;
-      I.mode = el.dataset.v === "out" ? "out" : "in";
+      I.mode = ioMode(el.dataset.v);
+      I.rows = null; I.picks = {}; I.confirm = false;
       I.upload = null; I.receiptHash = "";
       I.recs = [];
       I.err = "";
@@ -2124,6 +2232,9 @@
       impIoTpl(el.dataset.v);
       return;
     }
+    if (act === "undo") { ioUndo(el.dataset.v); return; }
+    if (act === "dupno") { if (I) { I.confirm = false; renderImpIo(); } return; }
+    if (act === "dupskip" || act === "dupall") { if (I) impIoRun(act === "dupskip" ? "skip" : "all"); return; }
     if (act === "pick") {
       ioPick();
       return;
@@ -2235,7 +2346,7 @@
         ev.stopPropagation();
         try { moreMenu(false); } catch (e) {}
         const v = a.dataset.v;
-        impIoOpen(v === "out" ? "out" : "in");
+        impIoOpen(ioMode(v));
         return;
       }
       if (act === "popClose") {

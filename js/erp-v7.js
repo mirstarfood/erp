@@ -680,10 +680,9 @@
   function ledgerActsHtml() {
     var t = txOf(selTx), L = t ? st.lots.get(t.l) : null;
     var nm = t ? [fd(t.d), kindOf(t), L ? S(L.n) : ""].filter(Boolean).join(" · ") : "행을 먼저 고르세요";
-    var canVoid = !!(t && !t.vd && t.k !== "기초" && !locked(t.d) && st.canWrite !== false);
+    var canVoid = !!(t && !t.vd && !locked(t.d) && st.canWrite !== false);
     var why = !t ? "기록을 먼저 고르세요"
       : t.vd ? "이미 취소된 기록입니다"
-      : t.k === "기초" ? "기초 재고 기록은 취소할 수 없습니다"
       : locked(t.d) ? "마감된 달의 기록은 취소할 수 없습니다"
       : "이 기록을 취소합니다 (사유 입력)";
     return '<span class="v7pick' + (t ? "" : " none") + '" title="' +

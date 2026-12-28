@@ -1930,3 +1930,29 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
   #main:has(> .eg3.mv.mstep1) > .ph .ph-a .todaybtn{padding:0 8px;font-size:11.5px;gap:4px}
   #main:has(> .eg3.mv.mstep1) > .ph .ph-a .todaybtn b{font-size:11.5px}
 }
+
+/* opening1228: 보관 확인요망 · 기초재고 · 일괄 지정 · 잠금 안내 */
+.wh-N,.whp.N,.dic.N,.pst.N,.stk .N{background:#FFF3D6;color:#8A5300}
+.rd.N i{background:#C27A00}
+.store-btn{height:36px;min-height:36px;padding:0 12px;font-size:13.5px;background:#FFF3D6;border-color:#E9C77B;color:#8A5300;white-space:nowrap}
+.io-base{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;font-weight:600}
+.io-base input{height:38px;padding:0 10px;border:1px solid #D5DAE1;border-radius:6px;font:inherit}
+.io-base span{font-weight:400;color:#667181;font-size:13px}
+.io-past{margin-top:14px;font-size:14px}
+.io-past>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #E5E8ED}
+.io-past>b{display:block;margin-bottom:6px}
+.io-dup{margin-top:14px;padding:14px;border-radius:8px;background:#FDECEC;color:#8F1717;font-size:14px;line-height:1.55}
+.io-dup p{margin:0 0 12px}
+.io-dup .row{display:flex;flex-wrap:wrap;gap:8px}
+.sheet.io select[data-iowh]{height:32px;border:1px solid #C27A00;border-radius:6px;background:#FFF9EA;font:inherit;font-size:13px}
+.store-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.store-tools input{flex:1 1 200px;min-width:0;height:38px;padding:0 12px;border:1px solid #D5DAE1;border-radius:6px;font:inherit;font-size:14px}
+.store-tools .io-seg{margin:0}
+.store-list{max-height:46vh;overflow:auto;border-top:1px solid #E5E8ED}
+.store-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 6px;border-bottom:1px solid #EEF0F3;cursor:pointer;font-size:14px}
+.store-row input{width:18px;height:18px;flex:none}
+.store-row small{display:block;color:#667181;font-size:12.5px}
+#erpLock{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:60;padding:6px 14px;border-radius:0 0 8px 8px;background:#8F1717;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
+@media (min-width:900px){.sheet.modal.io .panel{width:min(1080px,94vw);max-width:none}}
+.sheet.io .tbl th,.sheet.io .tbl td{text-align:left}
+.sheet.io .tbl th:nth-last-child(-n+2),.sheet.io .tbl td:nth-last-child(-n+2){text-align:right}

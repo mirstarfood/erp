@@ -97,11 +97,11 @@
   var dbApi = {
     inventoryUserId: function () { return session && session.user && session.user.id; },
     writeLock: async function () {
-      // 잠금 상태를 확인하지 못하면(테이블이 아직 없거나 연결 오류) 잠긴 것으로 봅니다.
+      // 2026-12-28 사용자 요청으로 잠금 해제. DB에 잠금 테이블이 있고 locked=true일 때만 잠긴 것으로 봅니다.
       try {
         var res = await sb.from("erp_write_lock").select("locked").eq("id", 1).maybeSingle();
-        return { locked: !!res.error || !res.data || res.data.locked !== false };
-      } catch (e) { return { locked: true }; }
+        return { locked: !res.error && !!res.data && res.data.locked === true };
+      } catch (e) { return { locked: false }; }
     },
     commitInventory: async function (id, patches) {
       await assertUnlocked();

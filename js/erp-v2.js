@@ -21,7 +21,7 @@
       if (it.off) continue;
       if (it.c !== c) continue;
       if (c === "M" && (it.t || "") !== (t || "")) continue;
-      if (S(it.n) !== S(n) || S(it.o) !== S(o) || S(it.v) !== S(v) || S(it.b) !== S(b)) continue;
+      if (itemKey(it) !== itemKey({ c: c, t: c === "M" ? t || "" : "", n: n, o: o, v: v, b: b })) continue;
       return it;
     }
     return null;
@@ -41,6 +41,14 @@
       hits.push(it);
     }
     if (!hits.length) return { item: null, many: false };
+    if (hits.every((it) => it.c === "M")) {
+      /* 원료육: 국내육은 업체, 수입육은 브랜드가 품목을 가릅니다. 적힌 값이 다르면 같은 품목으로 보지 않습니다. */
+      const same = hits.filter((it) => (!o || S(it.o) === S(o) || (isDomestic(o) && isDomestic(it.o))) &&
+        (isDomestic(it.o) ? !vendorKey(v) || vendorKey(it.v) === vendorKey(v) : !brandKey(b) || brandKey(it.b) === brandKey(b)));
+      if (same.length < 2) return { item: same[0] || null, many: false };
+      const near = same.filter((it) => (!vendorKey(v) || S(it.v).split(" / ").some((x) => vendorKey(x) === vendorKey(v))) && (!brandKey(b) || brandKey(it.b) === brandKey(b)));
+      return near.length === 1 ? { item: near[0], many: false } : { item: null, many: true };
+    }
     const narrow = hits.filter((it) => (!o || S(it.o) === S(o)) && (!v || S(it.v) === S(v)) && (!b || S(it.b) === S(b)));
     if (narrow.length === 1) return { item: narrow[0], many: false };
     if (narrow.length > 1) return { item: null, many: true };
@@ -1693,6 +1701,10 @@
           rec.o = get(r, "원산지") || it.o || "";
           rec.v = get(r, "업체") || it.v || "";
           rec.b = get(r, "브랜드") || it.b || "";
+          if (it.c === "M") { /* 표기만 다른 업체·브랜드는 품목에 적힌 이름으로 맞춥니다. */
+            if (it.b && brandKey(rec.b) === brandKey(it.b)) rec.b = it.b;
+            rec.v = S(it.v).split(" / ").find((x) => vendorKey(x) && vendorKey(x) === vendorKey(rec.v)) || rec.v;
+          }
           rec.w = it.c === "M" ? (["F","R"].includes(it.w) ? it.w : "") : itemWh(it);
           if (it.c === "U" && c !== "U") rec.errs.push("확인필요 품목은 분류를 확정한 뒤 입고하세요.");
         }

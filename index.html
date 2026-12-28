@@ -553,15 +553,15 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=count1228">
-<link rel="stylesheet" href="css/cal.css?v=count1228">
-<link rel="stylesheet" href="css/samcal.css?v=count1228">
-<link rel="stylesheet" href="css/samcalpc.css?v=count1228">
-<link rel="stylesheet" href="css/samtask.css?v=count1228">
-<link rel="stylesheet" href="css/erp-nav.css?v=count1228">
-<link rel="stylesheet" href="css/erp-cats.css?v=count1228">
-<link rel="stylesheet" href="css/erp-v7.css?v=count1228">
-<link rel="stylesheet" href="css/erp-parcel.css?v=count1228">
+<link rel="stylesheet" href="css/erp.css?v=meat1228">
+<link rel="stylesheet" href="css/cal.css?v=meat1228">
+<link rel="stylesheet" href="css/samcal.css?v=meat1228">
+<link rel="stylesheet" href="css/samcalpc.css?v=meat1228">
+<link rel="stylesheet" href="css/samtask.css?v=meat1228">
+<link rel="stylesheet" href="css/erp-nav.css?v=meat1228">
+<link rel="stylesheet" href="css/erp-cats.css?v=meat1228">
+<link rel="stylesheet" href="css/erp-v7.css?v=meat1228">
+<link rel="stylesheet" href="css/erp-parcel.css?v=meat1228">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -643,14 +643,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=count1228"></script>
+<script src="js/erp-nav.js?v=meat1228"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=count1228"></script>
-<script src="js/cal.js?v=count1228"></script>
-<script src="js/calui.js?v=count1228"></script>
-<script src="js/samcal.js?v=count1228"></script>
-<script src="js/samcalpc.js?v=count1228"></script>
-<script src="js/samtask.js?v=count1228"></script>
+<script src="js/backend.js?v=meat1228"></script>
+<script src="js/cal.js?v=meat1228"></script>
+<script src="js/calui.js?v=meat1228"></script>
+<script src="js/samcal.js?v=meat1228"></script>
+<script src="js/samcalpc.js?v=meat1228"></script>
+<script src="js/samtask.js?v=meat1228"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -977,7 +977,7 @@ function locked(d){return st.closings.has(ymOf(d))}
 /* ---------- derive ---------- */
 function recomputeMasters(){
   const read=(docs,field)=>{const out=new Map();for(const [d,data] of docs){const m=(data&&data[field])||{};for(const id in m){const r=m[id];if(!r||typeof r!=='object'||r.del)continue;out.set(id,Object.assign({},r,{id,_doc:d}))}}return out};
-  st.items=read(st.itemDocs,'items');st.parts=read(st.partDocs,'partners');
+  st.items=read(st.itemDocs,'items');for(const [id,r] of st.items)if(r.mergedInto&&st.items.has(r.mergedInto))st.items.delete(id); /* 다른 품목으로 합친 품목은 숨깁니다 */st.parts=read(st.partDocs,'partners');
 }
 let computedInventoryDate='';
 function recompute(){
@@ -2194,7 +2194,21 @@ async function saveLot(){
 /* ---------- MASTER (기준정보) ---------- */
 const ITEM_COLS=[['품목코드','code'],['구분','c'],['대분류','bigCat'],['소분류','smallCat'],['육류','t'],['품목명','n'],['원산지','o'],['업체','v'],['브랜드','b'],['단위','u'],['보관방법','w'],['기본단가','p'],['메모','memo'],['사용여부','off']];
 const PART_COLS=[['거래처명','n'],['구분','k'],['사업자번호','biz'],['담당자','man'],['연락처','tel'],['메모','memo'],['사용여부','off']];
-function itemKey(r){const S=x=>String(x||'').trim();return [r.c||'',r.t||'',S(r.n),S(r.o),S(r.v),S(r.b)].join('|')}
+/* meat1228: 원료육은 국내육이면 품목명+업체, 수입육이면 품목명+원산지+브랜드가 같을 때 한 품목입니다.
+   수입육의 업체, 국내육의 브랜드는 달라도 같은 품목이고 로트에만 남습니다. 브랜드(업체)를 모르면 업체·브랜드를 모두 비교합니다. */
+const NO_BRAND='브랜드미확인',NO_VENDOR='업체미확인';
+function vendorKey(v){const s=String(v||'').replace(/㈜|\(주\)|주식회사|\(유\)|유한회사|농업회사법인/g,'').replace(/\s+/g,'').toLowerCase();return s===NO_VENDOR?'':s}
+function brandKey(b){const s=String(b||'').split('/')[0].replace(/\s+/g,'').toLowerCase();return s===NO_BRAND?'':s}
+function isDomestic(o){return /^\s*(국내|국산|한국|대한민국)/.test(String(o||''))}
+function itemKey(r){
+  const S=x=>String(x||'').trim();
+  if(r.c==='M'&&S(r.o)){
+    const head=[r.c,r.t||'',S(r.n)],v=vendorKey(r.v),b=brandKey(r.b);
+    if(isDomestic(r.o))return head.concat('국내',v?'v:'+v:'?:'+b).join('|');
+    return head.concat(S(r.o),b?'b:'+b:'?:'+v).join('|');
+  }
+  return [r.c||'',r.t||'',S(r.n),S(r.o),S(r.v),S(r.b)].join('|');
+}
 function partKey(r){return (r.n||'').trim()}
 function isOff(v){return /^(사용\s*안\s*함|미사용|사용안함|n|no|x|아니오|아니요|중지)$/i.test(String(v||'').trim())}
 function openItem(id,pre,fromEntry){
@@ -3741,12 +3755,12 @@ erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=count1228"></script>
-<script src="js/erp-store.js?v=count1228"></script>
-<script src="js/erp-count.js?v=count1228"></script>
-<script src="js/erp-cats.js?v=count1228"></script>
-<script src="js/erp-nav7.js?v=count1228"></script>
-<script src="js/erp-v7.js?v=count1228"></script>
-<script src="js/erp-parcel.js?v=count1228"></script>
+<script src="js/erp-v2.js?v=meat1228"></script>
+<script src="js/erp-store.js?v=meat1228"></script>
+<script src="js/erp-count.js?v=meat1228"></script>
+<script src="js/erp-cats.js?v=meat1228"></script>
+<script src="js/erp-nav7.js?v=meat1228"></script>
+<script src="js/erp-v7.js?v=meat1228"></script>
+<script src="js/erp-parcel.js?v=meat1228"></script>
 </body>
 </html>

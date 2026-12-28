@@ -896,7 +896,7 @@ const st={
 function setEntryCat(c){const e=st.ui.entry;if(!CATN[c])return;e.cat=c;e.wh=DEF_WH[c];e.inl.u=DEF_UNIT[c]}
 if(st.ui.cat!=='all')setEntryCat(st.ui.cat);
 if(st.ui.stock.room==='R')st.ui.stock.sort='thaw';
-function stockOf(id){return st.stock.get(id)||{F:0,R:0,A:0}}
+function stockOf(id){return st.stock.get(id)||{F:0,R:0,A:0,N:0}}
 /* 원료육 only is tracked by room. Other categories keep one quantity per lot plus a 보관방법 (L.s). */
 function storeOf(L){if(!L)return 'F';if(L.s&&WHN[L.s])return L.s;return st.lotW.get(L.id)||DEF_WH[catOf(L)]||'F'}
 function lotStock(L){const s=stockOf(L.id);if(catOf(L)==='M')return s;const o={F:0,R:0,A:0,N:0};o[storeOf(L)]=s.F+s.R+s.A;return o}
@@ -989,7 +989,7 @@ function recompute(){
   resolveMoveVoids(txs);
   txs.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:((a.at||'')<(b.at||'')?-1:(a.at||'')>(b.at||'')?1:(a.id<b.id?-1:1)));
   const stock=new Map();
-  for(const t of txs){if(t.vd||t.d>today||!WHN[t.w])continue;let s=stock.get(t.l);if(!s){s={F:0,R:0,A:0};stock.set(t.l,s)}s[t.w]+=Number(t.q)}
+  for(const t of txs){if(t.vd||t.d>today||!WHN[t.w])continue;let s=stock.get(t.l);if(!s){s={F:0,R:0,A:0,N:0};stock.set(t.l,s)}s[t.w]+=Number(t.q)}
   const lotW=new Map();for(const t of txs){if(!t.vd&&t.d<=today&&WHN[t.w]&&!lotW.has(t.l))lotW.set(t.l,t.w)}st.lotW=lotW;
   /* chiller age: first-in first-out over each lot's 냉장고 moves, so the oldest quantity still there gives the date */
   const chill=new Map(),cq=new Map();
@@ -1310,7 +1310,7 @@ function roomSeg(){const r=stockRoom()||'all';return '<div class="seg roomseg" r
 function chillTag(L){const c=st.chill.get(L.id);if(!c)return '';const n=dayNum(todayStr())-dayNum(c.d);const k=c.th?'해동':'냉장 입고';return '<span class="chd" title="냉장고에 가장 오래 있는 분량 기준">'+(n>0?k+' 후 '+n+'일':'오늘 '+k)+'</span>'}
 function stockRows(skip,withZero){
   const u=st.ui.stock,q=u.q,T=dayNum(todayStr()),ws=stockWs(skip),zero=u.zero||withZero;
-  const val=L=>{const s=lotStock(L);let a=0;for(const w of ws)a+=s[w];return qtyDelta3(a)};
+  const val=L=>{const s=lotStock(L);let a=0;for(const w of ws)a+=s[w]||0;return qtyDelta3(a)};
   const arr=[...st.lots.values()].filter(L=>{
     if(L._missing||!inCat(L))return false;
     if(!zero&&Math.abs(val(L))<=1e-9&&!ws.some(w=>lotStock(L)[w]<-1e-9))return false;
@@ -1351,7 +1351,7 @@ function groupProds(arr,val,ws){
     const k=prodKey(L);let o=g.get(k);
     if(!o){o={k,L,c:catOf(L),u:unitOf(L),lots:[],q:0,w:{F:0,R:0,A:0,N:0},org:new Map(),e:'',m:0,ch:null};g.set(k,o)}
     const v=val(L),s=lotStock(L);o.lots.push(L);o.q+=v;o.m+=stockAmount(v,priceOf(L));
-    for(const w of ws)o.w[w]+=s[w];
+    for(const w of ws)o.w[w]+=s[w]||0;
     if(v>1e-9){const og=String(L.o||'').trim()||'원산지 미기재';o.org.set(og,(o.org.get(og)||0)+v);if(L.e&&(!o.e||L.e<o.e))o.e=L.e}
     const c=st.chill.get(L.id);if(c&&(!o.ch||c.d<st.chill.get(o.ch.id).d))o.ch=L;
   }

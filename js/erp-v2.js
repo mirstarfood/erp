@@ -812,7 +812,7 @@
       if (!raw) return warns.join(" · ");
       const v = exactInput(q.q,3);
       if (v == null || !Number.isFinite(v) || !(v > 0)) return warns.concat(["수량을 확인하세요."]).join(" · ");
-      const issue = packCountError(v,L);
+      const issue = packCountError(v,unitOf(L));
       if (issue) return warns.concat([issue]).join(" · ");
       const where = isM ? ROOM[w] : "";
       if (isM && cur <= 1e-9) return warns.join(" · ");
@@ -832,7 +832,7 @@
     const w = ctx.c === "M" ? (WHN[q.wh] ? q.wh : "F") : WHN[ctx.w] ? ctx.w : DEF_WH[ctx.c] || "F";
     const mr = parseDateTxt(q.mg), mgIso = mr && mr.iso ? mr.iso : "";
     const pIt = qeItem();
-    const issue = packCountError(v,pIt || ctx);
+    const issue = packCountError(v,unit);
     if (issue) return issue;
     const key = { it: pIt ? pIt.id : undefined, c: ctx.c, t: ctx.t, n: ctx.n, o: ctx.o, v: ctx.v, b: ctx.b, i: dIso, e: eIso, m: mgIso, u: unit };
     if (!pIt) Object.assign(key,{packBox:ctx.packBox,packKg:ctx.packKg});
@@ -874,7 +874,7 @@
     const v = exactInput(q.q,3);
     if (v == null || !Number.isFinite(v) || !(v > 0)) return bad("수량을 확인하세요.");
     if (q.mode === "in" && ctx.c === "U") return bad("확인필요 품목은 분류를 확정한 뒤 입고하세요.");
-    const packError = packCountError(v, q.mode === "in" ? qeItem() || ctx : st.lots.get(q.lot));
+    const packError = packCountError(v, q.mode === "in" ? ctx.u : unitOf(st.lots.get(q.lot)));
     if (packError) return bad(packError);
     let qE = "", qMg = "";
     if (q.mode === "in") {
@@ -1852,7 +1852,7 @@
       return "로트 정보가 변경되었습니다. 엑셀을 다시 올려 주세요.";
     if (!isIn && target && unitOf(target) !== r.u) return "로트 단위가 변경되었습니다. 엑셀을 다시 올려 주세요.";
     if (!isIn && target && actualPrice(target.p) !== r.lotPrice) return "로트 단가가 바뀌었습니다. 엑셀을 다시 올려 주세요.";
-    return packCountError(r.q,target);
+    return packCountError(r.q,r.u);
   }
   function txDay(I, r) { return I.mode === "open" ? I.base : r.date; }
   function ioPlan() {

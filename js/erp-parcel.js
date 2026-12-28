@@ -534,6 +534,10 @@
       row.reason = "수량 없음 (라벨·증정?) · 제외하거나 수량 입력";
       return row;
     }
+    if (!row.qtyManual && packCountError(row.qty, row.unit)) {
+      row.qtyErp = null;
+      row.status = "check"; row.reason = "송장 팩 수량은 정수여야 합니다."; return row;
+    }
     const rawQty = row.qtyManual ? Number(row.qtyErp) : Number(row.qty) * f;
     const q = qtyDelta3(rawQty);
     if (Number.isFinite(rawQty) && Math.abs(q - rawQty) > 1e-10) {
@@ -587,7 +591,7 @@
     row.lotStock = sel.stock;
     const Ls = sel.L, un = unitOf(Ls);
 
-    if (!validPackCount(q, packSpec(Ls, un))) {
+    if (packCountError(q, un)) {
       row.status = "check"; row.reason = "수량은 정수여야 합니다 (" + un + ")"; return row;
     }
     if (sel.stock + 1e-9 < q) {

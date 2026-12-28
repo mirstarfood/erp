@@ -81,6 +81,8 @@
       var L = st.lots.get(r.id), a = num(r.a), book = num(r.book);
       if (!L || L._missing) return bad("로트를 찾을 수 없습니다");
       if (!(a >= 0) || Math.abs(a * 1000 - Math.round(a * 1000)) > 1e-6) return bad("실제수량은 0 이상의 숫자로, 소수 셋째 자리까지 적어 주세요");
+      var packError = packCountError(a, unitOf(L));
+      if (packError) return bad(packError);
       var w = catOf(L) === "M" ? (r.w === WHN.F ? "F" : r.w === WHN.R ? "R" : "") : storeOf(L);
       if (!w) return bad("창고를 냉동 또는 냉장으로 적어 주세요");
       var k = L.id + "|" + w;
@@ -88,6 +90,7 @@
       seen[k] = r.row;
       var cur = qtyDelta3(stockOnDate(L, today, w)), d = qtyDelta3(a - cur);
       if (!d) { p.same++; return; }
+      if (packCountError(d, unitOf(L))) return bad("장부에 소수점 팩 수량이 있습니다. 기존 내역을 확인하세요.");
       if (isNaN(book)) return bad("장부수량이 지워졌습니다. 새로 내려받아 주세요");
       if (qtyDelta3(book - cur)) { p.changed.push({ row: r.row, m: L.n + ": 장부 " + fq(book, unitOf(L)) + " → " + fq(cur, unitOf(L)) }); return; }
       var issue = d < 0 ? withdrawalIssue(L, w, today, -d) : "";

@@ -1489,15 +1489,13 @@ function entryUnit(){const e=st.ui.entry;if(e.mode==='in'){const it=st.items.get
 
 /* ERP packaging: optional, explicitly configured. Ledger quantities stay in the lot's base unit. */
 function packSpec(r,unit){
- if(!r||unit!=='팩')return {box:0,kg:0};
+ if(unit!=='팩')return {box:0,kg:0};
+ if(!r)return {packs:true,box:0,kg:0};
  const box=Number(r.packBox),weight=Number(r.packKg);
- return {box:Number.isSafeInteger(box)&&box>0?box:0,kg:Number.isFinite(weight)&&weight>0?weight:0};
+ return {packs:true,box:Number.isSafeInteger(box)&&box>0?box:0,kg:Number.isFinite(weight)&&weight>0?weight:0};
 }
-function validPackCount(q,spec){
-  return !(spec.box||spec.kg)||Number.isSafeInteger(q);
-}
-function packCountError(q,r){
-  return validPackCount(q,packSpec(r,unitOf(r)))?'':'포장 규격이 있는 품목은 팩 수를 정수로 입력하세요.';
+function packCountError(q,unit){
+  return unit==='팩'&&!Number.isSafeInteger(q)?'팩 수량은 정수로 입력하세요.':'';
 }
 function samePack(a,b){return a.box===b.box&&a.kg===b.kg}
 function packFields(E){
@@ -1533,9 +1531,9 @@ function entryQuantity(e=st.ui.entry,spec=activePack(e),qSrc){
  const raw=String((qSrc!==undefined?qSrc:e.q)??'').trim(),boxes=String(e.boxes??'').trim();
  const n=raw?exactInput(raw,3):0,b=spec.box&&boxes?exactInput(boxes,3):0;
  if(!Number.isFinite(n)||!Number.isFinite(b)||n<0||b<0||(!spec.box&&boxes))return NaN;
- if(!validPackCount(n,spec)||!validPackCount(b,spec))return NaN;
+ if(spec.packs&&(packCountError(n,'팩')||packCountError(b,'팩')))return NaN;
  const q=n+b*spec.box;
- return Number.isFinite(q)&&q>0&&validPackCount(q,spec)?q:NaN;
+ return Number.isFinite(q)&&q>0&&(!spec.packs||Number.isSafeInteger(q))?q:NaN;
 }
 function packText(q,spec){
  if(!Number.isFinite(q)||q<0)return '';
@@ -1660,11 +1658,11 @@ function updateAdjPrev(){
     src=previewExpr(raw);
     if(!src){p.textContent='';return}
   }
-  const v=evalExpr(src);
+  const v=exactInput(src,3);
   if(!L||v==null||isNaN(v)){p.textContent='';return}
   const d=e.date||inventoryToday(),invalid=futureInventoryDate(d);
   if(invalid){p.textContent=invalid;return}
-  const issue=packCountError(v,L);if(issue){p.textContent=issue;return}
+  const issue=packCountError(v,unitOf(L));if(issue){p.textContent=issue;return}
   const cur=stockOnDate(L,d,entryWh());
   const u=unitOf(L),diff=qtyDelta3(v-cur);
   p.textContent=fd(d)+' 장부 '+adjQty(cur,u)+' → '+adjQty(cur+diff,u)+', 차이 '+(diff>0?'+':'')+adjQty(diff,u);
@@ -1830,8 +1828,26 @@ function mergeCommittedInventory(patches,replayed){
   }
   recompute();
 }
+// 신규 로트와 재시도 요청도 실제 전표 수량을 기준으로 최종 검사한다.
+function checkPackTransactions(patches){
+  const lots=new Map();
+  for(const part of patches){
+    if(part.coll==='lots')for(const [id,L] of Object.entries(part.patch.lots))lots.set(id,L);
+  }
+  for(const part of patches){
+    if(part.coll!=='ledger')continue;
+    for(const row of Object.values(part.patch.tx)){
+      if(!Object.hasOwn(row,'q'))continue; // 취소는 수량을 새로 등록하지 않는다.
+      const L=lots.get(row.l);
+      const unit=L?.u||unitOf(st.lots.get(row.l));
+      const issue=packCountError(row.q,unit);
+      if(issue)throw new Error(issue);
+    }
+  }
+}
 async function commitInventory(scope,sig,patches,resultText,requestId){
   let p=pendingInventory(scope,sig);
+  if(p||patches)checkPackTransactions(p?.patches||patches);
   if(!p){
     if(!patches?.length)throw new Error('등록할 요청이 없습니다.');
     const id=requestId||globalThis.crypto?.randomUUID?.()||uid('request')+uid('req2');
@@ -1908,7 +1924,7 @@ async function submitEntry(){
     I.e=er.iso||'';
     const issue=lotDateIssue(c,e.date,I.m,I.e);
     if(issue)return fieldErr(issue[0]==='m'?mIn:eIn,issue[1]);
-    const q=entryQuantity(e);if(!(q>0))return fieldErr('[data-f="entry.q"]',e.q||e.boxes?'입고 수량·팩·박스 수를 확인하세요.':'입고 수량을 입력하세요.');
+    const q=entryQuantity(e);if(!(q>0))return fieldErr('[data-f="entry.q"]',entryUnit()==='팩'&&e.q?'팩 수량은 양의 정수로 입력하세요.':e.q||e.boxes?'입고 수량·팩·박스 수를 확인하세요.':'입고 수량을 입력하세요.');
     const p=String(I.p??'').trim()===''?null:exactInput(I.p,6);if(p!=null&&(isNaN(p)||p<0))return fieldErr('[data-f="entry.inl.p"]','단가를 숫자로 입력하세요.');
     const w=itemWh(it);
     const k=entryKey();
@@ -1922,16 +1938,20 @@ async function submitEntry(){
     if(L.i&&e.date<L.i)return fieldErr(dIn,'작업일이 로트 입고일('+L.i+')보다 빠릅니다.');
     const wh=entryWh(),isM=catOf(L)==='M',w=isM?wh:storeOf(L),cur=availOf(L),un=unitOf(L),where=isM?ROOM[wh]+' 재고':'재고';
     if(e.mode==='adj'){
-      const a=exactInput(e.actual,3);if(a==null||!Number.isFinite(a)||a<0||!validPackCount(a,activePack(e)))return fieldErr('[data-f="entry.actual"]',e.actual?'실사 수량을 확인하세요.':'실사 수량을 입력하세요.');
+      const a=exactInput(e.actual,3);
+      if(a==null||!Number.isFinite(a)||a<0)return fieldErr('[data-f="entry.actual"]',e.actual?'실사 수량을 확인하세요.':'실사 수량을 입력하세요.');
+      const packError=packCountError(a,un);
+      if(packError)return fieldErr('[data-f="entry.actual"]',packError);
       const dated=stockOnDate(L,e.date,w);
       const diff=qtyDelta3(a-dated);if(!diff)return fieldErr('[data-f="entry.actual"]','해당 날짜의 장부 재고와 같아 조정할 차이가 없습니다.');
+      if(packCountError(diff,un))return fieldErr('[data-f="entry.actual"]','장부에 소수점 팩 수량이 있습니다. 기존 내역을 확인하세요.');
       if(!base.nt)return fieldErr('[data-f="entry.nt"]','조정 사유를 입력하세요.');
       const issue=withdrawalIssue(L,w,e.date,-diff);
       if(issue)return fieldErr('[data-f="entry.actual"]',issue);
       recs.push(Object.assign({},base,{_id:uid('t'),l:L.id,w,q:diff,k:'조정',adjFrom:dated,adjBasis:'day-end'}));
       okMsg=L.n+' '+fd(e.date)+' 장부 재고를 '+adjQty(a,un)+'로 맞췄습니다';
     }else{
-      const q=entryQuantity(e);if(!(q>0))return fieldErr('[data-f="entry.q"]',e.q||e.boxes?'수량·팩·박스 수를 확인하세요.':'수량을 입력하세요.');
+      const q=entryQuantity(e);if(!(q>0))return fieldErr('[data-f="entry.q"]',entryUnit()==='팩'&&e.q?'팩 수량은 양의 정수로 입력하세요.':e.q||e.boxes?'수량·팩·박스 수를 확인하세요.':'수량을 입력하세요.');
       if(e.mode==='out'){
         /* v20: 소비기한이 출고일보다 지난 로트는 일반 출고를 절대 막습니다(폐기 처리에서만 뺍니다). */
         if(expOutBlocked(L,e.date))return fieldErr('#entryForm [data-f="entry.q"]',expOutReason(L));
@@ -2028,7 +2048,7 @@ function updateDpPrev(){
   if(isM&&cur<=1e-9){p.textContent='⚠ '+whEmptyReason(w);return}
   if(rs&&rs.err){p.textContent='날짜를 확인하세요. 예: 11/20, 1120, 281120';return}
   const raw=String(d.q||'').trim(),v=raw?evalExpr(raw):null;
-  const issue=Number.isFinite(v)&&packCountError(v,L);if(issue){p.textContent=issue;return}
+  const issue=Number.isFinite(v)&&packCountError(v,unitOf(L));if(issue){p.textContent=issue;return}
   const out=(isM?ROOM[w]+' ':'')+fq(cur,un)+' → '+fq(cur-(Number.isFinite(v)&&v>0?v:0),un)+(rs&&rs.iso?' · 폐기일 '+fd(rs.iso):'');
   p.textContent=out+(rs&&rs.iso&&L.e&&L.e<rs.iso?' · 소비기한 만료('+L.e+')':'');
 }
@@ -2052,7 +2072,7 @@ async function saveDisposal(){
   const isM=catOf(L)==='M',w=isM?(d.wh==='R'?'R':'F'):storeOf(L),cur=dpCur(L),un=unitOf(L);
   if(isM&&cur<=1e-9)return dpErr(whEmptyReason(w));
   const v=exactInput(d.q,3);if(v==null||!Number.isFinite(v)||!(v>0))return dpErr('폐기 수량을 확인하세요.');
-  const packError=packCountError(v,L);if(packError)return dpErr(packError);
+  const packError=packCountError(v,unitOf(L));if(packError)return dpErr(packError);
   if(v>cur+1e-9)return dpErr((isM?ROOM[w]+' ':'')+'재고('+fq(cur,un)+')보다 많이 폐기할 수 없습니다.');
   const issue=withdrawalIssue(L,w,dr.iso,v);if(issue)return dpErr(issue);
   const reason=String(d.reason||'').trim();if(!reason)return dpErr('폐기 사유를 입력하세요.');
@@ -3765,12 +3785,12 @@ erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=split1228"></script>
+<script src="js/erp-v2.js?v=pack1228"></script>
 <script src="js/erp-store.js?v=split1228"></script>
-<script src="js/erp-count.js?v=split1228"></script>
+<script src="js/erp-count.js?v=pack1228"></script>
 <script src="js/erp-cats.js?v=split1228"></script>
 <script src="js/erp-nav7.js?v=split1228"></script>
 <script src="js/erp-v7.js?v=split1228"></script>
-<script src="js/erp-parcel.js?v=split1228"></script>
+<script src="js/erp-parcel.js?v=pack1228"></script>
 </body>
 </html>

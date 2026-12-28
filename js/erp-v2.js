@@ -323,7 +323,7 @@
                   '</small></span><em><span class="whp ' +
                   w +
                   '">' +
-                  WHN[w] +
+                  whName(w, x.c) +
                   "</span>" +
                   esc(itemUnit(x)) +
                   (lp ? " · " + won.format(lp) + "원" : "") +
@@ -579,9 +579,9 @@
           const gw = x.w || {};
           if (x.c === "M") {
             const bits = [];
-            if (qtyDelta3(gw.F || 0) > 1e-9) bits.push('<span class="whp F">냉동</span>');
-            if (qtyDelta3(gw.R || 0) > 1e-9) bits.push('<span class="whp R">냉장</span>');
-            if (!bits.length) { const w0 = storeOf(L); bits.push('<span class="whp ' + esc(w0) + '">' + esc(WHN[w0] || "") + "</span>"); }
+            if (qtyDelta3(gw.F || 0) > 1e-9) bits.push('<span class="whp F">냉동고</span>');
+            if (qtyDelta3(gw.R || 0) > 1e-9) bits.push('<span class="whp R">냉장고</span>');
+            if (!bits.length) { const w0 = storeOf(L); bits.push('<span class="whp ' + esc(w0) + '">' + esc(ROOM[w0] || "") + "</span>"); }
             whHtml = bits.join("");
           } else {
             const w0 = qtyDelta3(gw.F || 0) > 1e-9 ? "F" : qtyDelta3(gw.R || 0) > 1e-9 ? "R" : qtyDelta3(gw.A || 0) > 1e-9 ? "A" : storeOf(L);
@@ -642,7 +642,7 @@
                   '<button type="button" class="ip" data-qact="item" data-id="' + esc(x.id) + '">' +
                   tileOf(x.c, x.t) +
                   "<span><b>" + esc(x.n) + "</b><small>" + esc(itemDesc(x) || CATN[x.c]) + "</small></span>" +
-                  '<em><span class="whp ' + w + '">' + WHN[w] + "</span>" + esc(itemUnit(x)) +
+                  '<em><span class="whp ' + w + '">' + whName(w, x.c) + "</span>" + esc(itemUnit(x)) +
                   (lp ? " · " + won.format(lp) + "원" : "") + "</em></button>"
                 );
               })
@@ -1101,7 +1101,7 @@
     const L = st.lots.get(t.l) || { n: "?" };
     const k = kindOf(t);
     const un = unitOf(L);
-    const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
+    const ww = mvDir(k) || whName(whOfTx(t, L), catOf(L));
     const a = ledgerAmount(t);
     const tm = t.at && t.by && t.by !== "import" ? new Date(t.at).toTimeString().slice(0, 5) : "";
     const meta = [k, ww, t.k === "출고" ? t.to || "" : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
@@ -1125,7 +1125,7 @@
     const L = st.lots.get(t.l) || { n: "?" };
     const un = unitOf(L);
     const k = kindOf(t);
-    const ww = mvDir(k) || WHN[whOfTx(t, L)] || "";
+    const ww = mvDir(k) || whName(whOfTx(t, L), catOf(L));
     const pv = txPrice(t);
     const a = ledgerAmount(t);
     const canVoid = !t.vd && !locked(t.d) && st.db && st.canWrite !== false;
@@ -1384,7 +1384,7 @@
         L.b || "",
         unitOf(L),
         L.e || "",
-        ROOM[lotWh(L)] || WHN[lotWh(L)],
+        whName(lotWh(L), catOf(L)),
         Math.min(10, qtyDelta3(stockOf(L.id)[lotWh(L)] || totOf(L.id))),
         T(),
         "가공실",
@@ -1716,7 +1716,7 @@
         }
         const storage = parseStorage(get(r, "보관방법") || get(r, "기본창고"),rec.c);
         if (storage.error) rec.errs.push(storage.error);
-        else if (storage.w) { rec.w = storage.w; rec.fileW = true; }
+        else if (storage.w && !(rec.item && rec.c !== "M" && WHN[st.items.get(rec.item)?.w])) { rec.w = storage.w; rec.fileW = true; }
         const dRaw = get(r, "입고일");
         if (!dRaw && mode === "open") { rec.date = I.base; rec.noDate = true; }
         else if (!dRaw) rec.errs.push("입고일이 비어 있습니다");
@@ -1919,7 +1919,7 @@
   }
   function whPick(r) {
     return '<select data-iowh="' + r.row + '" aria-label="' + esc(r.name) + ' 보관방법"><option value="">보관 선택</option>' +
-      ["F", "R"].map((w) => '<option value="' + w + '"' + (r.w === w ? " selected" : "") + ">" + WHN[w] + "</option>").join("") + "</select>";
+      ["F", "R"].map((w) => '<option value="' + w + '"' + (r.w === w ? " selected" : "") + ">" + ROOM[w] + "</option>").join("") + "</select>";
   }
   function renderImpIo() {
     const I = ioState(), page = I.page ? document.getElementById("ioPage") : null;
@@ -1930,9 +1930,9 @@
     const rowsHtml = picking.concat(pl.ok)
       .map(
         (r) =>
-          '<tr><td>' + (r.w ? '<span class="pos">등록</span>' : '<span class="neg">선택 필요</span>') + (isIn ? " · " + (r.c === "M" && !st.items.get(r.item)?.w && !r.fileW ? whPick(r) : '<span class="wh wh-' + r.w + '">' + esc(WHN[r.w]) + "</span>") : "") + "</td><td>" + esc(r.date || "-") + (r.noDate ? ' <small class="muted">기준일</small>' : "") + "</td><td>" + esc(r.name || "-") + "</td><td>" +
+          '<tr><td>' + (r.w ? '<span class="pos">등록</span>' : '<span class="neg">선택 필요</span>') + (isIn ? " · " + (r.c === "M" && !st.items.get(r.item)?.w && !r.fileW ? whPick(r) : '<span class="wh wh-' + r.w + '">' + esc(whName(r.w, r.c)) + "</span>") : "") + "</td><td>" + esc(r.date || "-") + (r.noDate ? ' <small class="muted">기준일</small>' : "") + "</td><td>" + esc(r.name || "-") + "</td><td>" +
           esc([r.o, r.v, r.b].filter(Boolean).join(" · ")) + "</td><td>" + esc(r.e ? fd(r.e) : "") + "</td>" +
-          (isIn ? "" : "<td>" + esc(r.lot) + "</td><td>" + esc(ROOM[r.w] || WHN[r.w] || r.w) + "</td>") + "<td>" +
+          (isIn ? "" : "<td>" + esc(r.lot) + "</td><td>" + esc(whName(r.w, r.c) || r.w) + "</td>") + "<td>" +
           esc(kg(r.q)) + " " + esc(r.u || "") + "</td><td>" + esc(isIn ? (r.p != null ? stockMoney.format(r.p) : "미입력") : r.to || "") + "</td></tr>"
       )
       .join("");
@@ -2309,7 +2309,7 @@
               return (
                 '<button type="button" class="ip" data-qact="item" data-id="' + esc(x.id) + '">' + tileOf(x.c, x.t) +
                 "<span><b>" + esc(x.n) + "</b><small>" + esc(itemDesc(x) || CATN[x.c]) + '</small></span><em><span class="whp ' + w + '">' +
-                WHN[w] + "</span>" + esc(itemUnit(x)) + (lp ? " · " + won.format(lp) + "원" : "") + "</em></button>"
+                whName(w, x.c) + "</span>" + esc(itemUnit(x)) + (lp ? " · " + won.format(lp) + "원" : "") + "</em></button>"
               );
             })
             .join("")

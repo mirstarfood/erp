@@ -50,7 +50,7 @@
     if (!a.length) return toast("내려받을 재고가 없습니다.");
     var rows = [HEAD].concat(a.map(function (x) {
       var L = x.L, it = st.items.get(L.it) || {};
-      return [CATN[catOf(L)] || "", it.code || "", L.n, L.o || "", L.v || "", L.b || "", WHN[x.w], L.i || "", L.e || "", unitOf(L), x.q, "", "", L.id];
+      return [CATN[catOf(L)] || "", it.code || "", L.n, L.o || "", L.v || "", L.b || "", whName(x.w, catOf(L)), L.i || "", L.e || "", unitOf(L), x.q, "", "", L.id];
     }));
     ERPV2.saveXlsx("실사등록_" + (C.cat === "all" ? "전체" : CATN[C.cat]) + "_" + todayStr() + ".xlsx", [
       { name: "실사", rows: rows },
@@ -83,8 +83,8 @@
       if (!(a >= 0) || Math.abs(a * 1000 - Math.round(a * 1000)) > 1e-6) return bad("실제수량은 0 이상의 숫자로, 소수 셋째 자리까지 적어 주세요");
       var packError = packCountError(a, unitOf(L));
       if (packError) return bad(packError);
-      var w = catOf(L) === "M" ? (r.w === WHN.F ? "F" : r.w === WHN.R ? "R" : "") : storeOf(L);
-      if (!w) return bad("창고를 냉동 또는 냉장으로 적어 주세요");
+      var w = catOf(L) === "M" ? (r.w === ROOM.F || r.w === WHN.F ? "F" : r.w === ROOM.R || r.w === WHN.R ? "R" : "") : storeOf(L);
+      if (!w) return bad("창고를 냉동고 또는 냉장고로 적어 주세요");
       var k = L.id + "|" + w;
       if (seen[k]) return bad(seen[k] + "행과 같은 로트입니다");
       seen[k] = r.row;
@@ -132,7 +132,7 @@
       list(p.changed, "내려받은 뒤 입출고가 있어 등록하지 않습니다. 새 엑셀을 받아 다시 세어 주세요.") + list(p.bad, "고쳐야 할 줄") +
       (p.diff.length ? '<div class="tbl-wrap cnt-tbl"><table class="tbl"><thead><tr><th>품목</th><th>원산지·업체</th><th>창고</th><th>소비기한</th><th>장부</th><th>실제</th><th>차이</th></tr></thead><tbody>' +
         p.diff.map(function (x) {
-          return "<tr><td>" + esc(x.L.n) + "</td><td>" + esc([x.L.o, x.L.v, x.L.b].filter(Boolean).join(" · ")) + '</td><td><span class="wh wh-' + x.w + '">' + WHN[x.w] + "</span></td><td>" + esc(x.L.e ? fd(x.L.e) : "") +
+          return "<tr><td>" + esc(x.L.n) + "</td><td>" + esc([x.L.o, x.L.v, x.L.b].filter(Boolean).join(" · ")) + '</td><td><span class="wh wh-' + x.w + '">' + whName(x.w, catOf(x.L)) + "</span></td><td>" + esc(x.L.e ? fd(x.L.e) : "") +
             "</td><td>" + esc(fq(x.cur, un(x))) + "</td><td>" + esc(fq(x.a, un(x))) + '</td><td><b class="' + (x.d < 0 ? "neg" : "pos") + '">' + (x.d > 0 ? "+" : "") + esc(fq(x.d, un(x))) + "</b></td></tr>";
         }).join("") + "</tbody></table></div>" : C.rows && !C.err ? '<div class="empty">조정할 차이가 없습니다.</div>' : "") +
       (past.length ? '<div class="io-past"><b>최근 실사</b>' + past.map(function (b) {

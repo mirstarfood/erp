@@ -141,7 +141,7 @@
           cell("c", L.i ? fd(L.i) : v7m()) +
           cell("c", expDate(L, "없음")) +
           cell("c", expDday(L)) +
-          cell("c", '<span class="wh wh-' + w + '">' + WHN[w] + "</span>") +
+          cell("c", '<span class="wh wh-' + w + '">' + ROOM[w] + "</span>") +
           cell("r", num(v, un)) +
           cell("r", p != null ? stockMoney.format(p) : v7m()) +
           cell("r", p != null ? '<b>' + stockMoney.format(amt) + "</b>" : v7m()) +
@@ -234,7 +234,7 @@
           cell("c", v7m()) +
           cell("r", it.p ? won.format(Math.round(it.p)) + '<span class="v7unit">원</span>' : v7m()) +
           cell("r", v7m()) +
-          cell("c", esc([WHN[itemWh(it)] || "", it.off ? "사용 안 함" : "사용"].filter(Boolean).join(" · "))) +
+          cell("c", esc([whName(itemWh(it), it.c), it.off ? "사용 안 함" : "사용"].filter(Boolean).join(" · "))) +
           cell("", it.memo && it.memo !== CATN[it.c] ? esc(it.memo) : "") +
           "</tr>");
       });
@@ -252,7 +252,7 @@
   /* ---------------------------------------------------------------- 재고현황: 전체 */
   var HEAD_A = ['<col style="width:6.5%"><col style="width:25.3%"><col style="width:15.5%"><col style="width:9.5%">' +
     '<col style="width:6.2%"><col style="width:6.5%"><col style="width:17%"><col style="width:13.5%">',
-    '<thead><tr><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">창고</th><th>소비기한</th><th class="c">D-day</th>' +
+    '<thead><tr><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">보관</th><th>소비기한</th><th class="c">D-day</th>' +
     '<th class="r">현재재고</th><th>비고</th></tr></thead>'];
 
   function tableAll(arr, val, ws) {
@@ -263,7 +263,7 @@
       var who = [S(L.v), S(L.o)].filter(Boolean).join(" · ");
       var whHtml = c === "M"
         ? '<span class="v7rooms">' + ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; })
-            .map(function (w) { return '<span class="wh wh-' + w + '">' + WHN[w] + "</span>"; }).join("") + "</span>"
+            .map(function (w) { return '<span class="wh wh-' + w + '">' + ROOM[w] + "</span>"; }).join("") + "</span>"
         : '<span class="wh wh-' + storeOf(L) + '">' + WHN[storeOf(L)] + "</span>";
       byUnit.set(un, qtyDelta3((byUnit.get(un) || 0) + q));
       rows.push('<tr data-lot="' + esc(L.id) + '" tabindex="0">' +
@@ -298,7 +298,7 @@
 
   var HEAD_LA = ['<col style="width:6.6%"><col style="width:6.4%"><col style="width:5.5%"><col style="width:24%">' +
     '<col style="width:14.5%"><col style="width:9.5%"><col style="width:9%"><col style="width:24.5%">',
-    '<thead><tr><th>날짜</th><th>입출구분</th><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">창고</th>' +
+    '<thead><tr><th>날짜</th><th>입출구분</th><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th class="c">보관</th>' +
     '<th class="r">수량</th><th>출고처/비고</th></tr></thead>'];
 
   function kcell(k) {
@@ -329,7 +329,7 @@
         cell("", txt(L.b), L.b) +
         cell("", expDate(L, "없음")) +
         cell("c", expDday(L)) +
-        cell("c", '<span class="wh wh-' + esc(w) + '">' + (mvDir(k) || WHN[w] || "") + "</span>") +
+        cell("c", '<span class="wh wh-' + esc(w) + '">' + (mvDir(k) || whName(w, catOf(L))) + "</span>") +
         cell("r", inOut(k, t.q, un)) +
         cell("", esc(destOf(t)), destOf(t)) +
         cell("", esc(noteOfTx(t)), noteOfTx(t)) +
@@ -371,7 +371,7 @@
         cell("", c === "M" && L.t ? mchip(L.t) : cchip(c)) +
         cell("", '<span class="v7name">' + esc(L.n || "?") + "</span>" + (spec ? ' <span class="v7sub">(' + esc(spec) + ")</span>" : "")) +
         cell("", who ? esc(who) : v7m(), who) +
-        cell("c", '<span class="wh wh-' + esc(w) + '">' + (mvDir(kindOf(t)) || WHN[w] || "") + "</span>") +
+        cell("c", '<span class="wh wh-' + esc(w) + '">' + (mvDir(kindOf(t)) || whName(w, c)) + "</span>") +
         cell("r", inOut(kindOf(t), t.q, un)) +
         cell("", esc([destOf(t), noteOfTx(t)].filter(Boolean).join(" · "))) +
         "</tr>");

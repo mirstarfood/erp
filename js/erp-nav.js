@@ -183,12 +183,12 @@ function erpOriginOptions(lots){
 }
 function erpStorageValues(L){
   if(catOf(L)!=='M')return [WHN[storeOf(L)]].filter(Boolean);
-  const s=lotStock(L);return WHS.filter(w=>s[w]>1e-9).map(w=>WHN[w]);
+  const s=lotStock(L);return WHS.filter(w=>s[w]>1e-9).map(w=>ROOM[w]);
 }
 function erpRoomButtons(){
   if(st.ui.cat!=='M')return '';
   const r=stockRoom()||'all';
-  return '<div class="erp-room-buttons" role="group" aria-label="원료육 보관 위치">'+[['all','전체'],['F','냉동'],['R','냉장']].map(([k,l])=>'<button type="button" data-act="room" data-v="'+k+'" aria-pressed="'+(r===k)+'">'+l+'</button>').join('')+'</div>';
+  return '<div class="erp-room-buttons" role="group" aria-label="원료육 보관 위치">'+[['all','전체'],['F','냉동고'],['R','냉장고']].map(([k,l])=>'<button type="button" data-act="room" data-v="'+k+'" aria-pressed="'+(r===k)+'">'+l+'</button>').join('')+'</div>';
 }
 const ERP_SORT_OPTS=[['exp','소비기한'],['name','품목명'],['qty','재고 수량'],['in','입고일'],['val','재고금액'],['thaw','해동·냉장일']];
 function erpSortDesc(){const u=st.ui.stock;return (['qty','in','val'].includes(u.sort))!==!!u.reverseSort}

@@ -553,15 +553,15 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=split1228">
-<link rel="stylesheet" href="css/cal.css?v=split1228">
-<link rel="stylesheet" href="css/samcal.css?v=split1228">
-<link rel="stylesheet" href="css/samcalpc.css?v=split1228">
-<link rel="stylesheet" href="css/samtask.css?v=split1228">
-<link rel="stylesheet" href="css/erp-nav.css?v=split1228">
-<link rel="stylesheet" href="css/erp-cats.css?v=split1228">
-<link rel="stylesheet" href="css/erp-v7.css?v=split1228">
-<link rel="stylesheet" href="css/erp-parcel.css?v=split1228">
+<link rel="stylesheet" href="css/erp.css?v=room1229">
+<link rel="stylesheet" href="css/cal.css?v=room1229">
+<link rel="stylesheet" href="css/samcal.css?v=room1229">
+<link rel="stylesheet" href="css/samcalpc.css?v=room1229">
+<link rel="stylesheet" href="css/samtask.css?v=room1229">
+<link rel="stylesheet" href="css/erp-nav.css?v=room1229">
+<link rel="stylesheet" href="css/erp-cats.css?v=room1229">
+<link rel="stylesheet" href="css/erp-v7.css?v=room1229">
+<link rel="stylesheet" href="css/erp-parcel.css?v=room1229">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -643,14 +643,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=split1228"></script>
+<script src="js/erp-nav.js?v=room1229"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=split1228"></script>
-<script src="js/cal.js?v=split1228"></script>
-<script src="js/calui.js?v=split1228"></script>
-<script src="js/samcal.js?v=split1228"></script>
-<script src="js/samcalpc.js?v=split1228"></script>
-<script src="js/samtask.js?v=split1228"></script>
+<script src="js/backend.js?v=room1229"></script>
+<script src="js/cal.js?v=room1229"></script>
+<script src="js/calui.js?v=room1229"></script>
+<script src="js/samcal.js?v=room1229"></script>
+<script src="js/samcalpc.js?v=room1229"></script>
+<script src="js/samtask.js?v=room1229"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -703,6 +703,9 @@ const MEATS=[{k:'우',label:'우육',old:'소',cls:'beef'},{k:'돈',label:'돈�
 const WHS=['F','R','A','N'];
 const WHN={F:'냉동',R:'냉장',A:'실온',N:'확인요망'};
 const ROOM={F:'냉동고',R:'냉장고',A:'실온창고',N:'보관 확인요망'};
+/* room1229: 원료육은 지금 들어 있는 곳(냉동고·냉장고), 나머지는 품목의 보관방법(냉동·냉장·실온)을 보여 줍니다. */
+function whName(w,c){return (c==='M'?ROOM[w]:WHN[w])||''}
+function roomPills(s,c,ws){return (ws||WHS).filter(w=>qtyDelta3(s[w]||0)>0).map(w=>'<span class="rd '+w+'"><i></i>'+whName(w,c)+(c==='M'?' '+kg(s[w]):'')+'</span>').join('')}
 const UNITS=['kg','개','박스','팩','봉','롤','장','통'];
 const DEF_UNIT={M:'kg',P:'개',S:'kg',K:'개',U:'개'};
 const DEF_WH={M:'F',P:'F',S:'A',K:'A',U:'A'};
@@ -831,7 +834,7 @@ function kindOf(t){
   if(t.k==='이동출고'||t.k==='이동입고'){const d=t.dir||(t.k==='이동출고'?(t.w==='F'?'FR':'RF'):(t.w==='R'?'FR':'RF'));return d==='FR'?'해동':'재냉동'}
   return t.k||'';
 }
-function mvDir(k){return k==='해동'?'냉동→냉장':k==='재냉동'?'냉장→냉동':''}
+function mvDir(k){return k==='해동'?'냉동고→냉장고':k==='재냉동'?'냉장고→냉동고':''}
 
 /* ---------- dates: Excel-style text entry ---------- */
 function parseDateTxt(s){
@@ -898,9 +901,11 @@ if(st.ui.cat!=='all')setEntryCat(st.ui.cat);
 if(st.ui.stock.room==='R')st.ui.stock.sort='thaw';
 function stockOf(id){return st.stock.get(id)||{F:0,R:0,A:0,N:0}}
 /* 원료육 only is tracked by room. Other categories keep one quantity per lot plus a 보관방법 (L.s). */
-function storeOf(L){if(!L)return 'F';if(L.s&&WHN[L.s])return L.s;return st.lotW.get(L.id)||DEF_WH[catOf(L)]||'F'}
+/* 원료육이 아닌 재고의 보관방법은 품목관리 값을 따릅니다. 품목에 값이 없을 때만 로트에 적힌 값을 씁니다. */
+function itemStore(L){const it=L&&L.it&&catOf(L)!=='M'?st.items.get(L.it):null;return it&&it.c!=='M'&&WHN[it.w]?it.w:''}
+function storeOf(L){if(!L)return 'F';const own=itemStore(L);if(own)return own;if(L.s&&WHN[L.s])return L.s;return st.lotW.get(L.id)||DEF_WH[catOf(L)]||'F'}
 function lotStock(L){const s=stockOf(L.id);if(catOf(L)==='M')return s;const o={F:0,R:0,A:0,N:0};o[storeOf(L)]=s.F+s.R+s.A;return o}
-function whOfTx(t,L){return t.wx||!WHN[t.w]?storeOf(L):t.w}
+function whOfTx(t,L){return t.wx||!WHN[t.w]||(L&&L.id&&catOf(L)!=='M')?storeOf(L):t.w}
 function totOf(id){const s=stockOf(id);return s.F+s.R+s.A}
 function inCat(L){return st.ui.cat==='all'||catOf(L)===st.ui.cat}
 function closedPrice(t,closing=st.closings.get(ymOf(t.d))){
@@ -1185,14 +1190,14 @@ const SF=[
   {k:'o',label:'원산지',get:erpOriginValues,order:['국내산','수입산']},
   {k:'v',label:'업체',get:L=>L.v||'(미기재)'},
   {k:'b',label:'브랜드',get:L=>L.b||'(미기재)'},
-  {k:'w',label:'보관방법',get:erpStorageValues,order:['냉동','냉장','실온','확인요망']},
+  {k:'w',label:'보관방법',get:erpStorageValues,order:['냉동고','냉장고','냉동','냉장','실온','확인요망']},
   {k:'e',label:'소비기한',get:L=>expBucket(L.e),order:['지남','90일 이내','91~180일','180일 넘음','소비기한 없음']},
   {k:'u',label:'단위',get:L=>unitOf(L)},
   {k:'p',label:'단가',get:L=>actualPrice(L.p)!=null?'단가 있음':'단가 없음'}
 ];
 const LF=[
   {k:'k',label:'종류',get:t=>kindOf(t),order:['입고','출고','해동','재냉동','조정','폐기','기초']},
-  {k:'w',label:'보관방법',get:(t,L)=>WHN[whOfTx(t,L)]||t.w,order:['냉동','냉장','실온','확인요망']},
+  {k:'w',label:'보관방법',get:(t,L)=>whName(whOfTx(t,L),catOf(L))||t.w,order:['냉동고','냉장고','냉동','냉장','실온','확인요망']},
   {k:'n',label:'품목명',get:(t,L)=>L.n||'(미기재)'},
   {k:'v',label:'업체',get:(t,L)=>L.v||'(미기재)'},
   {k:'to',label:'출고처',get:t=>t.k==='출고'?(t.to||'(미기재)'):null},
@@ -1218,7 +1223,7 @@ function fieldValues(scope,key){
   const items=scope==='stock'?stockRows(key).arr:ledgerRows(key);
   const m=new Map();
   for(const it of items){const L=scope==='stock'?it:(st.lots.get(it.l)||{});const v=d.get(it,L);if(v==null)continue;for(const x of (Array.isArray(v)?v:[v]))m.set(x,(m.get(x)||0)+1)}
-  if(scope==='stock'&&key==='w')for(const x of ['냉동','냉장','실온'])if(!m.has(x))m.set(x,0);
+  if(scope==='stock'&&key==='w')for(const x of (st.ui.cat==='M'?[]:['냉동','냉장','실온']).concat(['all','M'].includes(st.ui.cat)?['냉동고','냉장고']:[]))if(!m.has(x))m.set(x,0);
   if(scope==='stock'&&key==='o')for(const x of ['국내산','수입산'])if(!m.has(x))m.set(x,0);
   for(const x of ((st.fp&&st.fp.draft[key])||[]))if(!m.has(x))m.set(x,0);
   const arr=[...m.entries()];
@@ -1305,7 +1310,7 @@ function flagOk(L,flag,T){
 /* shortcuts from 현황 start from a clean list so the counts match; the bottom menu keeps what was set */
 function freshStock(){const u=st.ui.stock;u.q='';u.f={};u.flag='';u.zero=false;u.limit=150;u.room='all';if(u.sort==='thaw'){u.sort='exp';u.reverseSort=false}}
 /* 원료육 room toggle: 전체, 냉동고, 냉장고. Remembered on this device; shortcuts from 현황 open 전체 for this visit */
-function stockWs(skip){const rm=stockRoom();if(rm&&skip!=='w')return [rm];const f=st.ui.stock.f.w;return skip!=='w'&&f&&f.length?WHS.filter(w=>f.includes(WHN[w])):WHS}
+function stockWs(skip){const rm=stockRoom();if(rm&&skip!=='w')return [rm];const f=st.ui.stock.f.w;return skip!=='w'&&f&&f.length?WHS.filter(w=>f.includes(WHN[w])||f.includes(ROOM[w])):WHS}
 function roomSeg(){const r=stockRoom()||'all';return '<div class="seg roomseg" role="group" aria-label="창고">'+[['all','전체'],['F','냉동고'],['R','냉장고']].map(o=>'<button type="button" data-act="room" data-v="'+o[0]+'" aria-pressed="'+(r===o[0])+'">'+o[1]+'</button>').join('')+'</div>'}
 function chillTag(L){const c=st.chill.get(L.id);if(!c)return '';const n=dayNum(todayStr())-dayNum(c.d);const k=c.th?'해동':'냉장 입고';return '<span class="chd" title="냉장고에 가장 오래 있는 분량 기준">'+(n>0?k+' 후 '+n+'일':'오늘 '+k)+'</span>'}
 function stockRows(skip,withZero){
@@ -1328,7 +1333,7 @@ function lotRow(L,v,ws,nested){
   const s=lotStock(L),un=unitOf(L);
   const has=ws.filter(w=>s[w]>1e-9);
   const ch=stockRoom()==='R'&&catOf(L)==='M'?chillTag(L):'';
-  const wpill=has.map(w=>'<span class="wh wh-'+w+'">'+WHN[w]+'</span>'+(has.length>1?'<span class="wq">'+kg(s[w])+'</span>':'')).join('');
+  const wpill=has.map(w=>'<span class="wh wh-'+w+'">'+whName(w,catOf(L))+'</span>'+(has.length>1?'<span class="wq">'+kg(s[w])+'</span>':'')).join('');
   const p=actualPrice(L.p);
   const pb=st.canWrite===false?(p!=null?stockMoney.format(p):'-'):'<button type="button" class="pbtn'+(p!=null?' has':'')+'" data-act="price" data-id="'+esc(L.id)+'" title="단가 입력">'+(p!=null?stockMoney.format(p):'+ 입력')+'</button>';
   return '<div class="lot" role="button" tabindex="0" data-lot="'+esc(L.id)+'" style="--c:var(--c'+catOf(L)+')"><span class="lb"></span>'+
@@ -1339,7 +1344,7 @@ function lotRow(L,v,ws,nested){
     '<span class="c-w">'+(ch||wpill||'<span class="muted">-</span>')+'</span>'+
     '<span class="lmeta">'+ch+(L.e?ddBadge(L.e)+'<span>'+fd(L.e)+'</span>':'<span>기한 없음</span>')+'<span>'+(L.v?esc(L.v):'업체 미기재')+'</span>'+(nested?'<span>입고 '+fd(L.i)+'</span>':'')+'</span>'+
     '<span class="lq"><b>'+kg(v)+'</b><span class="u">'+esc(un)+'</span></span>'+
-    '<span class="lw">'+has.map(w=>'<span class="wh wh-'+w+'">'+WHN[w]+'</span>').join('')+'</span>'+
+    '<span class="lw">'+has.map(w=>'<span class="wh wh-'+w+'">'+whName(w,catOf(L))+'</span>').join('')+'</span>'+
     '<span class="c-p">'+pb+'</span>'+
     '<span class="c-m">'+(p&&v>0?stockMoney.format(stockAmount(v,p)):'')+'</span></div>';
 }
@@ -1364,7 +1369,7 @@ function prodList(prods,val,ws){
   return '<div class="list">'+shown.map(p=>{
     const open=u.open.has(p.k)||(one&&!u.shut.has(p.k));
     const wsH=WHS.filter(w=>qtyDelta3(p.w[w])>0);
-    const room=rm?'':wsH.map(w=>'<span class="whq"><span class="wh wh-'+w+'">'+WHN[w]+'</span>'+(wsH.length>1?'<span class="wq">'+kg(p.w[w])+'</span>':'')+'</span>').join('');
+    const room=rm?'':wsH.map(w=>'<span class="whq"><span class="wh wh-'+w+'">'+whName(w,p.c)+'</span>'+(p.c==='M'&&wsH.length>1?'<span class="wq">'+kg(p.w[w])+'</span>':'')+'</span>').join('');
     const og=[...p.org.entries()].sort((a,b)=>b[1]-a[1]);
     const orgH=og.length>1?og.slice(0,3).map(x=>esc(x[0])+' '+kg(x[1])).join(' · ')+(og.length>3?' · 외 '+(og.length-3)+'곳':''):(og.length?esc(og[0][0]):'');
     const sub=(p.e?ddBadge(p.e):'')+(rm==='R'&&p.ch?chillTag(p.ch):'')+room+(orgH?'<span class="og">'+orgH+'</span>':'');
@@ -1390,7 +1395,7 @@ function txRow(t){
   return '<div class="tx'+(t.vd?' void':'')+'" role="button" tabindex="0" data-tx="'+esc(t.id)+'">'+
     '<div class="l1"><span class="c-k k '+kcls(k)+'">'+esc(k)+'</span><span class="c-n">'+chipOf(L)+'<b>'+esc(L.n)+'</b>'+(t.vd?'<span class="tag v">취소됨</span>':'')+'</span></div>'+
     '<span class="c-q '+(t.q>0?'pos':'neg')+'">'+sgn(t.q)+'<span class="u">'+esc(un)+'</span></span>'+
-    '<div class="l2"><span class="c-d">'+fd(t.d)+'</span><span class="c-w"><span class="wh wh-'+esc(ww)+'">'+(WHN[ww]||esc(ww))+'</span></span><span class="c-c">'+c.join('')+'</span></div>'+
+    '<div class="l2"><span class="c-d">'+fd(t.d)+'</span><span class="c-w"><span class="wh wh-'+esc(ww)+'">'+(whName(ww,catOf(L))||esc(ww))+'</span></span><span class="c-c">'+c.join('')+'</span></div>'+
     '<span class="c-v">'+esc(L.v||'-')+'</span><span class="c-e">'+fd(L.e)+'</span><span class="c-a">'+(a!=null?won.format(Math.round(a)):'')+'</span><span class="c-b">'+esc(by)+'</span></div>';
 }
 
@@ -1694,7 +1699,7 @@ function autofill(){
   updateEntry();
 }
 /* ---------- 입고: 등록된 품목을 검색해 고르기 ---------- */
-function itemHay(it){const c=it.c,mm=c==='M'&&it.t?meatOf(it.t):null,m=mm?mm.label:'',n=it.n||'';return [n,it.o,it.v,it.b,it.code,CATN[c],m,mm&&mm.old||'',WHN[itemWh(it)],it.memo,(it.o||'')+n,(it.b||'')+n,(it.v||'')+n,m+n]}
+function itemHay(it){const c=it.c,mm=c==='M'&&it.t?meatOf(it.t):null,m=mm?mm.label:'',n=it.n||'';return [n,it.o,it.v,it.b,it.code,CATN[c],m,mm&&mm.old||'',WHN[itemWh(it)],c==='M'?ROOM[itemWh(it)]:'',it.memo,(it.o||'')+n,(it.b||'')+n,(it.v||'')+n,m+n]}
 function itemDesc(it){return [it.o,it.v,it.b].filter(Boolean).join(' · ')}
 function itemWh(it){if(!it)return 'F';if(it.c==='M')return it.w==='R'?'R':'F';return WHN[it.w]?it.w:'N'}
 function itemUnit(it){return it.c==='M'?'kg':(it.u||DEF_UNIT[it.c])}
@@ -1992,7 +1997,7 @@ async function voidTx(id){
   const L=st.lots.get(t.l)||{n:''};
   const pair=t.lk?st.txs.find(x=>x.id===t.lk):null;
   const plan=cancellationPlan(id);if(plan.error)return toast(plan.error);
-  const why=await ask('이 기록을 취소할까요?',esc(plan.preview)+'<br>'+esc(t.d)+' '+esc(WHN[whOfTx(t,L)]||'')+' '+esc(kindOf(t))+' '+esc(L.n)+' '+sgn(t.q)+' '+esc(unitOf(L))+(pair?'<br>함께 등록된 반대쪽 이동 기록도 같이 취소됩니다.':'')+'<br>취소한 기록은 재고에서 빠지고 내역에는 남습니다.','취소 사유 (선택)','기록 취소');
+  const why=await ask('이 기록을 취소할까요?',esc(plan.preview)+'<br>'+esc(t.d)+' '+esc(whName(whOfTx(t,L),catOf(L)))+' '+esc(kindOf(t))+' '+esc(L.n)+' '+sgn(t.q)+' '+esc(unitOf(L))+(pair?'<br>함께 등록된 반대쪽 이동 기록도 같이 취소됩니다.':'')+'<br>취소한 기록은 재고에서 빠지고 내역에는 남습니다.','취소 사유 (선택)','기록 취소');
   if(why==null)return;
   const vd={by:st.me||'',at:new Date().toISOString(),why:why.trim()};
   const check=cancellationPlan(id);if(check.error||check.preview!==plan.preview)return toast(check.error||'재고가 변경됐습니다. 다시 확인하세요.');
@@ -2157,7 +2162,7 @@ function lotSheet(){
       dateField('입고일','',{name:'i',value:E.i})+dateField('제조일 <span class="h">(선택)</span>','',{name:'m',value:E.m||''})+dateField('소비기한','',{name:'e',value:E.e,exp:1})+
       '<label class="f">단위<select name="u">'+UNITS.map(x=>'<option'+(x===E.u?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
       packFields(E)+'<label class="f">단가 (원/단위) <span class="h">기존 전표 유지</span><input type="text" inputmode="decimal" name="p" value="'+esc(E.p==null?'':E.p)+'"></label>'+
-      (E.c!=='M'?'<label class="f">보관방법<select name="s">'+WHS.map(w=>'<option value="'+w+'"'+(E.s===w?' selected':'')+'>'+WHN[w]+'</option>').join('')+'</select></label>':'')+
+      (E.c!=='M'&&itemStore(st.lots.get(st.sheet.id))?'<div class="f"><span class="fl">보관방법</span><div class="note">'+WHN[itemStore(st.lots.get(st.sheet.id))]+' · 품목관리에서 바꿉니다</div></div>':E.c!=='M'?'<label class="f">보관방법<select name="s">'+WHS.map(w=>'<option value="'+w+'"'+(E.s===w?' selected':'')+'>'+WHN[w]+'</option>').join('')+'</select></label>':'')+
       '<div class="err full" id="lotErr"></div><div class="row full"><button type="submit" class="btn primary">정보 저장</button><button type="button" class="btn" data-act="lotEditCancel">돌아가기</button></div></form>'+datalists(E.c);
   }else{
     const ws=['F','R'].concat(s.A>1e-9?['A']:[]);
@@ -2168,7 +2173,7 @@ function lotSheet(){
       (p&&totOf(L.id)>0?'<p class="small muted" style="margin:-4px 0 14px">재고금액 '+stockMoney.format(stockAmount(totOf(L.id),p))+'원</p>':'')+
       (L._missing?'':'<div class="row needs-write" style="margin-bottom:16px">'+(PC_W()?'<button class="btn sm" data-act="qin" data-lot="'+esc(L.id)+'">입고</button>':'')+'<button class="btn sm" data-act="lotGo" data-v="out"'+(totOf(L.id)>1e-9?'':' disabled title="출고할 재고가 없습니다."')+'>출고</button>'+(isM&&s.F>1e-9?'<button class="btn sm" data-act="lotGo" data-v="thaw">해동</button>':'')+(isM&&s.R>1e-9?'<button class="btn sm" data-act="lotGo" data-v="refreeze">재냉동</button>':'')+'<button class="btn sm" data-act="lotGo" data-v="adj">재고 조정</button><button class="btn sm" data-act="disposeLot" data-id="'+esc(L.id)+'">폐기 처리</button><button class="btn sm" data-act="price" data-id="'+esc(L.id)+'">단가 입력</button><button class="btn sm" data-act="lotEdit">정보 수정</button></div>');
   }
-  h+='<h2 class="sec">이력<small>'+hist.length+'건, 눌러서 상세</small></h2><div class="hist">'+(rows.length?rows.map(({t,b})=>'<div class="hrow'+(t.vd?' void':'')+'" role="button" tabindex="0" data-tx="'+esc(t.id)+'"><div class="h1"><span>'+fd(t.d)+'</span>'+(isM?'<span class="wh wh-'+esc(t.w)+'">'+(mvDir(kindOf(t))||WHN[t.w]||'')+'</span>':'')+'<span class="k '+kcls(kindOf(t))+'">'+esc(kindOf(t))+'</span>'+(t.vd?'<span class="tag v">취소됨</span>':'')+'</div><span class="hq '+(t.q>0?'pos':'neg')+'">'+sgn(t.q)+'</span><div class="h2">'+[t.k==='출고'?t.to:'',t.dr?'폐기 사유: '+t.dr:'',t.pr,t.nt].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div><span class="hb">'+(b!=null?(isM?(WHN[t.w]||'')+' 잔량 ':'잔량 ')+kg(b):'')+'</span></div>').join(''):'<div class="empty small">이력이 없습니다.</div>')+'</div>';
+  h+='<h2 class="sec">이력<small>'+hist.length+'건, 눌러서 상세</small></h2><div class="hist">'+(rows.length?rows.map(({t,b})=>'<div class="hrow'+(t.vd?' void':'')+'" role="button" tabindex="0" data-tx="'+esc(t.id)+'"><div class="h1"><span>'+fd(t.d)+'</span>'+(isM?'<span class="wh wh-'+esc(t.w)+'">'+(mvDir(kindOf(t))||ROOM[t.w]||'')+'</span>':'')+'<span class="k '+kcls(kindOf(t))+'">'+esc(kindOf(t))+'</span>'+(t.vd?'<span class="tag v">취소됨</span>':'')+'</div><span class="hq '+(t.q>0?'pos':'neg')+'">'+sgn(t.q)+'</span><div class="h2">'+[t.k==='출고'?t.to:'',t.dr?'폐기 사유: '+t.dr:'',t.pr,t.nt].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div><span class="hb">'+(b!=null?(isM?(WHN[t.w]||'')+' 잔량 ':'잔량 ')+kg(b):'')+'</span></div>').join(''):'<div class="empty small">이력이 없습니다.</div>')+'</div>';
   return sheetWrap(esc(L.n),esc([CATN[c],isM?meatOf(L.t).label:'',L.o,isM?L.b:''].filter(Boolean).join(' / ')),chipOf(L),h);
 }
 function syncLotForm(){const f=$('#lotForm');if(!f)return;for(const k of ['n','o','v','b','u','p','s','packBox','packKg'])if(f.elements[k])st.sheet.form[k]=f.elements[k].value;for(const k of ['i','m','e'])if(f.elements[k]){const r=parseDateTxt(f.elements[k].value);st.sheet.form[k]=r.iso||f.elements[k].value}}
@@ -2436,7 +2441,7 @@ function planImport(){
 function renderImport(){
   const I=st.imp;if(!I){$('#pop').innerHTML='';return}
   const isI=I.kind==='items',pl=planImport(),todo=pl.add.length+pl.upd.length;
-  const rowsHtml=pl.add.map(x=>['추가',x]).concat(pl.upd.map(x=>['수정',x])).slice(0,120).map(([s,x])=>{const r=x.rec;return '<tr><td>'+(s==='추가'?'<span class="pos">추가</span>':'<span class="k-mv">수정</span>')+'</td>'+(isI?'<td>'+esc(CATN[r.c]||'')+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.o||'')+'</td><td>'+esc(r.u||'')+'</td><td>'+esc(r.w?WHN[r.w]:'')+'</td><td>'+esc(r.v||'')+'</td>':'<td>'+esc(r.k)+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.man||'')+'</td><td>'+esc(r.tel||'')+'</td>')+'</tr>'}).join('');
+  const rowsHtml=pl.add.map(x=>['추가',x]).concat(pl.upd.map(x=>['수정',x])).slice(0,120).map(([s,x])=>{const r=x.rec;return '<tr><td>'+(s==='추가'?'<span class="pos">추가</span>':'<span class="k-mv">수정</span>')+'</td>'+(isI?'<td>'+esc(CATN[r.c]||'')+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.o||'')+'</td><td>'+esc(r.u||'')+'</td><td>'+esc(r.w?whName(r.w,r.c):'')+'</td><td>'+esc(r.v||'')+'</td>':'<td>'+esc(r.k)+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.man||'')+'</td><td>'+esc(r.tel||'')+'</td>')+'</tr>'}).join('');
   $('#pop').innerHTML='<div class="sheet modal fp"><div class="bd" data-act="popClose"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="impT"><div class="sh-h"><h2 id="impT">'+(I.source==='derive'?'기존 기록에서 목록 만들기':'엑셀 일괄등록 미리보기')+'<small>'+(isI?'품목':'거래처')+', 아직 저장되지 않았습니다</small></h2><button type="button" class="x" data-act="popClose" aria-label="닫기">✕</button></div>'+
     '<div class="imp-sum"><div><b class="pos">'+pl.add.length+'</b><span>새로 추가</span></div><div><b>'+pl.upd.length+'</b><span>수정</span></div><div><b>'+pl.same.length+'</b><span>'+(I.source==='derive'?'이미 있음':'변경 없음')+'</span></div><div><b class="'+(pl.err.length?'neg':'')+'">'+pl.err.length+'</b><span>오류, 건너뜀</span></div></div>'+
     (I.source==='file'?'<div class="radio" role="radiogroup" aria-label="같은 항목 처리"><label><input type="radio" name="impMode" value="upsert"'+(I.mode!=='new'?' checked':'')+'>같은 '+(isI?'품목은':'거래처는')+' 수정 (추천)</label><label><input type="radio" name="impMode" value="new"'+(I.mode==='new'?' checked':'')+'>모두 새로 추가</label></div>':'')+
@@ -2473,9 +2478,9 @@ function exportMaster(){
   const isI=st.ui.master.tab==='items';
   if(isI){
     const rows=[ITEM_COLS.map(c=>c[0])];const list=[...st.items.values()].sort((a,b)=>(a.c+(a.t||'')+a.n)<(b.c+(b.t||'')+b.n)?-1:1);
-    if(list.length)list.forEach(it=>rows.push([it.code||'',CATN[it.c]||'',it.bigCat||'',it.smallCat||'',it.c==='M'&&it.t?meatOf(it.t).label:'',it.n,it.o||'',it.v||'',it.b||'',it.u||'',it.w?WHN[it.w]:'',it.p||'',it.memo||'',it.off?'미사용':'사용']));
-    else rows.push(['','원료육','','','돈육','목전지','미국','선우프레시','','kg','냉동',5200,'예시 줄입니다. 지우고 쓰세요','사용']);
-    const guide=[['항목','넣는 값'],['품목코드','선택. 넣으면 다음 업로드 때 이 코드로 같은 품목을 찾습니다'],['구분','원료육, 완제품, 부재료, 부자재, 확인필요 중 하나 (필수)'],['대분류','선택. 경리나라 대분류(완제품, 부재료, 원료육, 부자재, 수리·유지보수 등). 회계·분류 확인용'],['소분류','선택. 경리나라 소분류(소스, 야채, 라벨 등)'],['육류','우육, 돈육, 계육, 양육 (원료육만)'],['품목명','필수'],['원산지','선택'],['업체','선택. 같은 제품도 업체가 다르면 따로 등록합니다'],['브랜드','선택'],['단위',UNITS.join(', ')+' 중 하나. 비우면 구분별 기본값 (원료육은 kg)'],['보관방법','냉동, 냉장, 실온 중 하나. 입고할 때 이 보관방법(원료육은 냉동고·냉장고)으로 들어갑니다'],['기본단가','숫자, 원 단위 (선택). 입고할 때 참고만 하며 실제 단가는 직접 입력합니다'],['메모','선택'],['사용여부','사용 또는 미사용'],['같은 품목 판단','품목코드가 같거나, 구분·육류·품목명·원산지·업체·브랜드가 모두 같으면 같은 품목으로 보고 수정합니다']];
+    if(list.length)list.forEach(it=>rows.push([it.code||'',CATN[it.c]||'',it.bigCat||'',it.smallCat||'',it.c==='M'&&it.t?meatOf(it.t).label:'',it.n,it.o||'',it.v||'',it.b||'',it.u||'',it.w?whName(it.w,it.c):'',it.p||'',it.memo||'',it.off?'미사용':'사용']));
+    else rows.push(['','원료육','','','돈육','목전지','미국','선우프레시','','kg','냉동고',5200,'예시 줄입니다. 지우고 쓰세요','사용']);
+    const guide=[['항목','넣는 값'],['품목코드','선택. 넣으면 다음 업로드 때 이 코드로 같은 품목을 찾습니다'],['구분','원료육, 완제품, 부재료, 부자재, 확인필요 중 하나 (필수)'],['대분류','선택. 경리나라 대분류(완제품, 부재료, 원료육, 부자재, 수리·유지보수 등). 회계·분류 확인용'],['소분류','선택. 경리나라 소분류(소스, 야채, 라벨 등)'],['육류','우육, 돈육, 계육, 양육 (원료육만)'],['품목명','필수'],['원산지','선택'],['업체','선택. 같은 제품도 업체가 다르면 따로 등록합니다'],['브랜드','선택'],['단위',UNITS.join(', ')+' 중 하나. 비우면 구분별 기본값 (원료육은 kg)'],['보관방법','원료육은 냉동고 또는 냉장고(입고할 때 들어가는 곳), 나머지는 냉동, 냉장, 실온 중 하나(재고에도 이 값이 그대로 보입니다)'],['기본단가','숫자, 원 단위 (선택). 입고할 때 참고만 하며 실제 단가는 직접 입력합니다'],['메모','선택'],['사용여부','사용 또는 미사용'],['같은 품목 판단','품목코드가 같거나, 구분·육류·품목명·원산지·업체·브랜드가 모두 같으면 같은 품목으로 보고 수정합니다']];
     saveXlsx('품목목록_'+todayStr().replace(/-/g,'')+'.xlsx',[{name:'품목',rows},{name:'안내',rows:guide}]);
   }else{
     const rows=[PART_COLS.map(c=>c[0])];const list=[...st.parts.values()].sort((a,b)=>(a.k+a.n)<(b.k+b.n)?-1:1);
@@ -2581,7 +2586,7 @@ function renderReport(){
   const tot=kgRows.reduce((a,r)=>({op:a.op+r.op,in:a.in+r.in,out:a.out+r.out,adj:a.adj+r.adj,cl:a.cl+r.cl}),{op:0,in:0,out:0,adj:0,cl:0});
   const totAmt=rows.reduce((s,r)=>s+r.amt,0);
   const end=lastDay(u.ym);const c=st.closings.get(u.ym);const isPast=end<inventoryToday();
-  const ct=c&&c.tot?WHS.filter(w=>c.tot[w]).map(w=>WHN[w]+' '+kg(c.tot[w])+' kg').join(', '):'';
+  const ct=c&&c.tot?WHS.filter(w=>c.tot[w]).map(w=>ROOM[w]+' '+kg(c.tot[w])+' kg').join(', '):'';
   const closeHtml=c?'<span class="st done">'+ymLabel(u.ym)+' 마감 완료</span><span class="muted small">'+esc((c.at||'').slice(0,10))+(c.by?' '+esc(who(c.by)):'')+(ct?', 월말 원료육 '+esc(ct):'')+'</span>'+(st.canEdit?'<button class="btn sm danger needs-write" data-act="reopen">마감 취소</button>':'')
     :'<span class="st">'+ymLabel(u.ym)+' 마감 전</span><span class="muted small">'+(isPast?(st.canEdit?'마감하면 이 달의 전표가 잠기고 월말 재고와 입출고 단가가 저장됩니다.':'마감은 관리자만 할 수 있습니다.'):'이 달이 끝난 뒤 마감할 수 있습니다.')+'</span>'+(st.db&&st.canEdit&&isPast?'<button class="btn sm primary needs-write" data-act="closeMonth">마감하기</button>':'');
   m.innerHTML=ph('분석·마감','월별 출고금액과 수불부, 월 마감')+catBar()+'<div class="toolbar row" style="margin-bottom:12px"><select data-f="report.ym" aria-label="월" style="width:auto">'+months.map(x=>'<option value="'+x+'"'+(x===u.ym?' selected':'')+'>'+ymLabel(x)+'</option>').join('')+'</select>'+(st.ui.cat==='M'?seg('report.wh',[['all','전체'],['F','냉동고'],['R','냉장고']]):'')+
@@ -3076,7 +3081,7 @@ function sq(v,u){return (v<0?'−':'+')+kg(Math.abs(v))+' '+esc(u||'kg')}
 function txLine(t,withDate){
   const L=st.lots.get(t.l)||{n:'?'},k=kindOf(t),ww=whOfTx(t,L);
   const tm=t.at&&t.by&&t.by!=='import'?new Date(t.at).toTimeString().slice(0,5):'';
-  const bits=[withDate?fd(t.d):tm,mvDir(k)||WHN[ww]||'',t.k==='출고'?t.to:'',t.dr?'폐기 사유: '+t.dr:'',t.pr,who(t.by)].filter(Boolean);
+  const bits=[withDate?fd(t.d):tm,mvDir(k)||whName(ww,catOf(L)),t.k==='출고'?t.to:'',t.dr?'폐기 사유: '+t.dr:'',t.pr,who(t.by)].filter(Boolean);
   return '<button type="button" class="rrow'+(t.vd?' void':'')+'" data-tx="'+esc(t.id)+'"><span class="rk '+kcls(k)+'">'+esc(k)+'</span><span class="rt"><b>'+esc(L.n)+'</b><small>'+esc(bits.join(' · '))+'</small></span><span class="rq '+(t.q>0?'pos':'neg')+'">'+sq(t.q,unitOf(L))+'</span></button>';
 }
 
@@ -3120,7 +3125,7 @@ function renderHome(){
   const pg=new Map();
   for(const L of live){if(onlyM&&catOf(L)!=='M')continue;const k=catOf(L)+'|'+L.n+'|'+unitOf(L);let o=pg.get(k);if(!o){o={c:catOf(L),t:L.t,n:L.n,o:new Set(),u:unitOf(L),F:0,R:0,A:0};pg.set(k,o)}if(L.o)o.o.add(L.o);const s=lotStock(L);o.F+=s.F;o.R+=s.R;o.A+=s.A}
   const topP=[...pg.values()].sort((a,b)=>(b.F+b.R+b.A)-(a.F+a.R+a.A)).slice(0,8);
-  const whCell=p=>WHS.filter(w=>qtyDelta3(p[w])).map(w=>'<span class="rd '+w+'"><i></i>'+WHN[w]+' '+kg(p[w])+'</span>').join('');
+  const whCell=p=>roomPills(p,p.c);
   const prodCard='<section class="dc"><div class="dh"><h2>'+(onlyM?'원료육':CATN[cat])+' 품목별 재고</h2><a class="dlink" href="#stock">재고현황</a></div>'+
     (topP.length?'<table class="dtab"><thead><tr><th>품목, 보관</th><th class="r">합계</th></tr></thead><tbody>'+
     topP.map(p=>'<tr><td><button type="button" class="dprod" data-act="prodLots" data-v="'+esc(p.n)+'">'+tileOf(p.c,p.t)+'<span><b>'+esc(p.n)+'</b><small>'+esc([...p.o].join(', '))+'</small></span></button><div class="rds">'+whCell(p)+'</div></td><td class="r"><b>'+kg(p.F+p.R+p.A)+'</b> <small>'+esc(p.u)+'</small></td></tr>').join('')+'</tbody></table>':'<p class="dempty">재고가 없습니다.</p>')+'</section>';
@@ -3144,7 +3149,7 @@ function pcStockRow(p,L,val,ws){
  return '<button type="button" class="pc-row" data-act="'+(L?'pcLot':'psel')+'" data-v="'+esc(L?L.id:p.k)+'" aria-pressed="'+on+'"><span class="pc-identity">'+tileOf(p.c,(L||p.L).t)+'<span class="pc-ptext"><b title="'+esc(p.L.n)+'">'+esc(p.L.n)+'</b><small title="'+esc(meta)+'">'+esc(meta)+'</small></span></span><span class="pc-count">'+ls.length+'</span><span class="pc-qty"><b>'+kg(L?val(L):p.q)+' <small>'+esc(p.u)+'</small></b><span class="pc-roomnote">'+rooms+'</span></span></button>';
 }
 function pcStockTx(t){
- const L=st.lots.get(t.l)||{},k=kindOf(t),w=mvDir(k)||WHN[whOfTx(t,L)]||'';
+ const L=st.lots.get(t.l)||{},k=kindOf(t),w=mvDir(k)||whName(whOfTx(t,L),catOf(L));
  return '<button type="button" class="pc-tx'+(t.vd?' void':'')+'" data-tx="'+esc(t.id)+'" title="'+esc([t.to,t.pr,t.nt].filter(Boolean).join(' · '))+'"><span>'+fd(t.d)+'</span><b>'+esc(k)+(t.vd?' (취소)':'')+'</b><span>'+esc(w)+'</span><strong class="'+(t.q>0?'pos':'neg')+'">'+esc(sq(t.q,unitOf(L)))+'</strong></button>';
 }
 function pcStockLot(p,L){
@@ -3227,14 +3232,14 @@ function pcStockRender(box,arr,val,ws,notes){
 function prodRow(p){
   const og=[...p.org.keys()],orgTxt=og.length===1?' <span class="o">· '+esc(og[0])+'</span>':(og.length>1?' <span class="o">· 원산지 '+og.length+'곳</span>':'');
   const vs=uniq(p.lots.map(L=>L.v||'')),vtxt=vs.length===1?vs[0]:(vs.length>1?vs[0]+' 외 '+(vs.length-1):'업체 미기재');
-  const rooms=WHS.filter(w=>qtyDelta3(p.w[w])>0).map(w=>'<span class="rd '+w+'"><i></i>'+WHN[w]+' '+kg(p.w[w])+'</span>').join('');
+  const rooms=roomPills(p.w,p.c);
   const ch=stockRoom()==='R'&&p.ch?chillTag(p.ch):'';
   return '<button type="button" class="prow" data-act="psel" data-v="'+esc(p.k)+'" aria-pressed="'+(st.ui.stock.sel===p.k)+'">'+tileOf(p.c,p.L.t)+
     '<span class="pm"><b>'+esc(p.L.n)+orgTxt+'</b><small>'+esc(vtxt)+' · 로트 '+p.lots.length+(p.e?' · 소비 '+fd(p.e):'')+' '+(p.e?dd2(p.e):'')+ch+'</small></span>'+
     '<span class="pq"><b>'+kg(p.q)+'<small>'+esc(p.u)+'</small></b><span class="rds">'+rooms+'</span></span></button>';
 }
 function lotRow1(L,v){
-  const s=lotStock(L),rooms=WHS.filter(w=>s[w]>1e-9).map(w=>'<span class="rd '+w+'"><i></i>'+WHN[w]+' '+kg(s[w])+'</span>').join('');
+  const s=lotStock(L),rooms=roomPills(s,catOf(L));
   const ch=stockRoom()==='R'&&catOf(L)==='M'?chillTag(L):'';
   return '<div class="prow" role="button" tabindex="0" data-lot="'+esc(L.id)+'">'+tileOf(catOf(L),L.t)+
     '<span class="pm"><b>'+esc(L.n)+(L.o?' <span class="o">· '+esc(L.o)+'</span>':'')+'</b><small>'+esc(L.v||'업체 미기재')+' · 입고 '+fd(L.i)+(L.e?' · 소비 '+fd(L.e):'')+' '+(L.e?dd2(L.e):'')+ch+'</small></span>'+
@@ -3252,7 +3257,7 @@ function prodDetail(p,val,inSheet){
   const head=inSheet?'':'<div class="pd-h">'+tileOf(c,p.L.t)+'<div class="pd-t"><h2>'+esc(p.L.n)+'</h2><span>'+esc(sub)+'</span></div><button type="button" class="b1 sm needs-write" data-act="pout" data-v="'+esc(p.k)+'">'+IC2.out+'출고</button></div>';
   return head+'<div class="pd-stats">'+stats+'</div>'+(p.m>0?'<p class="pd-money">재고금액 '+stockMoney.format(p.m)+'원'+(avg!=null?' · 계산 평균 단가 '+won.format(Math.round(avg))+'원/'+esc(p.u):'')+'</p>':'')+
     '<section class="pd-sec"><h3>로트 '+lots.length+'개 <small>소비기한 빠른 순</small></h3><table class="pd-tab"><thead><tr><th>입고일</th><th>업체</th><th>소비기한</th><th class="r">재고</th></tr></thead><tbody>'+
-    lots.map(L=>{const s=lotStock(L),has=WHS.filter(w=>s[w]>1e-9);return '<tr data-lot="'+esc(L.id)+'" tabindex="0"><td>'+fd(L.i)+'</td><td>'+esc(L.v||'-')+'<small>'+esc([priceLabel(L),L.o,L.b].filter(Boolean).join(' · '))+'</small></td><td>'+(L.e?fd(L.e)+' '+dd2(L.e):'<span class="muted">없음</span>')+'</td><td class="r"><b>'+kg(val(L))+'</b><small>'+has.map(w=>WHN[w]).join('·')+'</small></td></tr>'}).join('')+'</tbody></table></section>'+
+    lots.map(L=>{const s=lotStock(L),has=WHS.filter(w=>s[w]>1e-9);return '<tr data-lot="'+esc(L.id)+'" tabindex="0"><td>'+fd(L.i)+'</td><td>'+esc(L.v||'-')+'<small>'+esc([priceLabel(L),L.o,L.b].filter(Boolean).join(' · '))+'</small></td><td>'+(L.e?fd(L.e)+' '+dd2(L.e):'<span class="muted">없음</span>')+'</td><td class="r"><b>'+kg(val(L))+'</b><small>'+has.map(w=>whName(w,c)).join('·')+'</small></td></tr>'}).join('')+'</tbody></table></section>'+
     '<section class="pd-sec"><h3>최근 이력 <button type="button" class="dlink" data-act="pledger" data-v="'+esc(p.L.n)+'">전체</button></h3>'+(hist.length?hist.map(t=>txLine(t,true)).join(''):'<p class="dempty">이력이 없습니다.</p>')+'</section>';
 }
 function prodSheet(){
@@ -3329,7 +3334,7 @@ function updateItemPick(){
   if(r.list.length){
     const used=pc?(g?r.list.some(it=>S.has(it.id)):S.size>0):S.size>0;
     h+='<div class="iph">'+(r.recent?(used?'최근 입고한 품목':'등록된 품목'):'검색 결과 '+r.total+'개')+'</div>';
-    h+=r.list.map(it=>{const w=itemWh(it),lp=itemLastPrice(it);return '<button type="button" class="ip" data-act="useItem" data-id="'+esc(it.id)+'" aria-pressed="'+(it.id===e.item)+'">'+tileOf(it.c,it.t)+'<span><b>'+esc(it.n)+'</b><small>'+esc(itemDesc(it)||CATN[it.c])+'</small></span><em><span class="whp '+w+'">'+WHN[w]+'</span>'+esc(itemUnit(it))+(lp?' · '+won.format(lp)+'원':'')+'</em></button>'}).join('');
+    h+=r.list.map(it=>{const w=itemWh(it),lp=itemLastPrice(it);return '<button type="button" class="ip" data-act="useItem" data-id="'+esc(it.id)+'" aria-pressed="'+(it.id===e.item)+'">'+tileOf(it.c,it.t)+'<span><b>'+esc(it.n)+'</b><small>'+esc(itemDesc(it)||CATN[it.c])+'</small></span><em><span class="whp '+w+'">'+whName(w,it.c)+'</span>'+esc(itemUnit(it))+(lp?' · '+won.format(lp)+'원':'')+'</em></button>'}).join('');
     if(r.total>r.list.length)h+='<div class="iph">'+(r.total-r.list.length)+'개 더 있습니다. 검색어를 더 넣어 주세요.</div>';
   }else h+='<p class="dempty">'+(st.items.size?(q.trim()?'"'+esc(q.trim())+'"에 맞는 품목이 없습니다.':(g?entryCatName()+' 품목이 없습니다.':'사용 중인 품목이 없습니다.')):'등록된 품목이 없습니다. 품목을 먼저 등록하면 여기서 검색해 고를 수 있어요.')+'</p>'+(mobileEmpty?newBtn:'');
   setHtml($('#itemPickRows'),h);
@@ -3357,7 +3362,7 @@ function rItemOpt(it){
   const w=itemWh(it),lp=itemLastPrice(it);
   return '<button type="button" class="r-opt r-item" role="option" data-id="'+esc(it.id)+'" aria-selected="false">'+tileOf(it.c,it.t)+
     '<span><b>'+esc(it.n)+'</b><small>'+esc(itemDesc(it)||CATN[it.c])+'</small></span>'+
-    '<em><span class="whp '+w+'">'+WHN[w]+'</span>'+esc(itemUnit(it))+(lp?' · '+won.format(lp)+'원':'')+'</em></button>';
+    '<em><span class="whp '+w+'">'+whName(w,it.c)+'</span>'+esc(itemUnit(it))+(lp?' · '+won.format(lp)+'원':'')+'</em></button>';
 }
 function rLotOpt(L){
   const isM=catOf(L)==='M',w=isM?(entryWh()||'F'):storeOf(L),wl=isM?ROOM[w]:WHN[w];
@@ -3505,7 +3510,7 @@ function renderEntry(){
       '<div class="side-tools" id="ipBox"><label class="srch">'+IC2.search+'<input type="search" data-f="entry.ipq" value="'+esc(e.ipq||'')+'" placeholder="품목명, 원산지, 업체, 브랜드 (초성도 됩니다)" aria-label="품목 검색" enterkeyhint="search"></label><span class="in-pc-search-help">초성으로도 찾을 수 있습니다. 예: ㄷㅎㅈ → 돈후지</span></div>'+
       '<div class="iplist" id="itemPick"><div id="itemPickRows"></div><div id="itemPickFooter"></div></div></aside>';
   }else{
-    const segMove=moving?'<div class="side-row"><div class="mv-dir" role="group" aria-label="이동 방향">'+[['thaw','해동','냉동→냉장'],['refreeze','재냉동','냉장→냉동']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0])+'"><b>'+o[1]+'</b><span>'+o[2]+'</span></button>').join('')+'</div></div>':'';
+    const segMove=moving?'<div class="side-row"><div class="mv-dir" role="group" aria-label="이동 방향">'+[['thaw','해동','냉동고→냉장고'],['refreeze','재냉동','냉장고→냉동고']].map(o=>'<button type="button" data-act="mode" data-v="'+o[0]+'" aria-pressed="'+(e.mode===o[0])+'"><b>'+o[1]+'</b><span>'+o[2]+'</span></button>').join('')+'</div></div>':'';
     const segRoom=(!moving&&entryCatOK('M'))?'<div class="side-row"><div class="seg2" role="group" aria-label="창고">'+[['F','냉동고'],['R','냉장고']].map(o=>'<button type="button" data-act="set" data-k="entry.wh" data-v="'+o[0]+'" aria-pressed="'+(e.wh===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>':'';
     const catButtons=moving?'':CATS.map(x=>'<button type="button" data-act="ecat" data-v="'+x.k+'" aria-pressed="'+(e.cat===x.k)+'">'+x.label+'</button>').join('');
     const segCat=moving?'':'<div class="side-row"><div class="e-cats" role="group" aria-label="구분">'+catButtons+'</div></div>';
@@ -3597,7 +3602,7 @@ function ltr(t){
   return '<tr class="'+(t.vd?'void':'')+(st.ui.ledger.sel===t.id?' on':'')+'" data-act="tsel" data-v="'+esc(t.id)+'" tabindex="0">'+
     '<td class="muted">'+esc(tm)+'</td><td><span class="kk '+kcls(k)+'">'+esc(k)+'</span></td>'+
     '<td><span class="lp">'+chipOf(L)+'<b>'+esc(L.n)+'</b>'+(t.vd?'<span class="tag v">취소됨</span>':'')+'</span>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</td>'+
-    '<td><span class="whp '+esc(ww)+'">'+(mvDir(k)||WHN[ww]||'')+'</span></td>'+
+    '<td><span class="whp '+esc(ww)+'">'+(mvDir(k)||whName(ww,catOf(L)))+'</span></td>'+
     '<td class="r"><b class="'+(t.q>0?'pos':'neg')+'">'+(t.q>0?'+':'−')+kg(Math.abs(t.q))+'</b> <small>'+esc(unitOf(L))+'</small></td>'+
     '<td class="r">'+(a!=null?won.format(Math.round(a)):'')+'</td><td>'+esc(t.by==='import'?'엑셀 이관':who(t.by))+'</td></tr>';
 }
@@ -3713,7 +3718,7 @@ function updateMaster(){
     return;
   }
   box.innerHTML=sum+'<div class="stk-body"><div class="plist">'+shown.map(r=>isI?
-    '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-item="'+esc(r.id)+'">'+tileOf(r.c,r.t)+'<span class="pm"><b>'+esc(r.n)+(r.o?' <span class="o">· '+esc(r.o)+'</span>':'')+'</b><small>'+esc([r.v,r.b,r.p?won.format(r.p)+'원':'',r.code].filter(Boolean).join(' · ')||'기본값 없음')+'</small></span><span class="pq"><b>'+esc(r.u||'')+'</b>'+(r.w?'<span class="rds"><span class="rd '+r.w+'"><i></i>'+WHN[r.w]+'</span></span>':'')+'</span>'+offBtn('items',r)+'</div>':
+    '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-item="'+esc(r.id)+'">'+tileOf(r.c,r.t)+'<span class="pm"><b>'+esc(r.n)+(r.o?' <span class="o">· '+esc(r.o)+'</span>':'')+'</b><small>'+esc([r.v,r.b,r.p?won.format(r.p)+'원':'',r.code].filter(Boolean).join(' · ')||'기본값 없음')+'</small></span><span class="pq"><b>'+esc(r.u||'')+'</b>'+(r.w?'<span class="rds"><span class="rd '+r.w+'"><i></i>'+whName(r.w,r.c)+'</span></span>':'')+'</span>'+offBtn('items',r)+'</div>':
     '<div class="prow'+(r.off?' void':'')+'" role="button" tabindex="0" data-part="'+esc(r.id)+'"><span class="tile ct-K" aria-hidden="true">'+esc(String(r.k||'').slice(0,2))+'</span><span class="pm"><b>'+esc(r.n)+'</b><small>'+esc([r.man,r.tel].filter(Boolean).join(' · ')||r.k||'')+'</small></span>'+offBtn('partners',r)+'</div>').join('')+'</div></div>'+moreBtn;
 }
 window.addEventListener('resize',()=>{const r=st.ui.route;if(r==='ledger'){const w=ledgerWide();if(w!==renderLedger.w){renderLedger.w=w;renderLedger()}}else if(r==='master'){const w=masterWide();if(w!==renderMaster.w){renderMaster.w=w;renderMaster()}}});
@@ -3785,12 +3790,12 @@ erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=pack1228"></script>
-<script src="js/erp-store.js?v=split1228"></script>
-<script src="js/erp-count.js?v=pack1228"></script>
-<script src="js/erp-cats.js?v=split1228"></script>
-<script src="js/erp-nav7.js?v=split1228"></script>
-<script src="js/erp-v7.js?v=split1228"></script>
-<script src="js/erp-parcel.js?v=pack1228"></script>
+<script src="js/erp-v2.js?v=room1229"></script>
+<script src="js/erp-store.js?v=room1229"></script>
+<script src="js/erp-count.js?v=room1229"></script>
+<script src="js/erp-cats.js?v=room1229"></script>
+<script src="js/erp-nav7.js?v=room1229"></script>
+<script src="js/erp-v7.js?v=room1229"></script>
+<script src="js/erp-parcel.js?v=room1229"></script>
 </body>
 </html>

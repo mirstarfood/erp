@@ -26,17 +26,21 @@
     }
     return null;
   }
-  function itemByCode(code) {
-    if (!code) return null;
-    for (const it of st.items.values()) if (!it.off && S(it.code) === S(code)) return it;
-    return null;
+  function itemByCode(code, name, r) {
+    const hits = code ? [...st.items.values()].filter((it) => !it.off && S(it.code) === S(code)) : [];
+    if (hits.length < 2) return { item: hits[0] || null, many: false };
+    /* 업체별로 나눈 품목은 코드가 같으므로 품목명 → 업체·브랜드 순서로 고릅니다. */
+    const exact = hits.filter((it) => S(it.n) === S(name));
+    if (exact.length === 1) return { item: exact[0], many: false };
+    const near = narrowItems(name ? hits.filter((it) => itemNamed(it, name)) : hits, r);
+    return near.length === 1 ? { item: near[0], many: false } : { item: null, many: true };
   }
   function itemByName(n, c, t, o, v, b) {
     const hits = [];
     for (const it of st.items.values()) {
       if (it.off) continue;
       if (c && it.c !== c) continue;
-      if (S(it.n) !== S(n)) continue;
+      if (!itemNamed(it, n)) continue;
       if (c === "M" && t && (it.t || "") !== t) continue;
       hits.push(it);
     }
@@ -46,7 +50,7 @@
       const same = hits.filter((it) => (!o || S(it.o) === S(o) || (isDomestic(o) && isDomestic(it.o))) &&
         (isDomestic(it.o) ? !vendorKey(v) || vendorKey(it.v) === vendorKey(v) : !brandKey(b) || brandKey(it.b) === brandKey(b)));
       if (same.length < 2) return { item: same[0] || null, many: false };
-      const near = same.filter((it) => (!vendorKey(v) || S(it.v).split(" / ").some((x) => vendorKey(x) === vendorKey(v))) && (!brandKey(b) || brandKey(it.b) === brandKey(b)));
+      const near = narrowItems(same, { v: v, b: b });
       return near.length === 1 ? { item: near[0], many: false } : { item: null, many: true };
     }
     const narrow = hits.filter((it) => (!o || S(it.o) === S(o)) && (!v || S(it.v) === S(v)) && (!b || S(it.b) === S(b)));
@@ -1648,19 +1652,21 @@
         const c = cLabel ? Object.keys(CATN).find((k) => CATN[k] === cLabel) : "";
         if (cLabel && !c) rec.errs.push("구분을 확인하세요: " + cLabel);
         if (c === "U") rec.errs.push("확인필요 품목은 분류를 확정한 뒤 입고하세요.");
-        let it = itemByCode(code);
-        if (code && !it) rec.errs.push("등록된 품목코드를 찾을 수 없습니다: " + code);
+        const byCode = itemByCode(code, name, { o: get(r, "원산지"), v: get(r, "업체"), b: get(r, "브랜드") });
+        let it = byCode.item;
+        if (byCode.many) rec.errs.push("같은 품목코드를 쓰는 품목이 여러 개입니다. 업체나 브랜드를 적어 주세요: " + (name || code));
+        else if (code && !it) rec.errs.push("등록된 품목코드를 찾을 수 없습니다: " + code);
         if (it && c && c !== "U" && c !== it.c) rec.errs.push("엑셀 구분(" + cLabel + ")과 등록 품목 구분(" + CATN[it.c] + ")이 다릅니다.");
-        if (it && name && S(it.n) !== name) rec.errs.push("품목코드와 품목명이 다릅니다. 코드의 품목: " + it.n);
+        if (it && name && !itemNamed(it, name)) rec.errs.push("품목코드와 품목명이 다릅니다. 코드의 품목: " + it.n);
         if (!it && name && !code) {
           const m = itemByName(name, c, "", get(r, "원산지"), get(r, "업체"), get(r, "브랜드"));
-          if (m.many) rec.errs.push("같은 이름 품목이 여러 개입니다. 품목코드를 넣어 주세요: " + name);
+          if (m.many) rec.errs.push("같은 이름 품목이 여러 개입니다. 품목코드나 업체·브랜드를 넣어 주세요: " + name);
           it = m.item;
         }
         if (!it) {
           /* 품목 목록에 없어도 구분이 있으면 그 이름으로 로트를 만듭니다(품목 없이 쌓인 기존 로트와 같은 방식). */
           if (!name) rec.errs.push("품목명이 비어 있습니다");
-          else if (!c) rec.errs.push("품목을 찾을 수 없습니다. 구분(원료육·완제품·부재료·부자재)을 넣으면 이름으로 등록합니다: " + name);
+          else if (!c && !byCode.many) rec.errs.push("품목을 찾을 수 없습니다. 구분(원료육·완제품·부재료·부자재)을 넣으면 이름으로 등록합니다: " + name);
           else {
             const ml = get(r, "육류");
             let t = "";

@@ -88,13 +88,23 @@
   }
   function refreshAll() { COLLS.forEach(function (c) { if (listeners[c]) refresh(c, 0); }); }
 
+  async function assertUnlocked() {
+    if (!(await dbApi.writeLock()).locked) return;
+    var e = new Error("자료 등록이 잠겨 있어 저장하지 않았습니다. 잠금을 푼 뒤 다시 등록하세요.");
+    e.code = "MST04";
+    throw e;
+  }
   var dbApi = {
     inventoryUserId: function () { return session && session.user && session.user.id; },
     writeLock: async function () {
-      var res = await sb.from("erp_write_lock").select("locked").eq("id", 1).maybeSingle();
-      return res.error ? null : res.data;
+      // 잠금 상태를 확인하지 못하면(테이블이 아직 없거나 연결 오류) 잠긴 것으로 봅니다.
+      try {
+        var res = await sb.from("erp_write_lock").select("locked").eq("id", 1).maybeSingle();
+        return { locked: !!res.error || !res.data || res.data.locked !== false };
+      } catch (e) { return { locked: true }; }
     },
     commitInventory: async function (id, patches) {
+      await assertUnlocked();
       var res = await sb.rpc("erp_commit_inventory", { p_request: id, p_patches: patches });
       if (res.error) throw mapErr(res.error);
       refresh("lots"); refresh("ledger");
@@ -118,6 +128,7 @@
           return { exists: !!res.data, data: function () { return res.data ? res.data.data : undefined; } };
         },
         set: async function (obj) {
+          await assertUnlocked();
           var res;
           if (c === "closings") {
             res = await sb.from("docs").upsert({ coll: c, id: id, data: obj, updated_at: new Date().toISOString() });
@@ -130,6 +141,7 @@
           refresh(c);
         },
         update: async function (patch) {
+          await assertUnlocked();
           var res = await sb.rpc("doc_merge", { p_coll: c, p_id: id, p_patch: patch });
           if (res.error) throw mapErr(res.error);
           refresh(c);

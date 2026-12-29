@@ -165,7 +165,7 @@
     return u.longD(S.cur);
   }
   function legend() {
-    return '<div class="cv-leg" id="cvLeg">' + K.CATS.map(function (c) { return '<span class="c-' + c[0] + '"><i></i>' + c[1] + "</span>"; }).join("") +
+    return '<div class="cv-leg" id="cvLeg">' + (window.ERPSheetSchedule ? window.ERPSheetSchedule.controls() : '') + K.CATS.map(function (c) { return '<span class="c-' + c[0] + '"><i></i>' + c[1] + "</span>"; }).join("") +
       '<label class="' + "chk2" + '"><input type="checkbox" data-cvf="erp"' + (S.erp ? " checked" : "") + ">소비기한·월마감 표시</label></div>";
   }
 

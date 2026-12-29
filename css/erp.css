@@ -1970,3 +1970,48 @@ html.pop-drag,html.pop-drag *{user-select:none;cursor:move!important}
 .cnt-sub{margin:12px 0 4px;font-size:14px;font-weight:600;color:#8F1717}
 .cnt-foot{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;margin-top:14px;padding:12px 0;background:#fff;border-top:1px solid #E5E8ED}
 @media (max-width:759px){.cnt-tabs a{flex:1;text-align:center;padding:12px 6px}.cnt-card.sheet{padding:14px}.cnt-foot{bottom:64px}}
+
+/* ==========================================================================
+   multi_io1229: 입고입력·출고입력 다중 품목 담기(목록) — 담은 품목이 0건이면 DOM이 없어 기존 화면 그대로.
+   ========================================================================== */
+#main .eg3 .e-cart{flex:none;display:flex;flex-direction:column;min-height:0;max-height:min(32vh,260px);border-top:1px solid #DFE4EB;background:#F7F9FC;box-sizing:border-box}
+#main .eg3 .e-cart .ec-head{display:flex;align-items:center;gap:8px;flex:none;padding:9px 14px;border-bottom:1px solid #E5E9F0;font-size:13px;color:#20252C;box-sizing:border-box}
+#main .eg3 .e-cart .ec-head b{font-size:13px;font-weight:700;white-space:nowrap}
+#main .eg3 .e-cart .ec-head b .ec-n{color:#1F54C8;font-variant-numeric:tabular-nums}
+#main .eg3 .e-cart .ec-total{font-size:12.5px;font-weight:600;color:#3A4250;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#main .eg3 .e-cart .ec-total small{font-size:11px;font-weight:500;color:#667181}
+#main .eg3 .e-cart .ec-clear{margin-left:auto;flex:none;height:28px;padding:0 10px;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#4C5869;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+#main .eg3 .e-cart .ec-clear:hover{background:#F0F3F7}
+#main .eg3 .e-cart .ec-list{list-style:none;margin:0;padding:0;min-height:0;flex:1 1 auto;overflow:auto;scrollbar-gutter:stable}
+#main .eg3 .e-cart .ec-item{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid #EAEDF2;font-size:13px;min-width:0}
+#main .eg3 .e-cart .ec-item:last-child{border-bottom:0}
+#main .eg3 .e-cart .ec-item .mt{flex:none}
+#main .eg3 .e-cart .ec-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+#main .eg3 .e-cart .ec-main b{font-size:13.5px;font-weight:600;color:#20252C;overflow-wrap:anywhere}
+#main .eg3 .e-cart .ec-main small{font-size:11.5px;color:#667181;overflow-wrap:anywhere}
+#main .eg3 .e-cart .ec-qty{flex:none;font-size:13.5px;font-weight:700;color:#20252C;font-variant-numeric:tabular-nums;white-space:nowrap}
+#main .eg3 .e-cart .ec-money{flex:none;font-size:12px;color:#495567;font-variant-numeric:tabular-nums;white-space:nowrap}
+#main .eg3 .e-cart .ec-x{flex:none;width:32px;height:32px;min-width:32px;padding:0;border:1px solid #D5DAE1;border-radius:6px;background:#FFFFFF;color:#495567;font:inherit;font-size:14px;line-height:1;cursor:pointer}
+#main .eg3 .e-cart .ec-x:hover{background:#FDECEC;border-color:#E9B8B8;color:#B01E1E}
+@media (max-width:759px){
+  /* 휴대폰: [+ 목록에 담기]를 한 줄 전체로 두고, 기존 [폐기 처리][초기화][등록] 줄은 그대로 유지합니다. */
+  #main .eg3 .e-btns:has(.btnAdd){flex-wrap:wrap}
+  #main .eg3 .e-btns:has(.btnAdd) .btnAdd{flex:1 1 100%;order:-2}
+  #main .eg3 .e-cart{max-height:min(40vh,320px)}
+  #main .eg3 .e-cart .ec-head{padding:8px 12px}
+  #main .eg3 .e-cart .ec-item{flex-wrap:wrap;gap:4px 8px;padding:9px 12px}
+  #main .eg3 .e-cart .ec-main{flex:1 1 140px}
+  #main .eg3 .e-cart .ec-qty{order:2}
+  #main .eg3 .e-cart .ec-x{order:3}
+  #main .eg3 .e-cart .ec-money{flex:1 1 100%;order:4;color:#667181;white-space:normal}
+}
+@media (max-width:759px){
+  /* multi_io1229: 휴대폰 1단계(품목/로트 선택)에서도 담은 목록 건수와 바로 등록 버튼을 보이도록 하단 탭바 위에 띄웁니다. */
+  #main .eg3.mstep1 .e-cartbar{position:sticky;bottom:calc(var(--nav-h) + 8px);z-index:12;display:flex;align-items:center;gap:8px;margin:12px -16px 0;padding:10px 16px;background:#FFFFFF;border-top:1px solid #DFE4EB;border-bottom:1px solid #DFE4EB;box-shadow:0 -4px 14px rgba(17,22,30,.08);box-sizing:border-box}
+  #main .eg3.mstep1 .e-cartbar .ecb-sum{display:flex;flex-direction:column;min-width:0;line-height:1.3;margin-right:auto}
+  #main .eg3.mstep1 .e-cartbar .ecb-sum b{font-size:13.5px;font-weight:700;color:#20252C;white-space:nowrap}
+  #main .eg3.mstep1 .e-cartbar .ecb-sum small{font-size:12px;font-weight:600;color:#495567;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #main .eg3.mstep1 .e-cartbar .b1{flex:none;height:42px;min-height:42px;padding:0 12px;font-size:14px}
+  /* 담은 목록 바가 떠 있는 동안에는 토스트를 그 위로 올립니다. */
+  body:has(.e-cartbar) #toast{bottom:calc(var(--nav-h) + 86px + env(safe-area-inset-bottom,0px))}
+}

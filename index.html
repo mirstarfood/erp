@@ -664,6 +664,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
     <a class="erp-mid" href="#ledger" data-r="ledger"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>입출고내역</span></a>
     <a class="erp-mid" href="#in" data-r="in"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>입고입력</span></a>
     <a class="erp-mid" href="#out" data-r="out"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V3M7.5 7.5L12 3l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>출고입력</span></a>
+    <a class="erp-mid" href="#warehouse" data-r="warehouse"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 4l9 6.5V20H3zM7.5 20v-5.5h9V20M7.5 17.2h9"/></svg><span>창고재고</span></a>
     <a class="erp-mid" href="#move" data-r="move"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5M20 16H5M8.5 12.5L5 16l3.5 3.5"/></svg><span>이동입력</span></a>
     <a class="erp-mid" href="#adj" data-r="adj"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v6M5 14v6M12 4v3M12 11v9M19 4v9M19 17v3M3 10h4M10 7h4M17 13h4"/></svg><span>재고조정</span></a>
     <a class="erp-mid" href="#opening" data-r="opening"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6"/></svg><span>기초재고등록</span></a>
@@ -718,7 +719,7 @@ const NAME_LABEL={M:'제품명',P:'제품명',S:'품명',K:'품명',U:'품명'};
 const NAME_PH={M:'예: 목전지',P:'예: 바베큐폭립 500g',S:'예: 불고기 양념',K:'예: 진공 필름 300',U:'예: 확인할 품목'};
 const MODES=[['in','입고'],['out','출고'],['thaw','해동'],['refreeze','재냉동'],['adj','재고 조정']];
 const PKINDS=['매입처','출고처','내부'];
-const ROUTES=['stock','entry','ledger','report','master','cal','tasks','parcel','opening','count','certificates'];
+const ROUTES=['stock','entry','ledger','report','master','cal','tasks','parcel','opening','count','certificates','warehouse'];
 /* v18 이식: 데스크탑(>=760px)에서만 켜는 추가 버튼·기본값. 실제 휴대폰(<=759px)은 원래 화면 그대로. */
 const PC_W=()=>window.matchMedia('(min-width:760px)').matches;
 const SIZE_LIMIT=180000;
@@ -1069,6 +1070,7 @@ function refresh(){
   else if(r==='parcel'){if(PARCEL_WIP)renderParcelWip();else if(window.ERPParcel)ERPParcel.refresh();}
   else if(r==='opening'||r==='count'){if(window.ERPCount)ERPCount.refresh(r);}
   else if(r==='certificates'&&st.db&&$('#certContent')?.dataset.waiting==='true')renderCertificates();
+  else if(r==='warehouse'&&st.db&&$('#warehouseLinkContent')?.dataset.waiting==='true')renderWarehouseLink();
   if(st.sheet&&!st.sheet.editing)renderSheet();
 }
 function syncMasterCounts(){
@@ -3249,6 +3251,36 @@ async function renderCertificates(){
     });
   }catch(e){if(active())box.textContent='시험성적서 링크를 읽을 수 없습니다. ERP 연결과 접근 권한을 확인해 주세요.'}
 }
+/* Protected link configuration; no warehouse spreadsheet URLs in public source. */
+const WAREHOUSE_LINK_DOC='items/warehouse_stock_sheet_link';
+async function renderWarehouseLink(){
+  const main=$('#main');
+  main.innerHTML=ph('창고재고','외부 창고 이체내역과 본사 입고내역을 기존 스프레드시트에서 확인합니다.')+
+    '<div id="warehouseLinkContent" class="card" data-waiting="true" aria-live="polite">연결된 창고재고 시트를 불러오는 중입니다.</div>';
+  const box=$('#warehouseLinkContent');
+  if(!st.db){if(st.conn==='none')box.textContent='ERP 저장소에 연결하지 못했습니다. 새로고침해 주세요.';return}
+  box.dataset.waiting='false';
+  const ref=st.db.doc(WAREHOUSE_LINK_DOC),active=()=>st.ui.route==='warehouse'&&$('#warehouseLinkContent')===box;
+  try{
+    const snap=await ref.get();if(!active())return;
+    const link=validCertificateUrl(snap.data()?.warehouseLink);
+    box.className='';
+    box.innerHTML='<section class="card" style="max-width:620px;padding:18px"><h2 class="sec">원료육 창고 이체내역 및 본사입고내역(2021년이후)</h2>'+
+      '<p class="small muted">기존 Google 스프레드시트를 새 탭에서 엽니다. 문서의 공유 권한과 ERP 재고는 변경하지 않습니다.</p>'+
+      (link?'<a class="b1 p" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">창고재고 스프레드시트 열기 ↗</a>':'<span class="muted">링크 미등록</span>')+'</section>'+
+      (st.canWrite===true?'<details class="card" style="max-width:620px;margin-top:12px;padding:14px"'+(!link?' open':'')+'><summary style="cursor:pointer;font-weight:600">링크 설정</summary><form id="warehouseLinkForm" class="fgrid" style="margin-top:12px"><label class="f full">창고재고 스프레드시트 링크<input type="url" name="sheet" required value="'+esc(link)+'" placeholder="https://docs.google.com/spreadsheets/d/.../edit"></label><div class="full row"><button type="submit" class="b1 p needs-write">링크 저장</button><span id="warehouseLinkMsg" role="status" class="small muted"></span></div></form></details>':'');
+    const f=box.querySelector('#warehouseLinkForm');if(!f)return;
+    f.addEventListener('submit',async e=>{
+      e.preventDefault();if(!active()||st.canWrite!==true)return;
+      const next=validCertificateUrl(f.elements.sheet.value),msg=f.querySelector('#warehouseLinkMsg'),btn=f.querySelector('button[type=submit]');
+      if(!next){msg.textContent='유효한 Google 스프레드시트 링크를 입력해 주세요.';return}
+      btn.disabled=true;msg.textContent='저장 중…';
+      try{await ref.set({warehouseLink:next});const check=await ref.get();if(!check.exists||validCertificateUrl(check.data()?.warehouseLink)!==next)throw Error('저장 결과가 일치하지 않습니다.');
+        if(active()){toast('창고재고 링크를 저장했습니다.');renderWarehouseLink()}
+      }catch(err){if(active()){msg.textContent='저장하지 못했습니다: '+errMsg(err);btn.disabled=false}}
+    });
+  }catch(e){if(active())box.textContent='창고재고 링크를 읽을 수 없습니다. ERP 연결과 접근 권한을 확인해 주세요.'}
+}
 function renderPage(){
   const r=st.ui.route;hiNav();
   if(st.io&&st.io.page&&r!=='opening'&&!st.io.busy)st.io=null;
@@ -3257,6 +3289,7 @@ function renderPage(){
   if(r==='parcel'){if(PARCEL_WIP){renderParcelWip();return}if(window.ERPParcel)ERPParcel.render();return}
   if(r==='opening'||r==='count'){if(window.ERPCount)ERPCount.render(r);return}
   if(r==='certificates'){renderCertificates();return}
+  if(r==='warehouse'){renderWarehouseLink();return}
   if(r==='home')renderHome();else if(r==='stock')renderStock();else if(r==='entry')renderEntry();else if(r==='ledger')renderLedger();else if(r==='master')renderMaster();else renderReport();
   document.querySelectorAll('#main .dt').forEach(dtHint);
 }
@@ -3347,7 +3380,7 @@ function hiNav(){
   const k=navKey(),r=st.ui.route;
   document.querySelectorAll('.nav a[data-r]').forEach(a=>{if(a.dataset.r===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   erpNavSync();
-  document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'||r==='parcel'||r==='opening'||r==='count'||r==='certificates'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'||r==='parcel'||r==='opening'||r==='count'||r==='certificates'||r==='warehouse'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 function syncHash(){const k=navKey();if(location.hash.replace(/^#/,'')!==k){try{history.replaceState(null,'','#'+k)}catch(e){}}hiNav()}
 function todayLabel(){const t=todayStr(),p=t.split('-').map(Number);return t.replace(/-/g,'.')+' ('+WD[new Date(p[0],p[1]-1,p[2]).getDay()]+')'}
@@ -3415,7 +3448,7 @@ function moreMenu(open){
   const L=(h,ic,t)=>'<a href="#'+h+'">'+ic+'<span>'+t+'</span>'+IC2.chev+'</a>';
   el.innerHTML='<div class="mm-bd" data-act="moreclose"></div><div class="mm-panel" role="dialog" aria-modal="true" aria-label="더보기">'+
     '<div class="mm-h"><b>더보기</b><button type="button" class="mm-x" data-act="moreclose" aria-label="닫기">'+IC2.x+'</button></div>'+
-    '<div class="mm-sec">재고관리</div>'+L('in',IC2.in,'입고등록')+L('out',IC2.out,'출고등록')+
+    '<div class="mm-sec">재고관리</div>'+L('in',IC2.in,'입고등록')+L('out',IC2.out,'출고등록')+L('warehouse',IC2.shelf,'창고재고')+
     L('move',IC2.move,'해동·재냉동')+L('adj',IC2.adj,'재고조정')+L('opening',i2('M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6'),'기초재고등록')+L('count',i2('M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 14l2.5 2.5 4.5-5'),'실사등록')+
     '<div class="mm-sec">택배출고</div><a href="#parcel">'+IC2.parcel+'<span>택배출고</span><span class="mm-badge" data-parcel-mm hidden></span>'+IC2.chev+'</a>'+
     '<div class="mm-sec">원료육 시험성적서</div>'+L('certificates',IC2.ledger,'원료육 시험성적서')+'<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+
@@ -4197,7 +4230,7 @@ connect();
 <script src="js/erp-store.js?v=add_io1229"></script>
 <script src="js/erp-count.js?v=add_io1229"></script>
 <script src="js/erp-cats.js?v=add_io1229"></script>
-<script src="js/erp-nav7.js?v=parcelcertmajor1229"></script>
+<script src="js/erp-nav7.js?v=warehouse1229"></script>
 <script src="js/erp-v7.js?v=parcel_history1229"></script>
 <script src="js/erp-parcel.js?v=add_io1229"></script>
 <script src="js/erp-analysis.js?v=analysis1229readback"></script>

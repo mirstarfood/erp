@@ -3853,12 +3853,19 @@ function ltr(t){
     '<td class="r"><b class="'+(t.q>0?'pos':'neg')+'">'+(t.q>0?'+':'−')+kg(Math.abs(t.q))+'</b> <small>'+esc(unitOf(L))+'</small></td>'+
     '<td class="r">'+ledgerAfterHtml(t,false)+'</td><td class="r">'+(a!=null?won.format(Math.round(a)):'')+'</td><td>'+esc(t.by==='import'?'엑셀 이관':who(t.by))+'</td></tr>';
 }
+// The linked item ID is authoritative; do not guess a code from a matching name.
+function txItemCode(L,items=st.items){
+  const item=L&&L.it&&items.get(L.it);
+  if(!item)return '미연결';
+  const code=String(item.code??'').trim();
+  return code||'미등록';
+}
 function txBody(t){
   const L=st.lots.get(t.l)||{n:'?'},un=unitOf(L),k=kindOf(t),p=txPrice(t),a=ledgerAmount(t);
   const canVoid=!t.vd&&!locked(t.d)&&st.db&&st.canWrite!==false;
   const f=(lab,val,wide)=>'<div'+(wide?' class="wide"':'')+'><span>'+lab+'</span><b>'+val+'</b></div>';
   return '<p class="bigq '+(t.q>0?'pos':'neg')+'">'+sgn(t.q)+' '+esc(un)+'</p><div class="facts">'+
-    f('날짜',esc(dLong(t.d)))+(catOf(L)==='M'?f('창고',esc(ROOM[t.w]||t.w)):f('보관방법',esc(WHN[whOfTx(t,L)])))+f('종류','<span class="kk '+kcls(k)+'">'+esc(k)+'</span>')+
+    f('상품코드',esc(txItemCode(L)))+f('날짜',esc(dLong(t.d)))+(catOf(L)==='M'?f('창고',esc(ROOM[t.w]||t.w)):f('보관방법',esc(WHN[whOfTx(t,L)])))+f('종류','<span class="kk '+kcls(k)+'">'+esc(k)+'</span>')+
     f('업체',esc(L.v||'-'))+f('소비기한',esc(L.e||'-')+' '+dd2(L.e))+f(priceSource(t),p!=null?stockMoney.format(p)+'원/'+esc(un):'-')+
     (a!=null?f('금액',wonT(a)):'')+(t.k==='출고'?f('출고처',esc(t.to||'-')):'')+(t.dr?f('폐기 사유',esc(t.dr),1):'')+(t.pr?f('생산품목·용도',esc(t.pr)):'')+
     f('작성자',esc(t.by==='import'?'엑셀 이관':(who(t.by)||'-')))+(t.at&&t.by!=='import'?f('등록 시각',esc(localDay(t.at)+' '+new Date(t.at).toTimeString().slice(0,5))):'')+
@@ -4038,7 +4045,7 @@ route();
 connect();
 </script>
 <link rel="stylesheet" href="css/erp-purchase.css?v=purchase1229"><script src="js/erp-purchase.js?v=purchase1229"></script>
-<script src="js/erp-v2.js?v=ledgerbalance1229"></script>
+<script src="js/erp-v2.js?v=ledgercode1229"></script>
 <script src="js/erp-store.js?v=add_io1229"></script>
 <script src="js/erp-count.js?v=add_io1229"></script>
 <script src="js/erp-cats.js?v=add_io1229"></script>

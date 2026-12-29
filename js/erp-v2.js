@@ -1147,7 +1147,7 @@
       "</div>" +
       '<div class="pc-sechead"><h3>전표 정보</h3>' + (t.vd ? '<span class="tag v">취소됨</span>' : "<span></span>") + "</div>" +
       '<div class="pc-facts led-facts">' +
-      f("업체", esc(L.v || "-")) + f("보관", esc(ww || "-")) +
+      f("상품코드", esc(txItemCode(L))) + f("업체", esc(L.v || "-")) + f("보관", esc(ww || "-")) +
       f("소비기한", L.e ? esc(fd(L.e) + " (" + ddText(dday(L.e)) + ")") : "-") +
       f("출고처", t.k === "출고" ? esc(t.to || "-") : "-") +
       (t.dr ? f("폐기 사유", esc(t.dr), 1) : "") +

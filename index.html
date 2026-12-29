@@ -2792,14 +2792,25 @@ function balancesAt(end){
 }
 const REPORT_WIP=true; /* 분석·마감 준비 중 안내. 기능을 열 때 false로 바꿉니다. */
 const PARCEL_WIP=true; /* 자동등록 기능은 별도 검증 전까지 비활성. 조회는 실원장만 사용한다. */
-const parcelHistoryUi={from:'',to:'',q:'',initialized:false};
+const parcelHistoryUi={from:'',to:'',q:'',category:'all',initialized:false};
+/* 택배 조회 전용 구분. 재고·원장의 품목 분류나 출고량을 바꾸지 않는다. */
+const PARCEL_CATEGORY_LABELS={M:'원료육',P:'완제품',S:'부재료',K:'부자재',sample:'샘플',other:'기타'};
+function parcelHistoryCategory(t,L){
+  const explicit=String(t?.parcelCategory??'').trim();
+  if(explicit==='sample'||explicit==='샘플')return 'sample';
+  if(explicit==='other'||explicit==='기타')return 'other';
+  if(/샘플|\bsample\b/i.test([L?.n,t?.parcelProduct,t?.nt].filter(Boolean).join(' ')))return 'sample';
+  const cat=catOf(L||{});
+  return ['M','P','S','K'].includes(cat)?cat:'other';
+}
 function parcelHistoryRows(){
   const u=parcelHistoryUi;
   return st.txs.filter(t=>{
     if(t.vd||!isParcelOut(t))return false;
     if(u.from&&t.d<u.from||u.to&&t.d>u.to)return false;
-    const L=st.lots.get(t.l)||{};
-    return qMatch([L.n,L.b,L.o,L.v,t.to,t.nt,parcelTracking(t)],u.q);
+    const L=st.lots.get(t.l)||{},cat=parcelHistoryCategory(t,L);
+    if(u.category!=='all'&&cat!==u.category)return false;
+    return qMatch([L.n,L.b,L.o,L.v,t.to,t.nt,parcelTracking(t),PARCEL_CATEGORY_LABELS[cat]],u.q);
   }).slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))||(+new Date(b.at||0)-+new Date(a.at||0)));
 }
 function updateParcelHistory(){
@@ -2814,13 +2825,14 @@ function updateParcelHistory(){
     if(n)numbers.add(n);else missing++;
     totals.set(un,qtyDelta3((totals.get(un)||0)-t.q));
     const c=v=>'<td>'+esc(v||'—')+'</td>';
-    return '<tr>'+c(fd(t.d))+c(n)+c(CATN[catOf(L)])+c(L.n)+c(L.b)+c(fd(L.e))+
+    return '<tr>'+c(fd(t.d))+c(n)+c(PARCEL_CATEGORY_LABELS[parcelHistoryCategory(t,L)])+
+      '<td style="white-space:normal;overflow-wrap:anywhere;word-break:keep-all;overflow:visible;text-overflow:clip;height:auto;padding:7px 6px;line-height:1.4">'+esc(L.n||'—')+'</td>'+c(L.b)+c(fd(L.e))+
       '<td class="r"><b class="neg">'+esc(kg(-t.q)+' '+un)+'</b></td><td class="r">'+ledgerAfterHtml(t,false)+'</td>'+
-      c(t.to)+c(t.nt)+'</tr>';
+      c(t.to)+c('로젠택배')+'</tr>';
   }).join('');
   const totalText=[...totals].map(([u,q])=>kg(q)+' '+u).join(' · ')||'0';
   const summary='<p class="muted" style="margin:10px 0">송장 '+numbers.size+'건 · 출고기록 '+rows.length+'줄'+(missing?' · 송장번호 미기재 '+missing+'줄':'')+' · 합계 '+esc(totalText)+'</p>';
-  box.innerHTML=summary+(rows.length?'<div class="v7wrap"><table class="v7t" style="min-width:960px"><thead><tr><th>날짜</th><th>운송장번호</th><th>구분</th><th>품목명</th><th>브랜드</th><th>소비기한</th><th class="r">출고수량</th><th class="r">출고후 재고</th><th>출고처</th><th>비고</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="card empty">조건에 맞는 택배출고 기록이 없습니다.</div>');
+  box.innerHTML=summary+(rows.length?'<div class="v7wrap"><table class="v7t" style="min-width:1080px"><colgroup><col style="width:8%"><col style="width:12%"><col style="width:7%"><col style="width:25%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:7%"></colgroup><thead><tr><th>날짜</th><th>운송장번호</th><th>구분</th><th>품목명</th><th>브랜드</th><th>소비기한</th><th class="r">출고수량</th><th class="r">출고후 재고</th><th>출고처</th><th>비고</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="card empty">조건에 맞는 택배출고 기록이 없습니다.</div>');
 }
 function renderParcelWip(){
   const u=parcelHistoryUi;
@@ -2832,9 +2844,10 @@ function renderParcelWip(){
     '<label>시작일 <input id="parcelHistoryFrom" type="date" value="'+esc(u.from)+'"></label>'+
     '<label>종료일 <input id="parcelHistoryTo" type="date" value="'+esc(u.to)+'"></label>'+
     '<button type="button" id="parcelHistoryToday" class="b1">오늘</button><button type="button" id="parcelHistoryAll" class="b1">전체 기간</button>'+
+    '<label>구분 <select id="parcelHistoryCategory" aria-label="택배출고 구분">'+Object.entries({all:'전체',...PARCEL_CATEGORY_LABELS}).map(([k,label])=>'<option value="'+k+'"'+(u.category===k?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>'+
     '<label class="srch">'+IC2.search+'<input id="parcelHistorySearch" type="search" aria-label="택배출고 검색" placeholder="품목명, 송장번호, 브랜드 검색" value="'+esc(u.q)+'"></label></div><div id="parcelHistoryBody" aria-live="polite"></div></section>';
-  const act=()=>{u.from=$('#parcelHistoryFrom').value;u.to=$('#parcelHistoryTo').value;u.q=$('#parcelHistorySearch').value;updateParcelHistory()};
-  $('#parcelHistoryFrom').addEventListener('change',act);$('#parcelHistoryTo').addEventListener('change',act);$('#parcelHistorySearch').addEventListener('input',act);
+  const act=()=>{u.from=$('#parcelHistoryFrom').value;u.to=$('#parcelHistoryTo').value;u.q=$('#parcelHistorySearch').value;u.category=$('#parcelHistoryCategory').value;updateParcelHistory()};
+  $('#parcelHistoryFrom').addEventListener('change',act);$('#parcelHistoryTo').addEventListener('change',act);$('#parcelHistorySearch').addEventListener('input',act);$('#parcelHistoryCategory').addEventListener('change',act);
   $('#parcelHistoryToday').addEventListener('click',()=>{$('#parcelHistoryFrom').value=todayStr();$('#parcelHistoryTo').value=todayStr();act()});
   $('#parcelHistoryAll').addEventListener('click',()=>{$('#parcelHistoryFrom').value='';$('#parcelHistoryTo').value='';act()});
   updateParcelHistory();

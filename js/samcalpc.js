@@ -99,7 +99,7 @@
       '<div class="sp-tabs" role="group" aria-label="보기 전환">' +
       VIEWS.map(function (v) { return '<button type="button" class="sp-tab' + (ST.view === v[0] ? " on" : "") + '" data-pcp="view" data-v="' + v[0] + '" aria-pressed="' + (ST.view === v[0]) + '">' + v[1] + "</button>"; }).join("") +
       '</div>' +
-      '<div class="sp-hright">' +
+      '<div class="sp-hright">' + (window.ERPSheetSchedule ? window.ERPSheetSchedule.controls() : '') +
       '<label class="sp-search">' + IC.search + '<input type="text" id="spQ" value="' + E(ST.q) + '" placeholder="일정 검색" aria-label="일정 검색" autocomplete="off"></label>' +
       '<button type="button" class="sp-chip' + (ST.lunar ? " on" : "") + '" data-pcp="lunar" aria-pressed="' + ST.lunar + '">음력</button>' +
       '<button type="button" class="sp-chip' + (ST.dark ? " on" : "") + '" data-pcp="dark" aria-pressed="' + ST.dark + '">다크</button>' +

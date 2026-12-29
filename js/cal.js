@@ -96,6 +96,7 @@
     return a === b ? longD(a) + " · " + hm(s) + " ~ " + hm(t) : longD(a) + " " + hm(s) + " ~ " + longD(b, true) + " " + hm(t);
   }
   function whoText(e) {
+    if(e._sheetSchedule) return "입출고 일정 스프레드시트";
     var r = role(e);
     if (r === "recv") return "보낸 사람 " + (S.uname[e.owner] || "?");
     if (r === "sent") return "받는 사람 " + names(tos(e).map(function (t) { return t.user_id; }));
@@ -165,11 +166,12 @@
   var seq = 0;
   async function loadRange() {
     var my = ++seq, rg = range();
-    var r = await sb().from("events").select("*,event_to(event_id,user_id,status,seen_at,done_at)")
-      .lt("start_at", rg[1].toISOString()).gte("end_at", rg[0].toISOString()).order("start_at").limit(3000);
+    var result = await Promise.all([sb().from("events").select("*,event_to(event_id,user_id,status,seen_at,done_at)")
+      .lt("start_at", rg[1].toISOString()).gte("end_at", rg[0].toISOString()).order("start_at").limit(3000), window.ERPSheetSchedule ? window.ERPSheetSchedule.load() : []]);
+    var r = result[0];
     if (my !== seq) return false;
     if (r.error) { say("일정을 불러오지 못했습니다"); return false; }
-    S.ev = r.data || []; S.loaded = true; return true;
+    S.ev = (r.data || []).concat(result[1]); S.loaded = true; return true;
   }
   async function loadTasks() {
     var a = await sb().from("event_to").select("status,seen_at,done_at,user_id,event:events(*,event_to(user_id,status,seen_at,done_at))").eq("user_id", S.me).limit(2000);
@@ -235,7 +237,10 @@
   function usePop() { return !!(UI().pop && UI().popOk && UI().popOk()); }
   function popClose() { if (UI().popClose) UI().popClose(); }
   async function openEvent(id, anchor) {
-    var e = findEv(id) || await fetchEv(id);
+    var e = findEv(id);
+    if (e && e._sheetSchedule) { window.ERPSheetSchedule.openDetail(e); return; }
+    if (String(id).indexOf("sheet-cal:") === 0) { say("일정이 갱신되었습니다. 다시 선택해주세요."); return; }
+    e = e || await fetchEv(id);
     if (!e) { say("일정을 찾지 못했습니다. 삭제되었을 수 있습니다."); return; }
     S.focus = e;
     var m = myRow(e);
@@ -412,6 +417,7 @@
     sb().channel("cal-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "events" }, function () { if (S.page || $("#cvHome")) reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "event_to" }, function () { if (S.page || $("#cvHome")) reload(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "docs", filter: "id=eq.calendar_schedule_v1" }, function () { if (S.page === "cal" && !S.scr) reload(); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notices", filter: "user_id=eq." + S.me }, function (p) { onNotice(p.new); })
       .subscribe();
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { loadCounts(); if (S.page) reload(); } });
@@ -459,7 +465,7 @@
     else if (k === "open") { ev.preventDefault(); ev.stopPropagation(); openEvent(a.dataset.id, a); }
     else if (k === "new") openNew("event", v || S.sel, a.dataset.h != null ? +a.dataset.h : null);
     else if (k === "newtask") openNew("task", v || (S.page === "cal" ? S.sel : today()));
-    else if (k === "edit") { var fe = (a.dataset.id && findEv(a.dataset.id)) || focusEv(); if (fe) { popClose(); if (onCal()) S.focus = fe; S.sheet = formFrom(fe, false); if (onCal()) goScr("form"); else showSheet(); } }
+    else if (k === "edit") { var fe = (a.dataset.id && findEv(a.dataset.id)) || focusEv(); if (fe && !fe._sheetSchedule) { popClose(); if (onCal()) S.focus = fe; S.sheet = formFrom(fe, false); if (onCal()) goScr("form"); else showSheet(); } }
     else if (k === "copy") { var fc = focusEv(); if (fc) { popClose(); S.sheet = formFrom(fc, true); if (onCal()) goScr("form"); else showSheet(); say("복사했습니다. 날짜를 바꿔 저장하세요."); } }
     else if (k === "cancel") { if (onCal() && S.scr === "form") { S.sheet = null; goBack(); } else closeSheet(); }
     else if (k === "back" && onCal() && S.scr) goBack();
@@ -516,6 +522,6 @@
     leave: function () { if (S.page === "cal") { S.scr = ""; S.evId = null; S.stack = []; S.sheet = null; } S.page = ""; popClose(); },
     home: function () { if (S.me) home(); else document.addEventListener("erp:ready", function () { setTimeout(home, 50); }, { once: true }); },
     badge: function () { return '<span class="cl-badge" data-cl-badge' + (S.unread ? "" : " hidden") + ">" + S.unread + "</span>"; },
-    redraw: draw
+    redraw: draw, reload: function(){reload(true);}
   };
 })();

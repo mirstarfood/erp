@@ -1417,6 +1417,41 @@ function ledCatCounts(){
   }
   return cnt;
 }
+/* Historical outbound balance, as of the ledger row (date, registration time, id).
+   Use all active records, never the filtered/visible subset. Rebuild when the ledger or lots change.
+   F/R/A are the same usable stock buckets as totOf(); movements net to zero across rooms.
+   For unlinked legacy records show the individual lot balance, not a guessed item total. */
+let ledgerBalanceCacheRows,ledgerBalanceCacheLots,ledgerBalanceCacheItems,ledgerBalanceCache;
+function ledgerBalances(txs,lots,items){
+  const lotTotals=new Map(),itemTotals=new Map(),result=new Map();
+  for(const t of txs){
+    if(t.vd||!['F','R','A'].includes(t.w)||!Number.isFinite(t.q))continue;
+    const L=lots.get(t.l);if(!L||L._missing)continue;
+    const unit=unitOf(L),cat=catOf(L),item=L.it&&items.get(L.it);
+    const key=item&&item.c===cat&&unitOf(item)===unit?JSON.stringify([L.it,cat,unit]):null;
+    const lotTotal=(lotTotals.get(t.l)||0)+t.q;lotTotals.set(t.l,lotTotal);
+    let total=lotTotal;
+    if(key){total=(itemTotals.get(key)||0)+t.q;itemTotals.set(key,total)}
+    if(t.k==='출고')result.set(t.id,{total:qtyDelta3(total),lot:qtyDelta3(lotTotal),unit,linked:!!key});
+  }
+  return result;
+}
+function ledgerAfter(t){
+  if(t.k!=='출고'||t.vd)return null;
+  if(ledgerBalanceCacheRows!==st.txs||ledgerBalanceCacheLots!==st.lots||ledgerBalanceCacheItems!==st.items){
+    ledgerBalanceCacheRows=st.txs;ledgerBalanceCacheLots=st.lots;ledgerBalanceCacheItems=st.items;
+    ledgerBalanceCache=ledgerBalances(st.txs,st.lots,st.items);
+  }
+  return ledgerBalanceCache.get(t.id)||null;
+}
+function ledgerAfterText(t){
+  const b=ledgerAfter(t);return b?kg(b.total)+' '+b.unit+(b.linked?'':' (로트)'):'—';
+}
+function ledgerAfterHtml(t,caption){
+  const b=ledgerAfter(t);if(!b)return caption?'':'<span class="muted">—</span>';
+  const tip=b.linked?'해당 품목의 전체 로트·보관장소 합계. 현재 유효한 원장 기준 출고 직후 잔량.':'품목 연결이 없어 해당 로트만 계산한 출고 직후 잔량.';
+  return '<span title="'+esc(tip)+'" style="font-variant-numeric:tabular-nums;white-space:nowrap">'+(caption?'출고후 ':'')+'<b'+(b.total<0?' class="neg"':'')+'>'+esc(ledgerAfterText(t))+'</b></span>';
+}
 function ledgerRows(skip){
   const u=st.ui.ledger,q=u.q;
   return st.txs.filter(t=>{
@@ -3286,11 +3321,11 @@ function tileOf(c,t){
 }
 function dd2(e){const d=dday(e);if(d==null)return '';return '<span class="dd2 '+expCls(d)+'">'+ddText(d)+'</span>'}
 function sq(v,u){return (v<0?'−':'+')+kg(Math.abs(v))+' '+esc(u||'kg')}
-function txLine(t,withDate){
+function txLine(t,withDate,ledger=false){
   const L=st.lots.get(t.l)||{n:'?'},k=kindOf(t),ww=whOfTx(t,L);
   const tm=t.at&&t.by&&t.by!=='import'?new Date(t.at).toTimeString().slice(0,5):'';
-  const bits=[withDate?fd(t.d):tm,mvDir(k)||whName(ww,catOf(L)),t.k==='출고'?t.to:'',t.dr?'폐기 사유: '+t.dr:'',t.pr,who(t.by)].filter(Boolean);
-  return '<button type="button" class="rrow'+(t.vd?' void':'')+'" data-tx="'+esc(t.id)+'"><span class="rk '+kcls(k)+'">'+esc(k)+'</span><span class="rt"><b>'+esc(L.n)+'</b><small>'+esc(bits.join(' · '))+'</small></span><span class="rq '+(t.q>0?'pos':'neg')+'">'+sq(t.q,unitOf(L))+'</span></button>';
+  const bits=[withDate?fd(t.d):tm,ledger?mvDir(k):mvDir(k)||whName(ww,catOf(L)),t.k==='출고'?t.to:'',t.dr?'폐기 사유: '+t.dr:'',t.pr,who(t.by)].filter(Boolean);
+  return '<button type="button" class="rrow'+(t.vd?' void':'')+'" data-tx="'+esc(t.id)+'"><span class="rk '+kcls(k)+'">'+esc(k)+'</span><span class="rt"><b>'+esc(L.n)+'</b><small>'+esc(bits.join(' · '))+'</small></span><span class="rq '+(t.q>0?'pos':'neg')+'">'+sq(t.q,unitOf(L))+(ledger&&t.k==='출고'?'<small style="display:block;font-size:11px;color:var(--muted,#687489);font-weight:400">'+ledgerAfterHtml(t,true)+'</small>':'')+'</span></button>';
 }
 
 /* ---------- 대시보드 ---------- */
@@ -3815,9 +3850,8 @@ function ltr(t){
   return '<tr class="'+(t.vd?'void':'')+(st.ui.ledger.sel===t.id?' on':'')+'" data-act="tsel" data-v="'+esc(t.id)+'" tabindex="0">'+
     '<td class="muted">'+esc(tm)+'</td><td><span class="kk '+kcls(k)+'">'+esc(k)+'</span></td>'+
     '<td><span class="lp">'+chipOf(L)+'<b>'+esc(L.n)+'</b>'+(t.vd?'<span class="tag v">취소됨</span>':'')+'</span>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</td>'+
-    '<td><span class="whp '+esc(ww)+'">'+(mvDir(k)||whName(ww,catOf(L)))+'</span></td>'+
     '<td class="r"><b class="'+(t.q>0?'pos':'neg')+'">'+(t.q>0?'+':'−')+kg(Math.abs(t.q))+'</b> <small>'+esc(unitOf(L))+'</small></td>'+
-    '<td class="r">'+(a!=null?won.format(Math.round(a)):'')+'</td><td>'+esc(t.by==='import'?'엑셀 이관':who(t.by))+'</td></tr>';
+    '<td class="r">'+ledgerAfterHtml(t,false)+'</td><td class="r">'+(a!=null?won.format(Math.round(a)):'')+'</td><td>'+esc(t.by==='import'?'엑셀 이관':who(t.by))+'</td></tr>';
 }
 function txBody(t){
   const L=st.lots.get(t.l)||{n:'?'},un=unitOf(L),k=kindOf(t),p=txPrice(t),a=ledgerAmount(t);
@@ -3874,8 +3908,8 @@ function updateLedger(){
   if(wide&&!shown.some(t=>t.id===u.sel))u.sel=null;
   const cnt={};for(const t of rows)cnt[t.d]=(cnt[t.d]||0)+1;
   const groups=[];let cur=null;for(const t of shown){if(!cur||cur.d!==t.d){cur={d:t.d,list:[]};groups.push(cur)}cur.list.push(t)}
-  const head='<thead><tr><th style="width:8%">시각</th><th style="width:10%">종류</th><th>품목</th><th style="width:11%">보관</th><th class="r" style="width:13%">수량</th><th class="r" style="width:13%">금액(원)</th><th style="width:9%">작성자</th></tr></thead>';
-  const list=groups.map(g=>'<section class="lg"><h2>'+esc(dayTitle(g.d))+' · '+cnt[g.d]+'건</h2>'+(wide?'<table class="ltab">'+head+'<tbody>'+g.list.map(ltr).join('')+'</tbody></table>':g.list.map(t=>txLine(t,false)).join(''))+'</section>').join('');
+  const head='<thead><tr><th style="width:8%">시각</th><th style="width:10%">종류</th><th>품목</th><th class="r" style="width:13%">수량</th><th class="r" style="width:13%">출고후 재고</th><th class="r" style="width:13%">금액(원)</th><th style="width:9%">작성자</th></tr></thead>';
+  const list=groups.map(g=>'<section class="lg"><h2>'+esc(dayTitle(g.d))+' · '+cnt[g.d]+'건</h2>'+(wide?'<table class="ltab">'+head+'<tbody>'+g.list.map(ltr).join('')+'</tbody></table>':g.list.map(t=>txLine(t,false,true)).join(''))+'</section>').join('');
   const more=rows.length>shown.length?'<button type="button" class="more1" data-act="more" data-k="ledger">'+(rows.length-shown.length)+'건 더 보기</button>':'';
   box.innerHTML='<div class="plist lgl">'+list+more+'</div>';
   if(det){
@@ -4004,12 +4038,12 @@ route();
 connect();
 </script>
 <link rel="stylesheet" href="css/erp-purchase.css?v=purchase1229"><script src="js/erp-purchase.js?v=purchase1229"></script>
-<script src="js/erp-v2.js?v=purchase1229"></script>
+<script src="js/erp-v2.js?v=ledgerbalance1229"></script>
 <script src="js/erp-store.js?v=add_io1229"></script>
 <script src="js/erp-count.js?v=add_io1229"></script>
 <script src="js/erp-cats.js?v=add_io1229"></script>
 <script src="js/erp-nav7.js?v=add_io1229"></script>
-<script src="js/erp-v7.js?v=purchase1229"></script>
+<script src="js/erp-v7.js?v=ledgerbalance1229"></script>
 <script src="js/erp-parcel.js?v=add_io1229"></script>
 </body>
 </html>

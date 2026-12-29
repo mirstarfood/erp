@@ -1104,7 +1104,7 @@
     const ww = mvDir(k) || whName(whOfTx(t, L), catOf(L));
     const a = ledgerAmount(t);
     const tm = t.at && t.by && t.by !== "import" ? new Date(t.at).toTimeString().slice(0, 5) : "";
-    const meta = [k, ww, t.k === "출고" ? t.to || "" : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
+    const meta = [k, mvDir(k), t.k === "출고" ? t.to || "" : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
     const when = fd(t.d).slice(3);
     return (
       '<button type="button" class="pc-row led-row' +
@@ -1115,7 +1115,7 @@
       '<small title="' + esc(meta) + '">' + esc(meta) + (tm ? " · " + esc(tm) : "") + "</small></span></span>" +
       '<span class="pc-count">' + esc(when) + "</span>" +
       '<span class="pc-qty"><b class="' + (t.q > 0 ? "pos" : "neg") + '">' + sgn(t.q) + " <small>" + esc(un) + "</small></b>" +
-      '<span class="pc-roomnote">' + (a != null ? won.format(Math.round(a)) + "원" : "") + "</span></span></button>"
+      '<span class="pc-roomnote">' + ledgerAfterHtml(t,true) + "</span></span></button>"
     );
   }
   function ledDetailEmpty() {
@@ -1186,7 +1186,7 @@
     let html = groups
       .map((g) => {
         if (wide) return g.list.map(t=>'<div class="purchase-row">'+ERPPurchase.checkbox(t)+ledRow(t)+'</div>').join("");
-        return '<section class="lg"><h2>' + esc(dayTitle(g.d)) + " · " + cnt[g.d] + "건</h2>" + g.list.map(t=>'<div class="purchase-row">'+ERPPurchase.checkbox(t)+txLine(t,false)+'</div>').join("") + "</section>";
+        return '<section class="lg"><h2>' + esc(dayTitle(g.d)) + " · " + cnt[g.d] + "건</h2>" + g.list.map(t=>'<div class="purchase-row">'+ERPPurchase.checkbox(t)+txLine(t,false,true)+'</div>').join("") + "</section>";
       })
       .join("");
     if (rows.length > shown.length)
@@ -1213,7 +1213,7 @@
         '<input type="search" data-f="ledger.q" placeholder="품목명, 업체, 출고처, 용도, 비고 검색" value="' + esc(u.q) + '" aria-label="검색"></label>' +
         '<div class="pc-tools-row" id="ledTools"></div></div>' +
         '<div class="chips pc-chips" id="ledChips"></div>' +
-        '<div class="pc-listhead"><span>품목 / 업체·비고</span><span>날짜</span><span>수량</span></div>' +
+        '<div class="pc-listhead"><span>품목 / 업체·비고</span><span>날짜</span><span>수량 / 출고후</span></div>' +
         '<div class="pc-list" id="ledList"></div></section>' +
         '<section class="pc-right" aria-label="기록 상세정보"><div class="pc-panelhead"><h2>기록 상세정보</h2><button type="button" class="b1 sm" data-act="tclose" hidden>선택 해제</button></div>' +
         '<div class="pc-detail" id="ledDetail"></div></section></div></div>';

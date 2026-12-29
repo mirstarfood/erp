@@ -34,7 +34,7 @@ const entryDrafts=new Map();
 function newEntryDraft(mode){
   const date=todayStr();
   return {mode,cat:'M',wh:'F',date,defaultDate:date,lot:'',q:'',boxes:'',to:'',pr:'',nt:'',search:'',actual:'',busy:false,err:'',
-    rows:[],step:1,tried:false,restored:false,fcat:'',sq:'',item:'',ipq:'',itemPriceDefault:'',badDates:{},saveUncertain:false,savedDefaults:null,mstep2:false,
+    item:'',ipq:'',itemPriceDefault:'',badDates:{},saveUncertain:false,savedDefaults:null,mstep2:false,
     inl:{t:'돈',n:'',o:'',v:'',b:'',e:'',m:'',p:'',u:'kg'}};
 }
 // Private to this account in this browser; opting out never changes other people's settings.

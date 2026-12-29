@@ -104,6 +104,7 @@
           { id: "ledger", k: "link", label: "입출고내역", href: "#ledger", r: "ledger", ic: "ledger", on: true },
           { id: "in", k: "link", label: "입고입력", href: "#in", r: "in", ic: "in", on: true },
           { id: "out", k: "link", label: "출고입력", href: "#out", r: "out", ic: "out", on: true },
+          { id: "warehouse", k: "link", label: "창고재고", href: "#warehouse", r: "warehouse", ic: "stock", on: true },
           { id: "move", k: "link", label: "이동입력", href: "#move", r: "move", ic: "move", on: true },
           { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true },
           { id: "opening", k: "link", label: "기초재고등록", href: "#opening", r: "opening", ic: "opening", on: true },
@@ -248,6 +249,20 @@
         var at = -1;
         out.forEach(function (n, i) { if (n.id === "g_stock") at = i; });
         if (at >= 0) out.splice(at + 1, 0, inv); else out.unshift(inv);
+      }
+    }
+    /* New warehouse link follows saved outbound within inventory management. */
+    if(!savedKid.warehouse){
+      var warehouse=null,host=null;
+      out.forEach(function(n){
+        if(!n.kids)return;
+        n.kids=n.kids.filter(function(k){if(k.id!=="warehouse")return true;warehouse=k;return false;});
+        if(n.kids.some(function(k){return k.id==="out";}))host=n;
+      });
+      if(!host)host=out.find(function(n){return n.id==="g_stock";});
+      if(host&&warehouse){
+        var wpos=host.kids.findIndex(function(k){return k.id==="out";});
+        host.kids.splice(wpos<0?host.kids.length:wpos+1,0,warehouse);
       }
     }
     /* count1228: 예전에 저장해 둔 메뉴에 없던 기초재고등록·실사등록을 재고조정 바로 밑에 나란히 넣습니다. */

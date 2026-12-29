@@ -108,7 +108,8 @@
           { id: "move", k: "link", label: "이동입력", href: "#move", r: "move", ic: "move", on: true },
           { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true },
           { id: "opening", k: "link", label: "기초재고등록", href: "#opening", r: "opening", ic: "opening", on: true },
-          { id: "count", k: "link", label: "실사등록", href: "#count", r: "count", ic: "count", on: true }
+          { id: "count", k: "link", label: "실사등록", href: "#count", r: "count", ic: "count", on: true },
+          { id: "certificates", k: "link", label: "원료육 시험성적서", href: "#certificates", r: "certificates", ic: "ledger", on: true }
         ]
       },
       { id: "g_cat", k: "catgroup", label: "재고분류", ic: "cat", on: true },

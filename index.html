@@ -668,6 +668,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
     <a class="erp-mid" href="#adj" data-r="adj"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v6M5 14v6M12 4v3M12 11v9M19 4v9M19 17v3M3 10h4M10 7h4M17 13h4"/></svg><span>재고조정</span></a>
     <a class="erp-mid" href="#opening" data-r="opening"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6"/></svg><span>기초재고등록</span></a>
     <a class="erp-mid" href="#count" data-r="count"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 14l2.5 2.5 4.5-5"/></svg><span>실사등록</span></a>
+    <a class="erp-mid" href="#certificates" data-r="certificates"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg><span>원료육 시험성적서</span></a>
     <a class="erp-major" href="#report" data-r="report"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>분석·마감</span></a>
     <div class="erp-major erp-major-group"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3zM4 6v6c0 2 3.6 3 8 3s8-1 8-3V6M4 12v6c0 2 3.6 3 8 3s8-1 8-3v-6"/></svg><span>기초정보</span></div>
     <a class="erp-mid" href="#items" data-r="items"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5L12 11.5l8.5-4M12 11.5v9"/></svg><span>품목관리</span></a>
@@ -716,7 +717,7 @@ const NAME_LABEL={M:'제품명',P:'제품명',S:'품명',K:'품명',U:'품명'};
 const NAME_PH={M:'예: 목전지',P:'예: 바베큐폭립 500g',S:'예: 불고기 양념',K:'예: 진공 필름 300',U:'예: 확인할 품목'};
 const MODES=[['in','입고'],['out','출고'],['thaw','해동'],['refreeze','재냉동'],['adj','재고 조정']];
 const PKINDS=['매입처','출고처','내부'];
-const ROUTES=['stock','entry','ledger','report','master','cal','tasks','parcel','opening','count'];
+const ROUTES=['stock','entry','ledger','report','master','cal','tasks','parcel','opening','count','certificates'];
 /* v18 이식: 데스크탑(>=760px)에서만 켜는 추가 버튼·기본값. 실제 휴대폰(<=759px)은 원래 화면 그대로. */
 const PC_W=()=>window.matchMedia('(min-width:760px)').matches;
 const SIZE_LIMIT=180000;
@@ -1055,6 +1056,7 @@ function refresh(){
   else if(r==='master'){updateMaster();syncMasterCounts();}
   else if(r==='parcel'){if(PARCEL_WIP)renderParcelWip();else if(window.ERPParcel)ERPParcel.refresh();}
   else if(r==='opening'||r==='count'){if(window.ERPCount)ERPCount.refresh(r);}
+  else if(r==='certificates'&&st.db&&$('#certContent')?.dataset.waiting==='true')renderCertificates();
   if(st.sheet&&!st.sheet.editing)renderSheet();
 }
 function syncMasterCounts(){
@@ -3134,6 +3136,65 @@ if(window.launchQueue&&typeof window.launchQueue.setConsumer==='function'){
 
 function loadRoom(){try{const v=localStorage.getItem('erp.room');if(['all','F','R'].includes(v))return v}catch(e){}return 'all'}
 function stockRoom(){const r=st.ui.stock.room;return st.ui.cat==='M'&&(r==='F'||r==='R')?r:''}
+/* The actual spreadsheet URLs are stored in the authenticated ERP docs collection, not public GitHub source.
+   Separate configuration document, no inventory or item-master entries. */
+const CERT_DOC='items/raw_meat_test_certificate_links';
+function validCertificateUrl(value){
+  if(typeof value!=='string')return '';
+  try{
+    const u=new URL(value.trim());
+    if(u.protocol!=='https:'||u.hostname!=='docs.google.com'||u.port||u.username||u.password)return '';
+    const m=u.pathname.match(/^\/spreadsheets\/d\/([A-Za-z0-9_-]+)(?:\/edit)?\/?$/);
+    if(!m)return '';
+    const gid=(u.hash.match(/^#gid=(\d+)$/)||[])[1]||u.searchParams.get('gid');
+    return 'https://docs.google.com/spreadsheets/d/'+m[1]+'/edit'+(gid&&/^\d+$/.test(gid)?'#gid='+gid:'');
+  }catch(e){return ''}
+}
+function certificateLinks(data){
+  const links=data?.certificateLinks||{};
+  return {imported:validCertificateUrl(links.imported),domestic:validCertificateUrl(links.domestic)};
+}
+function certificateCards(links){
+  const card=(title,url,sub)=>'<section class="card" style="margin:0;min-width:0;padding:18px;display:flex;flex-direction:column;gap:12px"><h2 class="sec" style="margin:0">'+title+'</h2><p class="small muted" style="margin:0">'+sub+'</p>'+
+    (url?'<a class="b1 p" style="align-self:start" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">시험성적서 열기 ↗</a>':'<span class="muted">링크 미등록</span>')+'</section>';
+  return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px">'+
+    card('수입육 시험성적서',links.imported,'광주 수입육 입고 시험성적서')+card('국내산 시험성적서',links.domestic,'광주 국내산 원료육 입고 시험성적서')+'</div>';
+}
+async function renderCertificates(){
+  const main=$('#main');
+  main.innerHTML=ph('원료육 시험성적서','기존 구글 스프레드시트를 새 탭에서 엽니다. 문서의 공유 권한은 그대로 유지됩니다.')+
+    '<div id="certContent" class="card" data-waiting="true" aria-live="polite">연결된 시험성적서를 불러오는 중입니다.</div>';
+  const box=$('#certContent');
+  if(!st.db){if(st.conn==='none')box.textContent='ERP 저장소에 연결하지 못했습니다. 새로고침해 주세요.';return}
+  box.dataset.waiting='false';
+  const ref=st.db.doc(CERT_DOC),active=()=>st.ui.route==='certificates'&&$('#certContent')===box;
+  try{
+    const snap=await ref.get();
+    if(!active())return;
+    const links=certificateLinks(snap.data());
+    const edit=st.canWrite===true;
+    box.className='';
+    box.innerHTML=certificateCards(links)+
+      (edit?'<details class="card" style="margin-top:12px;padding:14px"'+(!links.imported||!links.domestic?' open':'')+'><summary style="cursor:pointer;font-weight:600">링크 설정</summary>'+
+      '<form id="certForm" class="fgrid" style="margin-top:12px"><label class="f full">수입육 시험성적서 링크<input type="url" name="imported" required value="'+esc(links.imported)+'" placeholder="https://docs.google.com/spreadsheets/d/.../edit"></label>'+
+      '<label class="f full">국내산 시험성적서 링크<input type="url" name="domestic" required value="'+esc(links.domestic)+'" placeholder="https://docs.google.com/spreadsheets/d/.../edit"></label>'+
+      '<div class="full row"><button type="submit" class="b1 p needs-write">링크 저장</button><span id="certMsg" role="status" class="small muted"></span></div></form></details>':'');
+    const f=box.querySelector('#certForm');if(!f)return;
+    f.addEventListener('submit',async e=>{
+      e.preventDefault();if(!active()||st.canWrite!==true)return;
+      const a=validCertificateUrl(f.elements.imported.value),b=validCertificateUrl(f.elements.domestic.value);
+      const msg=f.querySelector('#certMsg'),btn=f.querySelector('button[type=submit]');
+      if(!a||!b||a.split('/edit')[0]===b.split('/edit')[0]){msg.textContent='서로 다른 유효한 Google 스프레드시트 링크 두 개를 입력해 주세요.';return}
+      btn.disabled=true;msg.textContent='저장 중…';
+      try{
+        await ref.set({certificateLinks:{imported:a,domestic:b}});
+        const readback=certificateLinks((await ref.get()).data());
+        if(readback.imported!==a||readback.domestic!==b)throw new Error('저장 결과가 일치하지 않습니다.');
+        if(active()){toast('시험성적서 링크 2개를 저장했습니다.');renderCertificates()}
+      }catch(err){if(active()){msg.textContent='저장하지 못했습니다: '+errMsg(err);btn.disabled=false}}
+    });
+  }catch(e){if(active())box.textContent='시험성적서 링크를 읽을 수 없습니다. ERP 연결과 접근 권한을 확인해 주세요.'}
+}
 function renderPage(){
   const r=st.ui.route;hiNav();
   if(st.io&&st.io.page&&r!=='opening'&&!st.io.busy)st.io=null;
@@ -3141,6 +3202,7 @@ function renderPage(){
   if(window.ERPCal)ERPCal.leave();
   if(r==='parcel'){if(PARCEL_WIP){renderParcelWip();return}if(window.ERPParcel)ERPParcel.render();return}
   if(r==='opening'||r==='count'){if(window.ERPCount)ERPCount.render(r);return}
+  if(r==='certificates'){renderCertificates();return}
   if(r==='home')renderHome();else if(r==='stock')renderStock();else if(r==='entry')renderEntry();else if(r==='ledger')renderLedger();else if(r==='master')renderMaster();else renderReport();
   document.querySelectorAll('#main .dt').forEach(dtHint);
 }
@@ -3231,7 +3293,7 @@ function hiNav(){
   const k=navKey(),r=st.ui.route;
   document.querySelectorAll('.nav a[data-r]').forEach(a=>{if(a.dataset.r===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   erpNavSync();
-  document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'||r==='parcel'||r==='opening'||r==='count'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'||r==='parcel'||r==='opening'||r==='count'||r==='certificates'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 function syncHash(){const k=navKey();if(location.hash.replace(/^#/,'')!==k){try{history.replaceState(null,'','#'+k)}catch(e){}}hiNav()}
 function todayLabel(){const t=todayStr(),p=t.split('-').map(Number);return t.replace(/-/g,'.')+' ('+WD[new Date(p[0],p[1]-1,p[2]).getDay()]+')'}
@@ -3302,7 +3364,7 @@ function moreMenu(open){
     '<div class="mm-sec">재고관리</div>'+L('in',IC2.in,'입고등록')+L('out',IC2.out,'출고등록')+
     '<a href="#parcel">'+IC2.parcel+'<span>택배출고</span><span class="mm-badge" data-parcel-mm hidden></span>'+IC2.chev+'</a>'+
     L('move',IC2.move,'해동·재냉동')+L('adj',IC2.adj,'재고조정')+L('opening',i2('M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6'),'기초재고등록')+L('count',i2('M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 14l2.5 2.5 4.5-5'),'실사등록')+
-    '<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+
+    L('certificates',IC2.ledger,'원료육 시험성적서')+'<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+
     '<div class="mm-sec">기초정보</div>'+L('items',IC2.items,'품목관리')+L('parts',IC2.parts,'거래처관리')+
     '<div class="mm-sec">계정</div><button type="button" data-acct>'+IC2.person+'<span>내 계정</span>'+IC2.chev+'</button></div>';
   if(window.ERPParcel)ERPParcel.updateBadges();
@@ -4049,7 +4111,7 @@ connect();
 <script src="js/erp-store.js?v=add_io1229"></script>
 <script src="js/erp-count.js?v=add_io1229"></script>
 <script src="js/erp-cats.js?v=add_io1229"></script>
-<script src="js/erp-nav7.js?v=add_io1229"></script>
+<script src="js/erp-nav7.js?v=certmenu1229"></script>
 <script src="js/erp-v7.js?v=ledgerbalance1229"></script>
 <script src="js/erp-parcel.js?v=add_io1229"></script>
 </body>

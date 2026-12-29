@@ -1185,8 +1185,8 @@
     const wide = ledgerWide();
     let html = groups
       .map((g) => {
-        if (wide) return g.list.map(ledRow).join("");
-        return '<section class="lg"><h2>' + esc(dayTitle(g.d)) + " · " + cnt[g.d] + "건</h2>" + g.list.map((t) => txLine(t, false)).join("") + "</section>";
+        if (wide) return g.list.map(t=>'<div class="purchase-row">'+ERPPurchase.checkbox(t)+ledRow(t)+'</div>').join("");
+        return '<section class="lg"><h2>' + esc(dayTitle(g.d)) + " · " + cnt[g.d] + "건</h2>" + g.list.map(t=>'<div class="purchase-row">'+ERPPurchase.checkbox(t)+txLine(t,false)+'</div>').join("") + "</section>";
       })
       .join("");
     if (rows.length > shown.length)
@@ -1198,7 +1198,7 @@
     erpNavSync();
     const u = st.ui.ledger;
     /* v9: 입출고내역은 보기·내려받기 화면이라 [엑셀 다운로드]만 둡니다. */
-    const acts = '<button type="button" class="b1 needs-dl" data-act="xLedger">' + IC2.dl + "엑셀 다운로드</button>";
+    const acts = '<button type="button" class="b1 needs-dl" data-act="xLedger">' + IC2.dl + "엑셀 다운로드</button>" + ERPPurchase.button();
     const head = ph(
       "입출고내역",
       ledgerWide() ? "기간과 조건으로 기록을 찾고, 고르면 오른쪽에 상세가 보입니다" : "기간과 조건으로 기록을 찾습니다",
@@ -1248,6 +1248,7 @@
       if (det) det.innerHTML = "";
       if (clear) clear.hidden = true;
       if (cnt) cnt.textContent = "";
+      ERPPurchase.sync();
       return;
     }
     const body = ledBodyHtml();
@@ -1255,6 +1256,7 @@
     const keep = !shell && list.dataset.sig === sig ? list.scrollTop : 0;
     list.dataset.sig = sig;
     list.innerHTML = body.html;
+    ERPPurchase.sync();
     list.scrollTop = keep;
     if (cnt) cnt.textContent = body.total + "건";
     if (det) {

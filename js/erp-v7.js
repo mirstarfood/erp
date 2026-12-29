@@ -404,7 +404,7 @@
     var f = (st.ui.ledger.f || {}).k || [];
     var cur = f.length === 0 ? "" : f.length === 1 ? f[0] : f.length === 2 && f.indexOf("해동") >= 0 && f.indexOf("재냉동") >= 0 ? "이동" : "";
     return '<div class="seg2 led-kseg" role="group" aria-label="기록 종류">' +
-      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["이동", "이동"], ["조정", "조정"], ["폐기", "폐기"]].map(function (o) {
+      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["택배출고", "택배출고"], ["이동", "이동"], ["조정", "조정"], ["폐기", "폐기"]].map(function (o) {
         return '<button type="button" data-v7kind="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + "</button>";
       }).join("") + "</div>";
   }

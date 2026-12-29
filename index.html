@@ -348,7 +348,7 @@ body.ro .needs-write{display:none!important}
 .tx .c-n{display:flex;gap:7px;align-items:center;min-width:0}
 .tx .c-n b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tx .k{font-size:14.5px;font-weight:700;white-space:nowrap}
-.k-in{color:var(--pos)} .k-out{color:var(--neg)} .k-mv{color:var(--frz-text)} .k-etc{color:var(--muted)}
+.k-in{color:var(--pos)} .k-out{color:var(--neg)} .k-parcel{color:#075985;font-weight:700} .k-mv{color:var(--frz-text)} .k-etc{color:var(--muted)}
 .tx .c-q{grid-column:2;grid-row:1;font-weight:700;font-size:16.5px;white-space:nowrap;text-align:right}
 .tx .l2{grid-column:1/-1;grid-row:2;display:flex;gap:3px 10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted);min-width:0}
 .tx .c-c{display:inline-flex;gap:2px 10px;flex-wrap:wrap}
@@ -553,7 +553,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=category_colors1229">
+<link rel="stylesheet" href="css/erp.css?v=parcel_history1229">
 <link rel="stylesheet" href="css/cal.css?v=add_io1229">
 <link rel="stylesheet" href="css/samcal.css?v=add_io1229">
 <link rel="stylesheet" href="css/samcalpc.css?v=add_io1229">
@@ -664,12 +664,12 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
     <a class="erp-mid" href="#ledger" data-r="ledger"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>입출고내역</span></a>
     <a class="erp-mid" href="#in" data-r="in"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>입고입력</span></a>
     <a class="erp-mid" href="#out" data-r="out"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V3M7.5 7.5L12 3l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>출고입력</span></a>
-    <a class="erp-mid" href="#parcel" data-r="parcel"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>택배출고</span></a>
     <a class="erp-mid" href="#move" data-r="move"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5M20 16H5M8.5 12.5L5 16l3.5 3.5"/></svg><span>이동입력</span></a>
     <a class="erp-mid" href="#adj" data-r="adj"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v6M5 14v6M12 4v3M12 11v9M19 4v9M19 17v3M3 10h4M10 7h4M17 13h4"/></svg><span>재고조정</span></a>
     <a class="erp-mid" href="#opening" data-r="opening"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6"/></svg><span>기초재고등록</span></a>
     <a class="erp-mid" href="#count" data-r="count"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 14l2.5 2.5 4.5-5"/></svg><span>실사등록</span></a>
-    <a class="erp-mid" href="#certificates" data-r="certificates"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg><span>원료육 시험성적서</span></a>
+    <a class="erp-major" href="#parcel" data-r="parcel"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>택배출고</span></a>
+    <a class="erp-major" href="#certificates" data-r="certificates"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg><span>원료육 시험성적서</span></a>
     <a class="erp-major" href="#report" data-r="report"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>분석·마감</span></a>
     <div class="erp-major erp-major-group"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3zM4 6v6c0 2 3.6 3 8 3s8-1 8-3V6M4 12v6c0 2 3.6 3 8 3s8-1 8-3v-6"/></svg><span>기초정보</span></div>
     <a class="erp-mid" href="#items" data-r="items"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5L12 11.5l8.5-4M12 11.5v9"/></svg><span>품목관리</span></a>
@@ -832,7 +832,18 @@ function saveRoom(v){try{localStorage.setItem('erp.room',v)}catch(e){}}
 function loadView(){try{const v=localStorage.getItem('erp.sview');if(v==='prod'||v==='lot')return v}catch(e){}return 'prod'}
 function saveView(v){try{localStorage.setItem('erp.sview',v)}catch(e){}}
 const SORTN={exp:'소비기한 빠른 순',name:'품목명 순',qty:'재고 많은 순',in:'최근 입고 순',val:'재고금액 순',thaw:'해동 오래된 순'};
+/* 표시/조회 전용: 원장의 실제 출고 종류(t.k)와 수불 계산은 변경하지 않는다. */
+function parcelTracking(t){
+  const structured=String(t?.parcelNo??'').trim();
+  if(structured)return structured;
+  const m=String(t?.nt??'').match(/(?:^|\s)(?:\[택배\]|로젠택배)\s*([0-9]{10,15})(?!\d)/);
+  return m?m[1]:'';
+}
+function isParcelOut(t){
+  return !!t&&t.k==='출고'&&(!!parcelTracking(t)||['택배','택배출고','로젠택배'].includes(String(t.to??'').trim())||/^\s*\[택배\](?:\s|$)/.test(String(t.nt??'')));
+}
 function kindOf(t){
+  if(isParcelOut(t))return '택배출고';
   if(t.k==='이동출고'||t.k==='이동입고'){const d=t.dir||(t.k==='이동출고'?(t.w==='F'?'FR':'RF'):(t.w==='R'?'FR':'RF'));return d==='FR'?'해동':'재냉동'}
   return t.k||'';
 }
@@ -1202,7 +1213,7 @@ const SF=[
   {k:'p',label:'단가',get:L=>actualPrice(L.p)!=null?'단가 있음':'단가 없음'}
 ];
 const LF=[
-  {k:'k',label:'종류',get:t=>kindOf(t),order:['입고','출고','해동','재냉동','조정','폐기','기초']},
+  {k:'k',label:'종류',get:t=>kindOf(t),order:['입고','출고','택배출고','해동','재냉동','조정','폐기','기초']},
   {k:'w',label:'보관방법',get:(t,L)=>whName(whOfTx(t,L),catOf(L))||t.w,order:['냉동고','냉장고','냉동','냉장','실온','확인요망']},
   {k:'n',label:'품목명',get:(t,L)=>L.n||'(미기재)'},
   {k:'v',label:'업체',get:(t,L)=>L.v||'(미기재)'},
@@ -1392,7 +1403,7 @@ function viewSeg(){return ''}
 
 /* ---------- ledger rows ---------- */
 function txHead(){return '<div class="txh" aria-hidden="true"><span>날짜</span><span>보관</span><span>종류</span><span>품목</span><span>업체</span><span>소비기한</span><span class="r">수량</span><span class="r">금액(원)</span><span>출고처, 용도, 비고</span><span>작성자</span></div>'}
-function kcls(k){return k==='입고'?'k-in':k==='출고'?'k-out':k==='폐기'?'k-dis':(k==='해동'||k==='재냉동')?'k-mv':'k-etc'}
+function kcls(k){return k==='입고'?'k-in':k==='출고'?'k-out':k==='택배출고'?'k-parcel':k==='폐기'?'k-dis':(k==='해동'||k==='재냉동')?'k-mv':'k-etc'}
 function txRow(t){
   const L=st.lots.get(t.l)||{n:'?'};const un=unitOf(L);const k=kindOf(t);const ww=whOfTx(t,L);
   const a=ledgerAmount(t);
@@ -2778,11 +2789,53 @@ function balancesAt(end){
   rows.sort((a,b)=>(a.c+a.t+a.n+a.e)<(b.c+b.t+b.n+b.e)?-1:1);return rows;
 }
 const REPORT_WIP=true; /* 분석·마감 준비 중 안내. 기능을 열 때 false로 바꿉니다. */
-const PARCEL_WIP=true; /* 택배출고 준비 중 안내. 기능을 열 때 false로 바꾸면 기존 택배출고 화면(js/erp-parcel.js)이 그대로 돌아옵니다. */
+const PARCEL_WIP=true; /* 자동등록 기능은 별도 검증 전까지 비활성. 조회는 실원장만 사용한다. */
+const parcelHistoryUi={from:'',to:'',q:'',initialized:false};
+function parcelHistoryRows(){
+  const u=parcelHistoryUi;
+  return st.txs.filter(t=>{
+    if(t.vd||!isParcelOut(t))return false;
+    if(u.from&&t.d<u.from||u.to&&t.d>u.to)return false;
+    const L=st.lots.get(t.l)||{};
+    return qMatch([L.n,L.b,L.o,L.v,t.to,t.nt,parcelTracking(t)],u.q);
+  }).slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))||(+new Date(b.at||0)-+new Date(a.at||0)));
+}
+function updateParcelHistory(){
+  const box=$('#parcelHistoryBody');if(!box)return;
+  const nd=noData();if(nd){box.innerHTML=nd;return}
+  const u=parcelHistoryUi;
+  if(u.from&&u.to&&u.from>u.to){box.innerHTML='<div class="card empty">시작일이 종료일보다 늦습니다.</div>';return}
+  const rows=parcelHistoryRows(),numbers=new Set(),totals=new Map();
+  let missing=0;
+  const body=rows.map(t=>{
+    const L=st.lots.get(t.l)||{},un=unitOf(L),n=parcelTracking(t);
+    if(n)numbers.add(n);else missing++;
+    totals.set(un,qtyDelta3((totals.get(un)||0)-t.q));
+    const c=v=>'<td>'+esc(v||'—')+'</td>';
+    return '<tr>'+c(fd(t.d))+c(n)+c(CATN[catOf(L)])+c(L.n)+c(L.b)+c(fd(L.e))+
+      '<td class="r"><b class="neg">'+esc(kg(-t.q)+' '+un)+'</b></td><td class="r">'+ledgerAfterHtml(t,false)+'</td>'+
+      c(t.to)+c(t.nt)+'</tr>';
+  }).join('');
+  const totalText=[...totals].map(([u,q])=>kg(q)+' '+u).join(' · ')||'0';
+  const summary='<p class="muted" style="margin:10px 0">송장 '+numbers.size+'건 · 출고기록 '+rows.length+'줄'+(missing?' · 송장번호 미기재 '+missing+'줄':'')+' · 합계 '+esc(totalText)+'</p>';
+  box.innerHTML=summary+(rows.length?'<div class="v7wrap"><table class="v7t" style="min-width:960px"><thead><tr><th>날짜</th><th>운송장번호</th><th>구분</th><th>품목명</th><th>브랜드</th><th>소비기한</th><th class="r">출고수량</th><th class="r">출고후 재고</th><th>출고처</th><th>비고</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="card empty">조건에 맞는 택배출고 기록이 없습니다.</div>');
+}
 function renderParcelWip(){
-  /* 분석·마감(REPORT_WIP)과 같은 머리글·카드 모양. 휴대폰에서는 등록 상단 5칸 탭(입고·출고·택배·이동·조정)을 그대로 두고 본문만 준비 중으로 바꿉니다. PC에서는 .e-modes 가 숨겨집니다. */
+  const u=parcelHistoryUi;
+  if(!u.initialized){u.initialized=true;u.from=ymOf(todayStr())+'-01';u.to=lastDay(ymOf(todayStr()))}
+  if($('#parcelHistoryBody')){updateParcelHistory();return}
   const modeTabs=typeof erpModeTabsHtml==='function'?erpModeTabsHtml('parcel','parcel'):'';
-  $('#main').innerHTML=ph('택배출고','준비 중입니다')+modeTabs+'<section class="card closebox" style="display:block;padding:36px 24px;text-align:center"><h2 class="sec" style="margin:0 0 8px;font-size:18px">준비 중입니다</h2><p class="muted" style="margin:0;font-size:14px">택배출고 기능은 현재 준비 중입니다.</p></section>';
+  $('#main').innerHTML=ph('택배출고','입출고내역에 등록된 택배 출고만 모아 봅니다')+modeTabs+
+    '<section class="card"><div class="row" style="flex-wrap:wrap;align-items:center;gap:8px">'+
+    '<label>시작일 <input id="parcelHistoryFrom" type="date" value="'+esc(u.from)+'"></label>'+
+    '<label>종료일 <input id="parcelHistoryTo" type="date" value="'+esc(u.to)+'"></label>'+
+    '<button type="button" id="parcelHistoryToday" class="b1">오늘</button><button type="button" id="parcelHistoryAll" class="b1">전체 기간</button>'+
+    '<label class="srch">'+IC2.search+'<input id="parcelHistorySearch" type="search" aria-label="택배출고 검색" placeholder="품목명, 송장번호, 브랜드 검색" value="'+esc(u.q)+'"></label></div><div id="parcelHistoryBody" aria-live="polite"></div></section>';
+  const act=()=>{u.from=$('#parcelHistoryFrom').value;u.to=$('#parcelHistoryTo').value;u.q=$('#parcelHistorySearch').value;updateParcelHistory()};
+  $('#parcelHistoryFrom').addEventListener('change',act);$('#parcelHistoryTo').addEventListener('change',act);$('#parcelHistorySearch').addEventListener('input',act);
+  $('#parcelHistoryToday').addEventListener('click',()=>{$('#parcelHistoryFrom').value=todayStr();$('#parcelHistoryTo').value=todayStr();act()});
+  $('#parcelHistoryAll').addEventListener('click',()=>{$('#parcelHistoryFrom').value='';$('#parcelHistoryTo').value='';act()});
+  updateParcelHistory();
 }
 function renderReport(){
   if(REPORT_WIP){$('#main').innerHTML=ph('분석·마감','준비 중입니다')+'<section class="card closebox" style="display:block;padding:36px 24px;text-align:center"><h2 class="sec" style="margin:0 0 8px;font-size:18px">준비 중입니다</h2><p class="muted" style="margin:0;font-size:14px">분석·마감 기능은 현재 준비 중입니다.</p></section>';return}
@@ -3363,9 +3416,9 @@ function moreMenu(open){
   el.innerHTML='<div class="mm-bd" data-act="moreclose"></div><div class="mm-panel" role="dialog" aria-modal="true" aria-label="더보기">'+
     '<div class="mm-h"><b>더보기</b><button type="button" class="mm-x" data-act="moreclose" aria-label="닫기">'+IC2.x+'</button></div>'+
     '<div class="mm-sec">재고관리</div>'+L('in',IC2.in,'입고등록')+L('out',IC2.out,'출고등록')+
-    '<a href="#parcel">'+IC2.parcel+'<span>택배출고</span><span class="mm-badge" data-parcel-mm hidden></span>'+IC2.chev+'</a>'+
     L('move',IC2.move,'해동·재냉동')+L('adj',IC2.adj,'재고조정')+L('opening',i2('M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6'),'기초재고등록')+L('count',i2('M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 14l2.5 2.5 4.5-5'),'실사등록')+
-    L('certificates',IC2.ledger,'원료육 시험성적서')+'<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+
+    '<div class="mm-sec">택배출고</div><a href="#parcel">'+IC2.parcel+'<span>택배출고</span><span class="mm-badge" data-parcel-mm hidden></span>'+IC2.chev+'</a>'+
+    '<div class="mm-sec">원료육 시험성적서</div>'+L('certificates',IC2.ledger,'원료육 시험성적서')+'<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+
     '<div class="mm-sec">기초정보</div>'+L('items',IC2.items,'품목관리')+L('parts',IC2.parts,'거래처관리')+
     '<div class="mm-sec">계정</div><button type="button" data-acct>'+IC2.person+'<span>내 계정</span>'+IC2.chev+'</button></div>';
   if(window.ERPParcel)ERPParcel.updateBadges();
@@ -4112,8 +4165,8 @@ connect();
 <script src="js/erp-store.js?v=add_io1229"></script>
 <script src="js/erp-count.js?v=add_io1229"></script>
 <script src="js/erp-cats.js?v=add_io1229"></script>
-<script src="js/erp-nav7.js?v=certmenu1229"></script>
-<script src="js/erp-v7.js?v=ledgerbalance1229"></script>
+<script src="js/erp-nav7.js?v=parcelcertmajor1229"></script>
+<script src="js/erp-v7.js?v=parcel_history1229"></script>
 <script src="js/erp-parcel.js?v=add_io1229"></script>
 </body>
 </html>

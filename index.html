@@ -553,15 +553,16 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
-<link rel="stylesheet" href="css/erp.css?v=room1229">
-<link rel="stylesheet" href="css/cal.css?v=room1229">
-<link rel="stylesheet" href="css/samcal.css?v=room1229">
-<link rel="stylesheet" href="css/samcalpc.css?v=room1229">
-<link rel="stylesheet" href="css/samtask.css?v=room1229">
-<link rel="stylesheet" href="css/erp-nav.css?v=room1229">
-<link rel="stylesheet" href="css/erp-cats.css?v=room1229">
-<link rel="stylesheet" href="css/erp-v7.css?v=room1229">
-<link rel="stylesheet" href="css/erp-parcel.css?v=room1229">
+<link rel="stylesheet" href="css/erp.css?v=slip1229">
+<link rel="stylesheet" href="css/cal.css?v=slip1229">
+<link rel="stylesheet" href="css/samcal.css?v=slip1229">
+<link rel="stylesheet" href="css/samcalpc.css?v=slip1229">
+<link rel="stylesheet" href="css/samtask.css?v=slip1229">
+<link rel="stylesheet" href="css/erp-nav.css?v=slip1229">
+<link rel="stylesheet" href="css/erp-cats.css?v=slip1229">
+<link rel="stylesheet" href="css/erp-v7.css?v=slip1229">
+<link rel="stylesheet" href="css/erp-parcel.css?v=slip1229">
+<link rel="stylesheet" href="css/erp-slip.css?v=slip1229">
 <style id="stock-in-pc-alignment">
 /* Keep the two-panel stock and inbound views on the same PC grid.
    The spreadsheet stock view and narrow/mobile layouts are not affected. */
@@ -643,14 +644,14 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
   #main #entryLotTools>.es-note{display:none !important}
 }
 </style>
-<script src="js/erp-nav.js?v=room1229"></script>
+<script src="js/erp-nav.js?v=slip1229"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=room1229"></script>
-<script src="js/cal.js?v=room1229"></script>
-<script src="js/calui.js?v=room1229"></script>
-<script src="js/samcal.js?v=room1229"></script>
-<script src="js/samcalpc.js?v=room1229"></script>
-<script src="js/samtask.js?v=room1229"></script>
+<script src="js/backend.js?v=slip1229"></script>
+<script src="js/cal.js?v=slip1229"></script>
+<script src="js/calui.js?v=slip1229"></script>
+<script src="js/samcal.js?v=slip1229"></script>
+<script src="js/samcalpc.js?v=slip1229"></script>
+<script src="js/samtask.js?v=slip1229"></script>
 </head>
 <body class="no-dl">
 <div class="sync" id="sync" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div>
@@ -1087,7 +1088,7 @@ function entryForms(key){
 function discardEntryForms(key){
   const current=st.ui.entry;
   for(const m of entryModesFor(key)){
-    entryDrafts.delete(m);
+    entryDrafts.delete(m);if(PC_W())window.ERPSlip?.clear(m); /* 휴대폰은 앱을 다시 열어도 담은 줄을 남깁니다 */
     if(current.mode===m)st.ui.entry=newEntryDraft(m);
   }
 }
@@ -1155,7 +1156,7 @@ function resetMenuView(key){
 function hasEntryDraft(e){
   const I=e.inl;
   const saved=e.savedDefaults||{date:e.defaultDate??T0,to:'',pr:''};
-  return e.busy||e.saveUncertain||[e.q,e.boxes,e.actual,e.nt,I.e,I.m].some(v=>String(v??'').trim()!=='')||
+  return !!e.rows?.length||e.busy||e.saveUncertain||[e.q,e.boxes,e.actual,e.nt,I.e,I.m].some(v=>String(v??'').trim()!=='')||
     e.date!==saved.date||e.to.trim()!==saved.to||e.pr.trim()!==saved.pr||
     Object.values(e.badDates||{}).some(Boolean)||
     (!e.item&&[I.n,I.o,I.v,I.b,I.p].some(Boolean))||
@@ -1602,6 +1603,7 @@ function pickable(L){
   return catOf(L)===e.cat;
 }
 function updateEntry(){
+  if(window.ERPSlip)return ERPSlip.update();
   const e=st.ui.entry;if(!$('#entryForm'))return;
   updateToday();
   const wh=entryWh();
@@ -1736,6 +1738,7 @@ function applyItem(it){
 function entryMobileStep(e){const x=e||st.ui.entry;return !PC_W()&&(x.mode==='in'||x.mode==='out'||x.mode==='thaw'||x.mode==='refreeze'||x.mode==='adj')}
 function entryRenderStep(){renderEntry();if(!PC_W())window.scrollTo(0,0)}
 function useItem(id){
+  if(window.ERPSlip&&st.ui.route==='entry'&&st.ui.entry.mode==='in')return ERPSlip.pick(id);
   const it=st.items.get(id);if(!it)return;applyItem(it);
   const e=st.ui.entry;if(entryMobileStep(e)){e.mstep2=true;entryRenderStep()}else renderEntry();
   setTimeout(()=>{const x=document.querySelector('#entryForm [data-date="entry.inl.e"]');if(x&&!x.value){try{x.focus({preventScroll:true})}catch(_){}}},0);
@@ -3472,6 +3475,7 @@ function erpModeTabsHtml(active,ctx){
   }).join('')+'</div></div>';
 }
 function renderEntry(){
+  if(window.ERPSlip)return ERPSlip.render(); /* slip1229: 여러 줄 입력 화면 */
   const e=st.ui.entry,m=$('#main');
   /* v23: 재고현황·입출고내역에서 분류 탭을 바꿔 들어온 경우에도 PC 등록 화면의 분류·탭이 같은 값을 쓰도록 맞춥니다. */
   if(PC_W()&&e.mode!=='thaw'&&e.mode!=='refreeze'){
@@ -3574,7 +3578,7 @@ function updateToday(){
 function todaySheet(){
   const e=st.ui.entry,moving=e.mode==='thaw'||e.mode==='refreeze',arr=todayRows();
   return sheetWrap(moving?'오늘 해동·재냉동':'오늘 등록한 기록',esc(arr.length+'건'),'',
-    (arr.length?'<div class="today-list">'+arr.slice(0,80).map(t=>txLine(t,false)).join('')+'</div>':'<p class="dempty">오늘 등록한 기록이 없습니다. 등록하면 여기에 바로 보입니다.</p>')+
+    (window.ERPSlip?ERPSlip.slipsHtml():'')+(arr.length?'<div class="today-list">'+arr.slice(0,80).map(t=>txLine(t,false)).join('')+'</div>':'<p class="dempty">오늘 등록한 기록이 없습니다. 등록하면 여기에 바로 보입니다.</p>')+
     '<p class="small muted" style="margin:12px 0 0">기록을 누르면 상세가 열리고, 그 안에서 취소할 수 있습니다.</p>');
 }
 
@@ -3790,12 +3794,13 @@ erpStartStockHash();
 route();
 connect();
 </script>
-<script src="js/erp-v2.js?v=room1229"></script>
-<script src="js/erp-store.js?v=room1229"></script>
-<script src="js/erp-count.js?v=room1229"></script>
-<script src="js/erp-cats.js?v=room1229"></script>
-<script src="js/erp-nav7.js?v=room1229"></script>
-<script src="js/erp-v7.js?v=room1229"></script>
-<script src="js/erp-parcel.js?v=room1229"></script>
+<script src="js/erp-v2.js?v=slip1229"></script>
+<script src="js/erp-store.js?v=slip1229"></script>
+<script src="js/erp-count.js?v=slip1229"></script>
+<script src="js/erp-slip.js?v=slip1229"></script>
+<script src="js/erp-cats.js?v=slip1229"></script>
+<script src="js/erp-nav7.js?v=slip1229"></script>
+<script src="js/erp-v7.js?v=slip1229"></script>
+<script src="js/erp-parcel.js?v=slip1229"></script>
 </body>
 </html>

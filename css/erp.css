@@ -85,8 +85,17 @@ main{padding:0 16px calc(var(--nav-h) + 28px)}
 .ctabs button[aria-pressed="true"]{border-bottom-color:#2F6AE8;color:#191C22;font-weight:600}
 .ctabs button[aria-pressed="true"] span{color:#1F54C8}
 .tile{width:38px;height:38px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
-.tile.mt-beef{background:#FBE8EB;color:#A8213A}.tile.mt-pork{background:#FBE9F0;color:#B8336A}.tile.mt-chick{background:#EEF3DF;color:#55710F}.tile.mt-lamb{background:#EEEBF7;color:#5F4F96}.tile.mt-other{background:#F1F3F6;color:#5F6B76}
-.tile.ct-M{background:#FBE9EC;color:#B3233A}.tile.ct-P{background:#F0E9FA;color:#6B39B8}.tile.ct-S{background:#F9E8F3;color:#A62D86}.tile.ct-K{background:#ECEFF3;color:#4D5B70}.tile.ct-U{background:#FBF2DC;color:#8A6A24}
+/* Matching category badges and tiles, with distinct hues and readable text. */
+.mt.mt-beef,.tile.mt-beef{background:#FECACA;color:#991B1B}
+.mt.mt-pork,.tile.mt-pork{background:#BFDBFE;color:#1E40AF}
+.mt.mt-chick,.tile.mt-chick{background:#FDE68A;color:#713F12}
+.mt.mt-lamb,.tile.mt-lamb{background:#E9D5FF;color:#6B21A8}
+.mt.mt-other,.tile.mt-other{background:#F1F5F9;color:#475569}
+.mt.ct-M,.tile.ct-M{background:#FCE7F3;color:#9D174D}
+.mt.ct-P,.tile.ct-P{background:#A5F3FC;color:#155E75}
+.mt.ct-S,.tile.ct-S{background:#BBF7D0;color:#166534}
+.mt.ct-K,.tile.ct-K{background:#CBD5E1;color:#1E293B}
+.mt.ct-U,.tile.ct-U{background:#FED7AA;color:#9A3412}
 .dd2{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:11.5px;font-weight:600;vertical-align:1px;white-space:nowrap}
 .dd2.over{background:#CF2E2E;color:#FFFFFF}.dd2.soon{background:#FDECEC;color:#B01E1E}.dd2.mid{background:#F8E9F4;color:#8A2A72}.dd2.ok{background:#F1F2F4;color:#5A6270}
 .rd{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}

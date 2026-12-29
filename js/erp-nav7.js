@@ -108,11 +108,11 @@
           { id: "move", k: "link", label: "이동입력", href: "#move", r: "move", ic: "move", on: true },
           { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true },
           { id: "opening", k: "link", label: "기초재고등록", href: "#opening", r: "opening", ic: "opening", on: true },
-          { id: "count", k: "link", label: "실사등록", href: "#count", r: "count", ic: "count", on: true },
-          { id: "certificates", k: "link", label: "원료육 시험성적서", href: "#certificates", r: "certificates", ic: "ledger", on: true }
+          { id: "count", k: "link", label: "실사등록", href: "#count", r: "count", ic: "count", on: true }
         ]
       },
       { id: "g_cat", k: "catgroup", label: "재고분류", ic: "cat", on: true },
+      { id: "certificates", k: "link", label: "원료육 시험성적서", href: "#certificates", r: "certificates", ic: "ledger", on: true },
       { id: "report", k: "link", label: "분석·마감", href: "#report", r: "report", ic: "report", on: true },
       {
         id: "g_base", k: "group", label: "기초정보", ic: "base", on: true, kids: [
@@ -194,6 +194,25 @@
     return o;
   }
   function clean(saved) {
+    /* Move previously saved certificates child to a standalone major menu.
+       Do not touch other customized menu labels, order, or visibility. */
+    if (Array.isArray(saved)) {
+      var oldCert = null;
+      var topCert = saved.some(function(n){return n && n.id === "certificates";});
+      saved = saved.map(function(n) {
+        if (!n || !Array.isArray(n.kids)) return n;
+        return Object.assign({}, n, {kids:n.kids.filter(function(k) {
+          if (k && k.id === "certificates") { if (!oldCert) oldCert=k; return false; }
+          return true;
+        })});
+      });
+      if (!topCert) {
+        var cert = Object.assign({id:"certificates",k:"link",on:true},oldCert||{});
+        var at = saved.findIndex(function(n){return n && n.id === "report";});
+        if (at<0) {at=saved.findIndex(function(n){return n && n.id === "g_stock";});at=at<0?saved.length:at+1;}
+        saved.splice(at,0,cert);
+      }
+    }
     var def = defaults(), out = [], seen = {}, used = {}, placed = {}, kidDef = {}, savedKid = {};
     def.forEach(function (z) {
       used[z.id] = 1;

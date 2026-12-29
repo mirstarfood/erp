@@ -104,7 +104,6 @@
           { id: "ledger", k: "link", label: "입출고내역", href: "#ledger", r: "ledger", ic: "ledger", on: true },
           { id: "in", k: "link", label: "입고입력", href: "#in", r: "in", ic: "in", on: true },
           { id: "out", k: "link", label: "출고입력", href: "#out", r: "out", ic: "out", on: true },
-          { id: "parcel", k: "link", label: "택배출고", href: "#parcel", r: "parcel", ic: "parcel", on: true },
           { id: "move", k: "link", label: "이동입력", href: "#move", r: "move", ic: "move", on: true },
           { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true },
           { id: "opening", k: "link", label: "기초재고등록", href: "#opening", r: "opening", ic: "opening", on: true },
@@ -112,6 +111,7 @@
         ]
       },
       { id: "g_cat", k: "catgroup", label: "재고분류", ic: "cat", on: true },
+      { id: "parcel", k: "link", label: "택배출고", href: "#parcel", r: "parcel", ic: "parcel", on: true },
       { id: "certificates", k: "link", label: "원료육 시험성적서", href: "#certificates", r: "certificates", ic: "ledger", on: true },
       { id: "report", k: "link", label: "분석·마감", href: "#report", r: "report", ic: "report", on: true },
       {
@@ -194,24 +194,22 @@
     return o;
   }
   function clean(saved) {
-    /* Move previously saved certificates child to a standalone major menu.
-       Do not touch other customized menu labels, order, or visibility. */
+    /* Promote the two operational links from old nested menus. Preserve
+       every unrelated customized menu and keep parcel immediately above certificates. */
     if (Array.isArray(saved)) {
-      var oldCert = null;
-      var topCert = saved.some(function(n){return n && n.id === "certificates";});
-      saved = saved.map(function(n) {
-        if (!n || !Array.isArray(n.kids)) return n;
-        return Object.assign({}, n, {kids:n.kids.filter(function(k) {
-          if (k && k.id === "certificates") { if (!oldCert) oldCert=k; return false; }
-          return true;
+      var migrated={};
+      var ids=["parcel","certificates"];
+      saved=saved.filter(function(n){
+        if(n&&ids.indexOf(n.id)>=0){migrated[n.id]=n;return false;}return true;
+      }).map(function(n){
+        if(!n||!Array.isArray(n.kids))return n;
+        return Object.assign({},n,{kids:n.kids.filter(function(k){
+          if(k&&ids.indexOf(k.id)>=0){if(!migrated[k.id])migrated[k.id]=k;return false;}return true;
         })});
       });
-      if (!topCert) {
-        var cert = Object.assign({id:"certificates",k:"link",on:true},oldCert||{});
-        var at = saved.findIndex(function(n){return n && n.id === "report";});
-        if (at<0) {at=saved.findIndex(function(n){return n && n.id === "g_stock";});at=at<0?saved.length:at+1;}
-        saved.splice(at,0,cert);
-      }
+      var at=saved.findIndex(function(n){return n&&n.id==="report";});
+      if(at<0){at=saved.findIndex(function(n){return n&&n.id==="g_stock";});at=at<0?saved.length:at+1;}
+      saved.splice(at,0,...ids.map(function(id){return Object.assign({id:id,k:"link",on:true},migrated[id]||{});}));
     }
     var def = defaults(), out = [], seen = {}, used = {}, placed = {}, kidDef = {}, savedKid = {};
     def.forEach(function (z) {
@@ -250,32 +248,6 @@
         var at = -1;
         out.forEach(function (n, i) { if (n.id === "g_stock") at = i; });
         if (at >= 0) out.splice(at + 1, 0, inv); else out.unshift(inv);
-      }
-    }
-    /* v27 (parcel_out1224): 예전에 저장해 둔 메뉴(erp.nav9)에는 없던 택배출고를 출고입력 바로 밑에 자동으로 끼워 넣습니다.
-       저장된 다른 메뉴 순서·이름·표시는 그대로 두고, 이미 저장값에 택배출고가 있으면(위치·숨김 포함) 건드리지 않습니다. */
-    var savedHadParcel = false;
-    (Array.isArray(saved) ? saved : []).forEach(function (s) {
-      if (!s || !Array.isArray(s.kids)) return;
-      s.kids.forEach(function (k) { if (k && k.id === "parcel") savedHadParcel = true; });
-    });
-    if (!savedHadParcel) {
-      var parcelDef = null, stockDef = null;
-      def.forEach(function (z) {
-        if (z.id === "g_stock") {
-          stockDef = z;
-          z.kids.forEach(function (k) { if (k.id === "parcel") parcelDef = k; });
-        }
-      });
-      if (parcelDef) {
-        out.forEach(function (n) {
-          if (n.id !== "g_stock" || n.k !== "group" || !n.kids) return;
-          n.kids = n.kids.filter(function (k) { return k.id !== "parcel"; });
-          var at = -1;
-          n.kids.forEach(function (k, i) { if (k.id === "out") at = i; });
-          var node = nodeFromDef(parcelDef, null, used);
-          if (at >= 0) n.kids.splice(at + 1, 0, node); else n.kids.push(node);
-        });
       }
     }
     /* count1228: 예전에 저장해 둔 메뉴에 없던 기초재고등록·실사등록을 재고조정 바로 밑에 나란히 넣습니다. */

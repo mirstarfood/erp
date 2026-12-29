@@ -488,7 +488,7 @@ body.au-on{overflow:hidden}
 .lp b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lp .mt{height:22px;min-width:0;padding:0 7px;border-radius:4px;font-size:12px;font-weight:600}
 .kk{font-weight:700;white-space:nowrap}
-.kk.k-in{color:#2160D3}.kk.k-out{color:#CF2E2E}.kk.k-mv{color:#6D45D2}.kk.k-dis{color:#9A3412}.kk.k-etc{color:#5A6576}
+.kk.k-in{color:#2160D3}.kk.k-out{color:#CF2E2E}.kk.k-parcel{color:#075985}.kk.k-mv{color:#6D45D2}.kk.k-dis{color:#9A3412}.kk.k-etc{color:#5A6576}
 .whp{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
 .whp.F{background:#E8EBF8;color:#2C3E9E}.whp.R{background:#E2EFFA;color:#0C67B1}.whp.A{background:#E8F3E0;color:#3B7A1E}
 .pdet .bigq{margin:0;font-size:26px;font-weight:700;line-height:1.2}

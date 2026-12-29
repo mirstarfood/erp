@@ -23,7 +23,7 @@ function period(year,mode,number){
 function validateCertificate(raw){
  if(!raw||raw.version!==1||typeof raw.updatedAt!=='string'||!Number.isFinite(Date.parse(raw.updatedAt))||!raw.months||typeof raw.months!=='object'||Array.isArray(raw.months))throw Error('시험성적서 집계 형식 확인 필요');
  const months={};
- for(const [key,entry] of Object.entries(raw.months)){
+ for(const [key,entry] of Object.entries(raw.months).sort(([a],[b])=>a.localeCompare(b))){
   if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(key))throw Error('월 형식 확인 필요');
   const m={};
   for(const type of ['import','domestic'])if(entry?.[type]!==undefined){

@@ -645,7 +645,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 </style>
 <script src="js/erp-nav.js?v=add_io1229"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=add_io1229"></script>
+<script src="js/backend.js?v=ledgeredit1230"></script>
 <script src="js/schedule-sync.js?v=calendar_sheet_v1"></script>
 <script src="js/cal.js?v=calendar_sheet_v1"></script>
 <script src="js/calui.js?v=calendar_sheet_v1"></script>
@@ -670,6 +670,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
     <a class="erp-mid" href="#opening" data-r="opening"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6"/></svg><span>기초재고등록</span></a>
     <a class="erp-mid" href="#count" data-r="count"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 14l2.5 2.5 4.5-5"/></svg><span>실사등록</span></a>
     <a class="erp-major" href="#parcel" data-r="parcel"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>택배출고</span></a>
+    <a class="erp-major" href="#history" data-r="history"><span>작업내역</span></a>
     <a class="erp-major" href="#certificates" data-r="certificates"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg><span>원료육 시험성적서</span></a>
     <a class="erp-major" href="#report" data-r="report"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>분석·마감</span></a>
     <div class="erp-major erp-major-group"><svg class="i2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3zM4 6v6c0 2 3.6 3 8 3s8-1 8-3V6M4 12v6c0 2 3.6 3 8 3s8-1 8-3v-6"/></svg><span>기초정보</span></div>
@@ -719,7 +720,7 @@ const NAME_LABEL={M:'제품명',P:'제품명',S:'품명',K:'품명',U:'품명'};
 const NAME_PH={M:'예: 목전지',P:'예: 바베큐폭립 500g',S:'예: 불고기 양념',K:'예: 진공 필름 300',U:'예: 확인할 품목'};
 const MODES=[['in','입고'],['out','출고'],['thaw','해동'],['refreeze','재냉동'],['adj','재고 조정']];
 const PKINDS=['매입처','출고처','내부'];
-const ROUTES=['stock','entry','ledger','report','master','cal','tasks','parcel','opening','count','certificates','warehouse'];
+const ROUTES=['stock','entry','ledger','report','master','cal','tasks','parcel','opening','count','certificates','warehouse','history'];
 /* v18 이식: 데스크탑(>=760px)에서만 켜는 추가 버튼·기본값. 실제 휴대폰(<=759px)은 원래 화면 그대로. */
 const PC_W=()=>window.matchMedia('(min-width:760px)').matches;
 const SIZE_LIMIT=180000;
@@ -1037,7 +1038,7 @@ function recompute(){
 function who(id){if(!id)return'';if(id==='import')return'엑셀 이관';const n=st.names.get(id);return n||'작성자'}
 async function resolveNames(){
   if(!st.user)return;
-  const ids=new Set();for(const t of st.txs){if(t.by&&t.by!=='import'&&!st.names.has(t.by))ids.add(t.by);if(t.vd&&t.vd.by&&!st.names.has(t.vd.by))ids.add(t.vd.by)}
+  const ids=new Set();for(const t of st.txs){if(t.by&&t.by!=='import'&&!st.names.has(t.by))ids.add(t.by);if(t.vd&&t.vd.by&&!st.names.has(t.vd.by))ids.add(t.vd.by);for(const e of (Array.isArray(t.editHistory)?t.editHistory:[]))if(e.by&&!st.names.has(e.by))ids.add(e.by)}
   for(const c of st.closings.values()){if(c.by&&!st.names.has(c.by))ids.add(c.by)}
   if(!ids.size)return;
   const arr=[...ids].slice(0,64);arr.forEach(i=>st.names.set(i,''));
@@ -1075,6 +1076,7 @@ function refresh(){
   else if(r==='parcel'){if(PARCEL_WIP)renderParcelWip();else if(window.ERPParcel)ERPParcel.refresh();}
   else if(r==='opening'||r==='count'){if(window.ERPCount)ERPCount.refresh(r);}
   else if(r==='certificates'&&st.db&&$('#certContent')?.dataset.waiting==='true')renderCertificates();
+  else if(r==='history')renderWorkHistory();
   else if(r==='warehouse'&&st.db&&$('#warehouseLinkContent')?.dataset.waiting==='true')renderWarehouseLink();
   if(st.sheet&&!st.sheet.editing)renderSheet();
 }
@@ -2247,6 +2249,87 @@ async function finishEntrySave(e,scope,sig,patches,message,opts){
   }catch(err){e.saveUncertain=err?.code==='entry_retry_pending';e.busy=false;st.entrySaving=false;if(btn)btn.disabled=false;e.err=errMsg(err);if(st.ui.route==='entry'){renderEntry();if(st.ui.entry===e)fail(e.err);else toast(e.err)}else toast(e.err);return false}
   e.busy=false;st.entrySaving=false;if(st.ui.route==='entry')entryRenderStep();else refresh();
 }
+/* Per-record adjustment is one server CAS update. A failed or stale save never
+   writes a second movement. All stock is derived from the authoritative ledger. */
+function canEditTransaction(t){
+  return !!(t&&st.canWrite!==false&&st.db?.editLedgerRecord&&st.fresh.led&&st.fresh.lots&&
+    !t.vd&&!t.lk&&!locked(t.d)&&['입고','출고'].includes(t.k)&&
+    !/택배/.test([t.to,t.nt].filter(Boolean).join(' '))&&t.q!==0&&
+    ['F','R','A'].includes(t.w)&&st.lots.get(t.l)&&!st.lots.get(t.l)._missing);
+}
+function transactionEditButton(t){
+  return canEditTransaction(t)?'<button type="button" class="b1 needs-write" data-act="editTransaction" data-id="'+esc(t.id)+'">수정</button>':'';
+}
+function transactionEditPlan(t,value){
+  if(!canEditTransaction(t))return {error:'수정 가능한 일반 입고·출고 내역을 선택하세요.'};
+  const L=st.lots.get(t.l),unit=unitOf(L),q=exactInput(value,3);
+  if(!Number.isFinite(q)||q<=0||q>1000000000)return {error:'수량을 양수로 정확하게 입력하세요.'};
+  const issue=packCountError(q,unit);if(issue)return {error:issue};
+  const signed=t.q>0?q:-q,delta=qtyDelta3(signed-t.q);
+  const room=catOf(L)==='M'?t.w:storeOf(L),balance=lotStock(L)[room]||0;
+  if(delta<0){
+    let sum=0;
+    for(const r of st.txs){
+      if(r.l!==t.l||r.vd||!WHN[r.w]||(catOf(L)==='M'&&r.w!==room))continue;
+      sum=qtyDelta3(sum+r.q+(r.id===t.id?delta:0));
+      if(r.d>=t.d&&sum<0)return {error:r.d+' 이후 재고가 음수가 됩니다. 후속 내역을 확인하세요.'};
+    }
+    if(qtyDelta3(balance+delta)<0)return {error:'수정 후 재고가 부족합니다.'};
+  }
+  return {q,preview:ROOM[room]+' '+fq(balance,unit)+' → '+fq(qtyDelta3(balance+delta),unit)};
+}
+let transactionEditBusy=false;
+async function editTransaction(id){
+  if(transactionEditBusy)return;
+  const t=st.txs.find(x=>x.id===id);
+  if(!canEditTransaction(t))return toast('일반 입고·출고만 수정할 수 있습니다. 마감/취소/이동/택배는 별도 확인하세요.');
+  const raw=st.ledDocs.get(t._doc)?.tx?.[id];if(!raw)return toast('원본 기록을 새로고침하세요.');
+  const expected=JSON.parse(JSON.stringify(raw)),L=st.lots.get(t.l);
+  transactionEditBusy=true;
+  try{
+    const qty=await ask('기록 수량 수정',esc(L.n)+' · '+esc(t.d)+' '+esc(t.k)+'<br>날짜·품목·로트·단가·원본 작성자 정보는 유지합니다.','수량 ('+unitOf(L)+')','다음',false,String(Math.abs(t.q)),true);
+    if(qty==null)return;
+    const plan=transactionEditPlan(t,qty);if(plan.error)return toast(plan.error);
+    const note=await ask('비고 수정',esc(plan.preview),'비고 (비워도 됩니다)','다음',false,t.nt||'');
+    if(note==null)return;if(note.length>1000)return toast('비고는 1,000자 이내로 입력하세요.');
+    const reason=await ask('기록 수정 확정',esc(L.n)+'<br>'+esc(t.k)+' '+esc(fq(Math.abs(t.q),unitOf(L)))+' → '+esc(fq(plan.q,unitOf(L)))+'<br>'+esc(plan.preview)+'<br>수정 전후와 작성자, 수정 시각을 작업내역에 보관합니다.','수정 사유 (필수)','수정 저장',false);
+    if(reason==null)return;if(!reason.trim()||reason.trim().length>300)return toast('수정 사유를 1~300자로 입력하세요.');
+    if(!canEditTransaction(t)||JSON.stringify(st.ledDocs.get(t._doc)?.tx?.[id])!==JSON.stringify(expected))return toast('기록이 변경됐습니다. 다시 확인하세요.');
+    const result=await st.db.editLedgerRecord(t._doc,id,expected,plan.q,note,reason.trim());
+    if(!result?.saved)throw Error('저장 여부를 확인하지 못했습니다.');
+    if(result.unchanged)return toast('변경된 내용이 없습니다.');
+    const doc=st.ledDocs.get(t._doc);
+    if(doc&&result.row&&JSON.stringify(doc.tx[id])===JSON.stringify(expected)){
+      st.ledDocs.set(t._doc,{...doc,tx:{...doc.tx,[id]:result.row}});
+      recompute();refresh();
+    }
+    toast('기록 수정 완료 · 작업내역에 보관했습니다.');
+  }catch(e){
+    toast(['MST01','MST02','MST03','MST04','MST05','22023'].includes(e?.code)?e.message:'수정 저장 결과를 확인하세요. 화면을 새로고침한 뒤 기록과 작업내역을 확인해 주세요.');
+  }finally{transactionEditBusy=false}
+}
+function workHistoryEvents(txs){
+  const events=[];
+  for(const t of txs){
+    for(const e of (Array.isArray(t.editHistory)?t.editHistory:[]))events.push({kind:'수정',tx:t,at:e.at,by:e.by,reason:e.reason,before:e.before,after:e.after});
+    if(t.vd&&typeof t.vd==='object')events.push({kind:'취소',tx:t,at:t.vd.at,by:t.vd.by,reason:t.vd.why,before:{q:t.q,nt:t.nt},after:{q:0,nt:'취소됨'}});
+  }
+  return events.sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+}
+function renderWorkHistory(){
+  const root=$('#main'),nd=noData();
+  if(nd){root.innerHTML=ph('작업내역','입출고 전표 수정·취소 이력','')+nd;return;}
+  const events=workHistoryEvents(st.txs);
+  root.innerHTML=ph('작업내역','입출고 전표의 수정·취소 기록을 읽기 전용으로 확인합니다. 취소는 실제 삭제하지 않습니다.','')+
+    '<p class="small muted">기존 취소 기록도 포함합니다. 수정을 도입하기 전에 이미 덮어쓴 내용과 다른 메뉴의 변경은 복원할 수 없습니다. 총 '+events.length+'건</p>'+
+    '<div id="workHistoryList">'+events.map(e=>{
+      const t=e.tx,L=st.lots.get(t.l)||{n:'(삭제된 로트)'},un=unitOf(L);
+      const desc=z=>z?fq(Number(z.q)||0,un)+(z.amount!=null?' · '+won.format(z.amount)+'원':'')+(z.nt?' · '+z.nt:''):'—';
+      return '<section class="card" style="padding:14px;margin:0 0 8px;overflow-wrap:anywhere"><b>'+esc(e.kind+' · '+L.n)+'</b><div class="small muted">'+esc([t.d,t.k,roomNameForHistory(t,L),e.at?new Date(e.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'',who(e.by)].filter(Boolean).join(' · '))+'</div><div>변경 전: '+esc(desc(e.before))+'</div><div>변경 후: '+esc(desc(e.after))+'</div><div>사유: '+esc(e.reason||'(미기재)')+'</div></section>';
+    }).join('')+'</div>'+(events.length?'':'<p>기록이 없습니다.</p>');
+}
+function roomNameForHistory(t,L){return whName(whOfTx(t,L),catOf(L))}
+
 async function voidTx(id){
   const t=st.txs.find(x=>x.id===id);if(!t)return;
   if(locked(t.d)){toast('마감된 달의 기록은 취소할 수 없습니다');return}
@@ -3085,6 +3168,7 @@ document.addEventListener('click',ev=>{
     case'pkNav':{const P=st.pk;if(a.dataset.w==='s')P.v1=addMonths(P.v1,Number(v));else P.v2=addMonths(P.v2,Number(v));pkRefresh(false);break}
     case'pkDay':{const P=st.pk,d=a.dataset.d;if(a.dataset.w==='s'){P.s=d;if(P.e<d){P.e=d;P.v2=ymOf(d)}P.tab='e'}else{P.e=d;if(P.s>d){P.s=d;P.v1=ymOf(d)}}pkRefresh(true);break}
     case'pkApply':{const P=st.pk;const rs=parseDateTxt($('#pkS').value),re=parseDateTxt($('#pkE').value);if(!rs.iso||!re.iso){$('#pkErr').textContent='시작일과 종료일을 확인하세요. 예: 11/20, 1120, 281120';break}if(rs.iso>re.iso){$('#pkErr').textContent='시작일이 종료일보다 늦습니다.';break}st.ui.ledger.from=rs.iso;st.ui.ledger.to=re.iso;st.ui.ledger.limit=150;popClose();renderLedger();break}
+    case'editTransaction':editTransaction(a.dataset.id);break;
     case'void':voidTx(a.dataset.id);break;
     case'txLot':openLot(a.dataset.id);break;
     case'price':ev.stopPropagation();editPrice(a.dataset.id);break;
@@ -3310,6 +3394,7 @@ function renderPage(){
   if(r==='opening'||r==='count'){if(window.ERPCount)ERPCount.render(r);return}
   if(r==='certificates'){renderCertificates();return}
   if(r==='warehouse'){renderWarehouseLink();return}
+  if(r==='history'){renderWorkHistory();return}
   if(r==='home')renderHome();else if(r==='stock')renderStock();else if(r==='entry')renderEntry();else if(r==='ledger')renderLedger();else if(r==='master')renderMaster();else renderReport();
   document.querySelectorAll('#main .dt').forEach(dtHint);
 }
@@ -3400,7 +3485,7 @@ function hiNav(){
   const k=navKey(),r=st.ui.route;
   document.querySelectorAll('.nav a[data-r]').forEach(a=>{if(a.dataset.r===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   erpNavSync();
-  document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'||r==='parcel'||r==='opening'||r==='count'||r==='certificates'||r==='warehouse'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'||r==='parcel'||r==='opening'||r==='count'||r==='certificates'||r==='warehouse'||r==='history'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 function syncHash(){const k=navKey();if(location.hash.replace(/^#/,'')!==k){try{history.replaceState(null,'','#'+k)}catch(e){}}hiNav()}
 function todayLabel(){const t=todayStr(),p=t.split('-').map(Number);return t.replace(/-/g,'.')+' ('+WD[new Date(p[0],p[1]-1,p[2]).getDay()]+')'}
@@ -3471,7 +3556,7 @@ function moreMenu(open){
     '<div class="mm-sec">재고관리</div>'+L('in',IC2.in,'입고등록')+L('out',IC2.out,'출고등록')+L('warehouse',IC2.shelf,'창고재고')+
     L('move',IC2.move,'해동·재냉동')+L('adj',IC2.adj,'재고조정')+L('opening',i2('M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6'),'기초재고등록')+L('count',i2('M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 14l2.5 2.5 4.5-5'),'실사등록')+
     '<div class="mm-sec">택배출고</div><a href="#parcel">'+IC2.parcel+'<span>택배출고</span><span class="mm-badge" data-parcel-mm hidden></span>'+IC2.chev+'</a>'+
-    '<div class="mm-sec">원료육 시험성적서</div>'+L('certificates',IC2.ledger,'원료육 시험성적서')+'<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+
+    '<div class="mm-sec">원료육 시험성적서</div>'+L('certificates',IC2.ledger,'원료육 시험성적서')+'<div class="mm-sec">분석·마감</div>'+L('report',IC2.report,'분석·마감')+L('history',IC2.ledger,'작업내역')+
     '<div class="mm-sec">기초정보</div>'+L('items',IC2.items,'품목관리')+L('parts',IC2.parts,'거래처관리')+
     '<div class="mm-sec">계정</div><button type="button" data-acct>'+IC2.person+'<span>내 계정</span>'+IC2.chev+'</button></div>';
   if(window.ERPParcel)ERPParcel.updateBadges();
@@ -4067,12 +4152,12 @@ function txBody(t){
   const f=(lab,val,wide)=>'<div'+(wide?' class="wide"':'')+'><span>'+lab+'</span><b>'+val+'</b></div>';
   return '<p class="bigq '+(t.q>0?'pos':'neg')+'">'+sgn(t.q)+' '+esc(un)+'</p><div class="facts">'+
     f('상품코드',esc(txItemCode(L)))+f('날짜',esc(dLong(t.d)))+(catOf(L)==='M'?f('창고',esc(ROOM[t.w]||t.w)):f('보관방법',esc(WHN[whOfTx(t,L)])))+f('종류','<span class="kk '+kcls(k)+'">'+esc(k)+'</span>')+
-    f('업체',esc(L.v||'-'))+f('소비기한',esc(L.e||'-')+' '+dd2(L.e))+f(priceSource(t),p!=null?stockMoney.format(p)+'원/'+esc(un):'-')+
+    (catOf(L)==='M'?f('입고일',esc(L.i||'-'))+f('소비기한',esc(L.e||'-')+' '+dd2(L.e))+f('업체',esc(L.v||'-')):f('업체',esc(L.v||'-'))+f('소비기한',esc(L.e||'-')+' '+dd2(L.e)))+f(priceSource(t),p!=null?stockMoney.format(p)+'원/'+esc(un):'-')+
     (a!=null?f('금액',wonT(a)):'')+(t.k==='출고'?f('출고처',esc(outboundDest(t.to)||'-')):'')+(t.dr?f('폐기 사유',esc(t.dr),1):'')+(t.pr?f('생산품목·용도',esc(t.pr)):'')+
     f('작성자',esc(t.by==='import'?'엑셀 이관':(who(t.by)||'-')))+(t.at&&t.by!=='import'?f('등록 시각',esc(localDay(t.at)+' '+new Date(t.at).toTimeString().slice(0,5))):'')+
     (t.nt?f('비고',esc(t.nt),1):'')+
     (t.vd?f('취소','<span class="neg">'+esc(localDay(t.vd.at||''))+' '+esc(who(t.vd.by))+(t.vd.why?', 사유: '+esc(t.vd.why):'')+'</span>',1):'')+'</div>'+
-    '<div class="row"><button type="button" class="b1" data-act="txLot" data-id="'+esc(t.l)+'">로트 보기</button>'+(canVoid?'<button type="button" class="b1 danger needs-write" data-act="void" data-id="'+esc(t.id)+'">이 기록 취소</button>':'')+'</div>'+
+    '<div class="row"><button type="button" class="b1" data-act="txLot" data-id="'+esc(t.l)+'">로트 보기</button>'+transactionEditButton(t)+(canVoid?'<button type="button" class="b1 danger needs-write" data-act="void" data-id="'+esc(t.id)+'">이 기록 취소</button>':'')+'</div>'+
     (canVoid?'<p class="small muted" style="margin:0">취소한 기록은 재고에서 빠지고 내역에는 남습니다. 마감된 달의 기록은 취소할 수 없습니다.</p>':(!t.vd&&locked(t.d)?'<p class="small muted" style="margin:0">마감된 달의 기록이라 취소할 수 없습니다.</p>':''));
 }
 function txSheet(){const t=st.txs.find(x=>x.id===st.sheet.tx);if(!t)return '';const L=st.lots.get(t.l)||{n:'?'};return sheetWrap(esc(kindOf(t))+' 기록',esc(L.n),chipOf(L),txBody(t))}
@@ -4246,12 +4331,12 @@ route();
 connect();
 </script>
 <link rel="stylesheet" href="css/erp-purchase.css?v=purchase1229"><script src="js/erp-purchase.js?v=purchase1229"></script>
-<script src="js/erp-v2.js?v=internaldispatch1230"></script>
+<script src="js/erp-v2.js?v=ledgereditdates1230"></script>
 <script src="js/erp-store.js?v=add_io1229"></script>
 <script src="js/erp-count.js?v=add_io1229"></script>
 <script src="js/erp-cats.js?v=add_io1229"></script>
-<script src="js/erp-nav7.js?v=thaw1230"></script>
-<script src="js/erp-v7.js?v=internaldispatch1230"></script>
+<script src="js/erp-nav7.js?v=ledgeredit1230"></script>
+<script src="js/erp-v7.js?v=ledgereditdates1230"></script>
 <script src="js/erp-parcel.js?v=add_io1229"></script>
 <script src="js/erp-analysis.js?v=analysis1229readback"></script>
 </body>

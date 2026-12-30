@@ -175,7 +175,7 @@
       "<b>" + E(e.title) + "</b>" + badgeOf(e) + "</span>" +
       '<span class="stp-meta"><span>' + E(whoText(e)) + "</span><i>·</i>" +
       '<span class="stp-due' + dueClass(e) + '">' + E(dueText(e)) + "</span></span></span>" +
-      '<span class="stp-tail"><span class="stp-pcat"><i></i>' + E(K.CATN[e.color] || "일반") + "</span>" + tail + "</span></div>";
+      '<span class="stp-tail"><span class="stp-pcat"><i></i>' + E(K.CATN[K.categoryColor(e.color)]) + "</span>" + tail + "</span></div>";
   }
 
   /* ---------- 위 머리·탭·요약 ---------- */
@@ -282,7 +282,7 @@
       '<div class="stp-dbody">' +
       '<div class="stp-dtitle"><i class="stp-cbar"></i><h2>' + E(e.title) + "</h2></div>" +
       '<div class="stp-dwhen">' + E(when) + (mine ? "" : "") + "</div>" +
-      '<div class="stp-dchips">' + badgeOf(e) + '<span class="stp-pcat"><i></i>' + E(K.CATN[e.color] || "일반") + "</span>" +
+      '<div class="stp-dchips">' + badgeOf(e) + '<span class="stp-pcat"><i></i>' + E(K.CATN[K.categoryColor(e.color)]) + "</span>" +
       '<span class="stp-pcat" style="background:var(--stp-surface2);color:var(--stp-text2)">' + E(remText(e)) + "</span></div>" +
       people +
       '<div class="stp-dsec"><span>' + (mine ? "자세한 내용" : "전달 내용") + "</span>" +

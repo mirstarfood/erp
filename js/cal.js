@@ -5,12 +5,12 @@
   var VAPID = "BP26nEc_2wAoH1cu36Kw6_02fQn-ocpvoWOO4jC00ztaAiZdorAJWldYUfqwUYNZDfO12UhTBm9fiD5WRoBk3k4";
   var WD = ["일", "월", "화", "수", "목", "금", "토"];
   /* 분류: 저장은 color 칸 하나로 (blue, green, ...) */
-  var CATS = [["blue", "일반"], ["green", "입고"], ["orange", "출고·납품"], ["violet", "업무공지"]];
+  var CATS = [["green", "입고"], ["orange", "출고"], ["blue", "휴무&연차"], ["violet", "업무공지"]];
   // Existing records keep their stored color; only presentation groups the former categories.
   function categoryColor(c) { return c === "red" || c === "gray" ? "violet" : CATS.some(function(x){return x[0]===c;}) ? c : "blue"; }
   function categoryBars(events) {
     var present = new Set((events || []).map(function(e){return categoryColor(e.color);}));
-    return ["green","orange","violet","blue"].filter(function(c){return present.has(c);});
+    return CATS.map(function(c){return c[0];}).filter(function(c){return present.has(c);});
   }
   var CATN = {}; CATS.forEach(function (c) { CATN[c[0]] = c[1]; });
   CATN.red = CATN.gray = CATN.violet;
@@ -266,7 +266,7 @@
   function openNew(kind, date, hour) {
     var d = date || S.sel || today(), h = hour == null ? 9 : hour;
     S.sheet = { mode: "edit", id: null, kind: kind, title: "", memo: "", all_day: kind !== "task" && hour == null, sd: d, ed: d, st: pad(h) + ":00", et: pad(Math.min(23, h + 1)) + ":00",
-      cat: kind === "task" ? "violet" : "blue", shared: false, remind: kind === "task" ? "0" : "", to: [] };
+      cat: kind === "task" ? "violet" : "green", shared: false, remind: kind === "task" ? "0" : "", to: [] };
     if (onCal()) goScr("form"); else showSheet();
     setTimeout(function () { var t = $("#cvForm [name=title]"); if (t) try { t.focus(); } catch (e) {} }, 60);
   }
@@ -528,7 +528,7 @@
         S.sheet.ed = S.sheet.sd;
         if (S.sheet.remind === "") S.sheet.remind = "0";
       } else {
-        S.sheet.cat = S.sheet.eventCat || "blue";
+        S.sheet.cat = S.sheet.eventCat || "green";
         if (S.sheet.eventAllDay != null) S.sheet.all_day = S.sheet.eventAllDay;
       }
       S.sheet.kind = v;

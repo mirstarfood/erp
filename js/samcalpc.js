@@ -144,7 +144,7 @@
   function side() {
     return '<aside class="sp-side">' +
       '<button type="button" class="sp-addmain" data-cv="new" data-v="' + S.sel + '" data-h="9">' + IC.plus + "새 일정 추가</button>" +
-      '<button type="button" class="sp-addtask" data-cv="newtask" data-v="' + S.sel + '">' + IC.send + "업무 전달</button>" +
+      '<button type="button" class="sp-addtask" data-cv="newtask" data-v="' + S.sel + '">' + IC.send + "업무공지</button>" +
       miniCal() +
       '<div class="sp-cats"><div class="sp-sec">내 캘린더</div>' +
       K.CATS.map(function (c) {
@@ -298,11 +298,11 @@
   function formHtml() {
     var M = S.sheet; if (!M) return "";
     var isT = M.kind === "task", others = (S.users || []).filter(function (x) { return x.id !== S.me; });
-    var ttl = M.id ? (isT ? "업무 수정" : "일정 수정") : (isT ? "업무 전달" : "일정 추가");
+    var ttl = M.id ? (isT ? "업무공지 수정" : "일정 수정") : (isT ? "업무공지" : "일정 추가");
     var cats = K.CATS.map(function (c) {
       return '<button type="button" class="sp-cchip c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + E(c[1]) + "</button>";
     }).join("");
-    var kind = M.id ? "" : '<div class="sp-kind">' + [["event", "내 일정"], ["task", "업무 전달"]].map(function (o) {
+    var kind = M.id ? "" : '<div class="sp-kind">' + [["event", "일정 추가"], ["task", "업무공지"]].map(function (o) {
       return '<button type="button" data-cv="kind" data-v="' + o[0] + '" aria-pressed="' + (M.kind === o[0]) + '">' + o[1] + "</button>";
     }).join("") + "</div>";
     var share = isT ? "" : '<div class="sp-field sp-row2"><span class="sp-fl">공개 범위</span><div class="sp-seg">' +

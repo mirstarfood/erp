@@ -10,7 +10,7 @@
   var S = K.S, u = K.u, m = K.m, E = u.esc, WD = K.WD;
   var LS_LUNAR = "erp.sam.lunar";
 
-  var ST = { lunar: localStorage.getItem(LS_LUNAR) !== "0", wheel: null, catopen: false, pickYear: 0, navH: 0 };
+  var ST = { lunar: localStorage.getItem(LS_LUNAR) !== "0", wheel: null, pickYear: 0, navH: 0 };
 
   function phone() { return window.matchMedia("(max-width:759px)").matches; }
   function sb() { return window.erpSB || null; }
@@ -190,7 +190,7 @@
       '</div>' +
       '<div class="sam-pill" role="group" aria-label="' + E(u.longD(S.sel)) + ' 일정 추가">' +
       '<button type="button" class="sam-pill-action" data-cv="new" data-v="' + E(S.sel) + '" data-h="9"><span>입출고 일정</span><b aria-hidden="true">+</b></button>' +
-      '<button type="button" class="sam-pill-action" data-cv="newtask" data-v="' + E(S.sel) + '"><span>업무지시</span><b aria-hidden="true">+</b></button></div>' +
+      '<button type="button" class="sam-pill-action" data-cv="newtask" data-v="' + E(S.sel) + '"><span>업무공지</span><b aria-hidden="true">+</b></button></div>' +
       sheets(y, mo) +
       '</div>';
     main.innerHTML = "";
@@ -313,9 +313,6 @@
       ST.lunar = !!a.checked;
       localStorage.setItem(LS_LUNAR, ST.lunar ? "1" : "0");
       closeSheets(); K.redraw();
-    } else if (k === "catopen") {
-      var row = a.closest(".samf") && a.closest(".samf").querySelector(".samf-cats");
-      if (row) row.hidden = !row.hidden;
     } else if (k === "wheel") {
       openWheel(a.getAttribute("data-k"));
     } else if (k === "del") {
@@ -327,8 +324,7 @@
     var c = t.closest(".samf [data-cv=\"cat\"]"); if (!c) return;
     var f = t.closest(".samf"), M = S.sheet; if (!f || !M) return;
     var dot = f.querySelector(".samf-dot");
-    if (dot) dot.className = "samf-dot c-" + M.cat;
-    var row = f.querySelector(".samf-cats"); if (row) row.hidden = true;
+    if (dot) dot.className = "samf-dot c-" + K.categoryColor(M.cat);
   });
 
   document.addEventListener("keydown", function (ev) {
@@ -350,12 +346,12 @@
   function form() {
     var main = $("#main"), M = S.sheet; if (!main || !M) return;
     var isT = M.kind === "task", others = (S.users || []).filter(function (x) { return x.id !== S.me; });
-    var ttl = M.id ? (isT ? "업무 수정" : "일정 수정") : (isT ? "업무 전달" : "일정 등록");
+    var ttl = M.id ? (isT ? "업무공지 수정" : "일정 수정") : (isT ? "업무공지" : "일정 추가");
     var cats = K.CATS.map(function (c) { return '<button type="button" class="samf-cat c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + c[1] + '</button>'; }).join("");
     var ppl = isT ? '<div class="samf-sec"><h4>받는 사람 <span>(여러 명 가능)</span></h4><div class="samf-chips">' +
       (others.length ? others.map(function (x) { return '<button type="button" class="samf-chip" data-cv="to" data-v="' + x.id + '" aria-pressed="' + (M.to.indexOf(x.id) >= 0) + '">' + E(x.name || "이름 없음") + '</button>'; }).join("") : '<span class="samf-none">다른 사용자가 없습니다.</span>') +
       '</div></div>' : "";
-    var kind = M.id ? "" : '<div class="samf-kind">' + [["event", "내 일정"], ["task", "업무 전달"]].map(function (o) {
+    var kind = M.id ? "" : '<div class="samf-kind">' + [["event", "일정 추가"], ["task", "업무공지"]].map(function (o) {
       return '<button type="button" data-cv="kind" data-v="' + o[0] + '" aria-pressed="' + (M.kind === o[0]) + '">' + o[1] + '</button>';
     }).join("") + '</div>';
     var share = isT ? "" : '<div class="samf-row"><span>공개 범위</span><div class="samf-seg">' +
@@ -366,8 +362,8 @@
       '<div class="samf-top"><button type="button" class="samf-x" data-cv="cancel" aria-label="취소">' + IC.back + '</button><b>' + ttl + '</b><span></span></div>' +
       '<div class="samf-body">' +
       kind +
-      '<div class="samf-trow"><input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT ? "업무 내용" : "제목") + '"><button type="button" class="samf-dot c-' + E(K.categoryColor(M.cat)) + '" data-sam="catopen" aria-label="색상·분류"></button></div>' +
-      '<div class="samf-cats"' + (ST.catopen ? "" : " hidden") + '>' + cats + '</div>' +
+      '<div class="samf-trow"><input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT ? "업무 내용" : "제목") + '"><span class="samf-dot c-' + E(K.categoryColor(M.cat)) + '" aria-hidden="true"></span></div>' +
+      '<div class="samf-cats" role="group" aria-label="분류">' + cats + '</div>' +
       '<div class="samf-row"><span>하루 종일</span><label class="samf-sw"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + '><i></i></label></div>' +
       (M.all_day ? "" : dateBlock(M, isT)) +
       '<div class="samf-wheel" id="samWheel"' + (ST.wheel ? "" : " hidden") + '><div class="samf-wc" id="wmH"></div><b>:</b><div class="samf-wc" id="wmM"></div></div>' +

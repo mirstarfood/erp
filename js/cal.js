@@ -266,7 +266,7 @@
   function openNew(kind, date, hour) {
     var d = date || S.sel || today(), h = hour == null ? 9 : hour;
     S.sheet = { mode: "edit", id: null, kind: kind, title: "", memo: "", all_day: hour == null, sd: d, ed: d, st: pad(h) + ":00", et: pad(Math.min(23, h + 1)) + ":00",
-      cat: "blue", shared: false, remind: kind === "task" ? "0" : "", to: [] };
+      cat: kind === "task" ? "violet" : "blue", shared: false, remind: kind === "task" ? "0" : "", to: [] };
     if (onCal()) goScr("form"); else showSheet();
     setTimeout(function () { var t = $("#cvForm [name=title]"); if (t) try { t.focus(); } catch (e) {} }, 60);
   }
@@ -479,7 +479,20 @@
     else if (k === "back") { if (S.sheet && S.sheet.e && !usePop()) { S.sheet = { mode: "view", e: S.sheet.e }; showSheet(); } else closeSheet(); }
     else if (k === "del") del();
     else if (k === "status") { ev.preventDefault(); ev.stopPropagation(); var fs = focusEv(); setStatus(a.dataset.id || (fs && fs.id), v); }
-    else if (k === "kind") { syncForm(); S.sheet.kind = v; if (v === "task") { S.sheet.ed = S.sheet.sd; if (S.sheet.remind === "") S.sheet.remind = "0"; } showSheet(); }
+    else if (k === "kind") {
+      if (!S.sheet || S.sheet.id || ["event", "task"].indexOf(v) < 0 || v === S.sheet.kind) return;
+      syncForm();
+      if (v === "task") {
+        S.sheet.eventCat = S.sheet.cat;
+        S.sheet.cat = "violet";
+        S.sheet.ed = S.sheet.sd;
+        if (S.sheet.remind === "") S.sheet.remind = "0";
+      } else {
+        S.sheet.cat = S.sheet.eventCat || "blue";
+      }
+      S.sheet.kind = v;
+      showSheet();
+    }
     else if (k === "to") { var i = S.sheet.to.indexOf(v); if (i >= 0) S.sheet.to.splice(i, 1); else S.sheet.to.push(v); a.setAttribute("aria-pressed", String(i < 0)); }
     else if (k === "cat") { if (categoryColor(S.sheet.cat) !== v) S.sheet.cat = v; a.parentNode.querySelectorAll("[data-cv=cat]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === a)); }); }
     else if (k === "shared") { S.sheet.shared = v === "1"; a.parentNode.querySelectorAll("[data-cv=shared]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === a)); }); }

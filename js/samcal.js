@@ -32,8 +32,10 @@
   function dim(y, mo) { return new Date(y, mo + 1, 0).getDate(); }
   function monthOf(d) { var x = u.pd(d); return new Date(x.getFullYear(), x.getMonth(), 1); }
   function shiftMonthStr(base, n) {
-    var c = u.pd(base), y = c.getFullYear(), mo = c.getMonth() + n, d = c.getDate();
-    return u.ymd(new Date(y, mo, Math.min(d, dim(y, mo))));
+    var d = u.pd(base);
+    var target = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    target.setDate(Math.min(d.getDate(), dim(target.getFullYear(), target.getMonth())));
+    return u.ymd(target);
   }
   function lunar(d, full) {
     try {

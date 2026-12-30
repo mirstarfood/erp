@@ -112,8 +112,29 @@
     editLedgerRecordDetails: async function (doc,id,expected,lotExpected,changes,reason) {
       await assertUnlocked();
       var res=await sb.rpc("erp_edit_ledger_record_details",{p_doc:doc,p_id:id,p_expected:expected,p_lot_expected:lotExpected,p_changes:changes,p_reason:reason});
-      if(res.error)throw mapErr(res.error);
-      refresh("lots");refresh("ledger");return res.data;
+      if(res.error){
+        var err=new Error(res.error.message||"서버에서 수정 요청을 처리하지 못했습니다.");
+        err.code=res.error.code||"unknown";throw err;
+      }
+      // The RPC is the commit authority. Verify persisted rows with a new
+      // database read before claiming that the corrected stock was verified.
+      var result=res.data;
+      refresh("lots");refresh("ledger");
+      if(!result||!result.saved||result.unchanged)return result;
+      try {
+        var reads=await Promise.all([
+          sb.from("docs").select("data").eq("coll","ledger").eq("id",doc).maybeSingle(),
+          sb.from("docs").select("data").eq("coll","lots").eq("id",result.lotDoc).maybeSingle()
+        ]);
+        if(reads.some(function(r){return r.error||!r.data;}))return Object.assign({},result,{readback:"unavailable"});
+        var row=reads[0].data.data.tx[id],lot=reads[1].data.data.lots[result.row.l];
+        var stable=function(v){
+          if(!v||typeof v!=="object")return JSON.stringify(v);
+          if(Array.isArray(v))return "["+v.map(stable).join(",")+"]";
+          return "{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+stable(v[k]);}).join(",")+"}";
+        };
+        return Object.assign({},result,{readback:stable(row)===stable(result.row)&&stable(lot)===stable(result.lot)?"verified":"changed"});
+      }catch(e){return Object.assign({},result,{readback:"unavailable"});}
     },
     commitInventory: async function (id, patches) {
       await assertUnlocked();

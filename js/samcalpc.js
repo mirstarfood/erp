@@ -42,8 +42,10 @@
   function weeksOf(y, mo) { var f = new Date(y, mo, 1), l = new Date(y, mo + 1, 0); return Math.ceil((f.getDay() + l.getDate()) / 7); }
   function clampD(dt) { return new Date(dt.getFullYear(), dt.getMonth(), Math.min(dt.getDate(), dim(dt.getFullYear(), dt.getMonth()))); }
   function shiftMonth(ds, n) {
-    var d = u.pd(ds), y = d.getFullYear(), mo = d.getMonth() + n;
-    return new Date(y, mo, Math.min(d.getDate(), dim(y, mo)));
+    var d = u.pd(ds);
+    var target = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    target.setDate(Math.min(d.getDate(), dim(target.getFullYear(), target.getMonth())));
+    return target;
   }
   function lunar(d, full) {
     try {

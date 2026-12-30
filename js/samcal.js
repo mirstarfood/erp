@@ -1,7 +1,7 @@
 /* MirstarFood ERP 휴대폰 일정관리 (삼성 캘린더 방식).
    - 폭 759px 이하에서만 씁니다. PC는 기존 일정관리 화면(cv-ref)을 그대로 씁니다.
    - 전체 화면 월간 달력: 좌우로 밀면 앞뒤 달이 손가락을 1:1로 따라 움직입니다.
-   - 위로 밀거나 날짜를 누르면 달력이 접히고 아래에 그날 일정 창이 열립니다. 그 창도 좌우로 밀면 날짜가 바뀝니다.
+   - 월간 달력과 선택일 일정 목록을 항상 함께 표시합니다. 목록을 좌우로 밀면 날짜가 바뀝니다.
    - 일정 등록·수정은 화면을 꽉 채우는 편집 화면에서 하고, 시각은 무한 순환 시·분 휠로 고릅니다.
    - 데이터는 ERPCal(events, event_to)을 그대로 씁니다. 저장·삭제·완료도 ERPCal이 합니다. */
 (function () {
@@ -10,7 +10,7 @@
   var S = K.S, u = K.u, m = K.m, E = u.esc, WD = K.WD;
   var LS_LUNAR = "erp.sam.lunar";
 
-  var ST = { collapse: false, lunar: localStorage.getItem(LS_LUNAR) !== "0", wheel: null, catopen: false, pickYear: 0, navH: 0 };
+  var ST = { lunar: localStorage.getItem(LS_LUNAR) !== "0", wheel: null, catopen: false, pickYear: 0, navH: 0 };
 
   function phone() { return window.matchMedia("(max-width:759px)").matches; }
   function sb() { return window.erpSB || null; }
@@ -80,7 +80,7 @@
   function later() { clearTimeout(paintT); paintT = setTimeout(function () { if (S.page === "cal" && !S.scr && phone()) render(); }, 60); }
 
   /* ---------- 화면 ---------- */
-  function title(y, mo) { return (y === new Date().getFullYear() ? "" : y + "년 ") + (mo + 1) + "월"; }
+  function title(y, mo) { return y + "년 " + (mo + 1) + "월"; }
 
   function navEl() {
     var tb = document.querySelector(".tabbar"), nv = document.querySelector(".nav");
@@ -99,11 +99,6 @@
       '</div>';
   }
 
-  function evLine(e) {
-    var c = "c-" + E(e.color || "blue");
-    if (e.all_day || m.multi(e)) return '<span class="sam-epill ' + c + '">' + E(e.title) + '</span>';
-    return '<span class="sam-line"><i class="' + c + '"></i><span>' + E(e.title) + '</span></span>';
-  }
   function cell(y, mo, marks) {
     var T = u.today(), dd = y.getDate(), key = u.ymd(y), hol = K.HOL[key];
     var evs = evsOn(key), mk = marks ? marks[key] : null;
@@ -116,7 +111,6 @@
     var h = '<div class="' + cls + '" data-sam="day" data-d="' + key + '" role="button" tabindex="0" aria-label="' + E(u.longD(key) + (evs.length ? ", 일정 " + evs.length + "건" : "")) + '">' +
       '<span class="sam-dh"><b>' + dd + '</b>' + (mk ? '<i class="sam-mk" title="' + (mk.exp.length ? "소비기한 " + mk.exp.length + "건 " : "") + (mk.close ? "월마감 전" : "") + '"></i>' : '') + '</span>';
     if (ST.lunar) { var lu = (y.getDay() === 0 || key === T) ? lunar(y) : ""; if (lu) h += '<span class="sam-lu">' + E(lu) + '</span>'; }
-    h += '<span class="sam-ce">' + evs.slice(0, 3).map(evLine).join("") + (evs.length > 3 ? '<span class="sam-more">+' + (evs.length - 3) + '</span>' : "") + '</span>';
     h += '<span class="sam-cb">' + evs.slice(0, 4).map(function (e) { return '<i class="c-' + E(e.color || "blue") + '"></i>'; }).join("") + '</span>';
     return h + '</div>';
   }
@@ -182,7 +176,7 @@
     var cur = u.pd(S.cur), y = cur.getFullYear(), mo = cur.getMonth();
     var pm = new Date(y, mo - 1, 1), nm = new Date(y, mo + 1, 1);
     var sdp = u.pd(S.sel), prevD = u.ymd(u.add(sdp, -1)), nextD = u.ymd(u.add(sdp, 1));
-    var html = '<div class="sam' + (ST.collapse ? " is-collapsed" : "") + '" id="sam">' +
+    var html = '<div class="sam is-collapsed" id="sam">' +
       topBar(y, mo) +
       '<div class="sam-stage">' +
       '<div class="sam-cal" id="samCal"><div class="sam-wd">' +
@@ -194,7 +188,9 @@
       dayPane(prevD) + dayPane(S.sel) + dayPane(nextD) +
       '</div></div>' +
       '</div>' +
-      '<button type="button" class="sam-pill" data-cv="new" data-v="' + S.sel + '" data-h="9"><span>' + (sdp.getMonth() + 1) + '월 ' + sdp.getDate() + '일에 추가</span><b>+</b></button>' +
+      '<div class="sam-pill" role="group" aria-label="' + E(u.longD(S.sel)) + ' 일정 추가">' +
+      '<button type="button" class="sam-pill-action" data-cv="new" data-v="' + E(S.sel) + '" data-h="9"><span>입출고 일정</span><b aria-hidden="true">+</b></button>' +
+      '<button type="button" class="sam-pill-action" data-cv="newtask" data-v="' + E(S.sel) + '"><span>업무지시</span><b aria-hidden="true">+</b></button></div>' +
       sheets(y, mo) +
       '</div>';
     main.innerHTML = "";
@@ -244,7 +240,7 @@
 
   /* ---------- 손가락 ---------- */
   var swiped = 0;
-  function attach(el, slide, onH, onV) {
+  function attach(el, slide, onH) {
     if (!el || !slide) return;
     var sx = 0, sy = 0, mode = null, anim = false;
     el.addEventListener("touchstart", function (e) {
@@ -259,7 +255,7 @@
       if (mode === "h") slide.style.transform = "translateX(calc(-33.333333% + " + dx + "px))";
     }, { passive: true });
     el.addEventListener("touchend", function (e) {
-      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      var dx = e.changedTouches[0].clientX - sx;
       if (mode === "h") {
         var th = Math.min(75, el.clientWidth * 0.2);
         slide.style.transition = "transform .28s cubic-bezier(.22,1,.36,1)";
@@ -269,8 +265,6 @@
           slide.style.transform = dir > 0 ? "translateX(-66.666667%)" : "translateX(0%)";
           setTimeout(function () { anim = false; onH(dir); }, 290);
         } else slide.style.transform = "translateX(-33.333333%)";
-      } else if (mode === "v" && Math.abs(dy) > 40) {
-        swiped = Date.now(); onV(dy < 0 ? -1 : 1);
       }
     }, { passive: true });
   }
@@ -278,14 +272,10 @@
     attach($("#samCal"), $("#samWeeks"), function (dir) {
       S.sel = shiftMonthStr(S.sel, dir); S.cur = u.ymd(monthOf(S.sel));
       K.redraw();
-    }, function (dir) {
-      if ((dir < 0 && !ST.collapse) || (dir > 0 && ST.collapse)) { ST.collapse = !ST.collapse; K.redraw(); }
     });
     attach($("#samDetail"), $("#samDays"), function (dir) {
       S.sel = u.ymd(u.add(u.pd(S.sel), dir)); S.cur = u.ymd(monthOf(S.sel));
       K.redraw();
-    }, function (dir) {
-      if (dir > 0 && ST.collapse) { ST.collapse = false; K.redraw(); }
     });
   }
 
@@ -298,8 +288,7 @@
     var k = a.getAttribute("data-sam"), v = a.getAttribute("data-v");
     if (k === "day") {
       var d = a.getAttribute("data-d");
-      if (d === S.sel) ST.collapse = !ST.collapse;
-      else { S.sel = d; if (d.slice(0, 7) !== S.cur.slice(0, 7)) S.cur = d; ST.collapse = true; }
+      S.sel = d; if (d.slice(0, 7) !== S.cur.slice(0, 7)) S.cur = d;
       K.redraw();
     } else if (k === "prev" || k === "next") {
       var dir = k === "prev" ? -1 : 1;
@@ -515,8 +504,18 @@
     var r = document.getElementById("samRoot");
     if (r) r.innerHTML = "";
   }
-  function clean() { off(); ST.collapse = false; }
+  function clean() { off(); }
 
+  // Fresh calendar navigation opens the month + selected-day list. Redraws,
+  // returning from a form and browser back retain the user's selected date.
+  var render0 = K.render;
+  K.render = function (page) {
+    if (phone() && page === "cal" && S.page !== "cal") {
+      S.sel = S.cur = u.today();
+      S.view = "month";
+    }
+    return render0.apply(this, arguments);
+  };
   var leave0 = K.leave;
   K.leave = function () { off(); try { leave0.call(K); } catch (e) {} };
 

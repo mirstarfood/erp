@@ -109,6 +109,12 @@
       if(res.error)throw mapErr(res.error);
       refresh("lots");refresh("ledger");return res.data;
     },
+    editLedgerRecordDetails: async function (doc,id,expected,lotExpected,changes,reason) {
+      await assertUnlocked();
+      var res=await sb.rpc("erp_edit_ledger_record_details",{p_doc:doc,p_id:id,p_expected:expected,p_lot_expected:lotExpected,p_changes:changes,p_reason:reason});
+      if(res.error)throw mapErr(res.error);
+      refresh("lots");refresh("ledger");return res.data;
+    },
     commitInventory: async function (id, patches) {
       await assertUnlocked();
       var res = await sb.rpc("erp_commit_inventory", { p_request: id, p_patches: patches });

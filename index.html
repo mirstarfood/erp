@@ -645,7 +645,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 </style>
 <script src="js/erp-nav.js?v=thawonly1230"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=ledgeredit1230"></script>
+<script src="js/backend.js?v=ledgerdetails1230"></script>
 <script src="js/schedule-sync.js?v=calendar_sheet_v1"></script>
 <script src="js/cal.js?v=calendar_notice_1230b"></script>
 <script src="js/calui.js?v=calendar_notice_1230b"></script>
@@ -2251,63 +2251,143 @@ async function finishEntrySave(e,scope,sig,patches,message,opts){
   }catch(err){e.saveUncertain=err?.code==='entry_retry_pending';e.busy=false;st.entrySaving=false;if(btn)btn.disabled=false;e.err=errMsg(err);if(st.ui.route==='entry'){renderEntry();if(st.ui.entry===e)fail(e.err);else toast(e.err)}else toast(e.err);return false}
   e.busy=false;st.entrySaving=false;if(st.ui.route==='entry')entryRenderStep();else refresh();
 }
-/* Per-record adjustment is one server CAS update. A failed or stale save never
-   writes a second movement. All stock is derived from the authoritative ledger. */
+/* A normal receipt/shipment is corrected in place with a server CAS check.
+   Shared lot identities and closed/count-dependent history are never rewritten. */
+function correctionPeriodLocked(d){return [...st.closings.keys()].some(ym=>ym>=ymOf(d))}
 function canEditTransaction(t){
-  return !!(t&&st.canWrite!==false&&st.db?.editLedgerRecord&&st.fresh.led&&st.fresh.lots&&
-    !t.vd&&!t.lk&&!locked(t.d)&&['입고','출고'].includes(t.k)&&
-    !/택배/.test([t.to,t.nt].filter(Boolean).join(' '))&&t.q!==0&&
+  return !!(t&&st.canWrite!==false&&st.db?.editLedgerRecordDetails&&st.fresh.led&&st.fresh.lots&&
+    !t.vd&&!t.lk&&!correctionPeriodLocked(t.d)&&['입고','출고'].includes(t.k)&&
+    !isParcelOut(t)&&!/택배/.test([t.to,t.nt].filter(Boolean).join(' '))&&t.q!==0&&
     ['F','R','A'].includes(t.w)&&st.lots.get(t.l)&&!st.lots.get(t.l)._missing);
 }
 function transactionEditButton(t){
   return canEditTransaction(t)?'<button type="button" class="b1 needs-write" data-act="editTransaction" data-id="'+esc(t.id)+'">수정</button>':'';
 }
+function correctionOptions(t,L){
+  const sole=t.k==='입고'&&st.txs.filter(r=>r.l===t.l).length===1;
+  const item=st.items.get(L.it),identity=!!(sole&&item&&String(item.code||'').trim()&&!item.del&&!item.mergedInto);
+  return {sole,item,identity,date:t.k==='출고'||sole,wh:catOf(L)==='M'&&(t.k==='출고'||sole)};
+}
+function correctionDate(src){const r=parseDateTxt(src);return r.err?'':r.iso||''}
 function transactionEditPlan(t,value){
   if(!canEditTransaction(t))return {error:'수정 가능한 일반 입고·출고 내역을 선택하세요.'};
-  const L=st.lots.get(t.l),unit=unitOf(L),q=exactInput(value,3);
+  const L=st.lots.get(t.l),unit=unitOf(L),opt=correctionOptions(t,L),edit={};
+  const q=exactInput(value.q,3);
   if(!Number.isFinite(q)||q<=0||q>1000000000)return {error:'수량을 양수로 정확하게 입력하세요.'};
   const issue=packCountError(q,unit);if(issue)return {error:issue};
-  const signed=t.q>0?q:-q,delta=qtyDelta3(signed-t.q);
-  const room=catOf(L)==='M'?t.w:storeOf(L),balance=lotStock(L)[room]||0;
-  if(delta<0){
-    let sum=0;
+  const signed=t.q>0?q:-q;
+  if(signed!==t.q)edit.q=q;
+  const d=opt.date?correctionDate(value.d):t.d,w=opt.wh?value.w:t.w;
+  if(!d||futureInventoryDate(d))return {error:'날짜는 오늘 이전으로 정확하게 입력하세요.'};
+  if(ymOf(d)!==ymOf(t.d))return {error:'월을 넘기는 날짜 정정은 전표 취소 후 올바른 월에 다시 등록하세요.'};
+  if(correctionPeriodLocked(d))return {error:'마감 기간 또는 그 이전 날짜로 수정할 수 없습니다.'};
+  if(opt.wh&&!['F','R'].includes(w))return {error:'원료육 창고를 선택하세요.'};
+  if(d!==t.d)edit.d=d;if(w!==t.w)edit.w=w;
+  if(opt.sole){
+    const m=String(value.m||'').trim(),e=String(value.e||'').trim(),made=correctionDate(m),expiry=correctionDate(e);
+    if(m&&!made||e&&!expiry)return {error:'제조일·소비기한 형식을 확인하세요.'};
+    if(made!==(L.m||''))edit.m=made;
+    if(expiry!==(L.e||''))edit.e=expiry;
+    if('m'in edit||'e'in edit||'d'in edit){const err=lotDateIssue(catOf(L),d,made,expiry);if(err)return {error:err[1]}}
+    if(opt.identity){
+      for(const k of ['v','o','b']){const val=String(value[k]||'').trim();if(val.length>300)return {error:'업체·원산지·브랜드를 300자 이내로 입력하세요.'};if(val!==(L[k]||''))edit[k]=val}
+      if(['v','o','b'].some(k=>k in edit)){
+        const check={...opt.item,...Object.fromEntries(['v','o','b'].map(k=>[k,edit[k]??L[k]??'']))};
+        if(itemKey(check)!==itemKey(opt.item))return {error:'원산지·업체·브랜드는 연결된 상품코드와 일치해야 합니다. 다른 품목으로의 변경은 건별 수정이 아닙니다.'};
+      }
+    }
+  }
+  const basePrice=txPrice(t),ptxt=String(value.p??'').trim();
+  if(ptxt){
+    const p=exactInput(ptxt,6);
+    if(!Number.isFinite(p)||p<0||p>1000000000)return {error:'단가는 0 이상, 최대 소수 여섯 자리입니다.'};
+    if(p!==basePrice)edit.unitPrice=p;
+  }else if(basePrice!=null)return {error:'기존 단가를 삭제하지 말고 정확한 단가를 입력하세요. 0원은 입력할 수 있습니다.'};
+  const nt=String(value.nt||'').trim(),to=t.k==='출고'?outboundDest(value.to):'',pr=t.k==='출고'?String(value.pr||'').trim():'';
+  if(nt.length>1000||to.length>300||pr.length>300)return {error:'비고는 1,000자, 출고처·용도는 300자 이내로 입력하세요.'};
+  if(/택배/.test(nt+' '+to))return {error:'택배 전표로 변경하려면 택배출고에서 확인하세요.'};
+  if(nt!==(t.nt||''))edit.nt=nt;
+  if(t.k==='출고'){
+    if(to!==outboundDest(t.to))edit.to=to;if(pr!==(t.pr||''))edit.pr=pr;
+  }
+  const stockChange=['q','d','w'].some(k=>k in edit),since=d<t.d?d:t.d,raw=catOf(L)==='M',rooms=raw?[...new Set([t.w,w])]:[storeOf(L)];
+  if(stockChange&&t.k==='출고'&&((L.i&&d<L.i)||expOutBlocked(L,d)))return {error:'출고일은 해당 로트의 입고일 이후, 소비기한 이내여야 합니다.'};
+  if(stockChange&&st.txs.some(r=>r.l===t.l&&!r.vd&&r.k==='조정'&&r.d>=since&&(!raw||rooms.includes(r.w))))return {error:'이후 실사 조정 내역 때문에 수량·날짜·창고는 변경할 수 없습니다.'};
+  const previews=[];
+  for(const room of rooms){
+    const balance=lotStock(L)[room]||0,delta=(raw&&room!==w?0:signed)-(raw&&room!==t.w?0:t.q);
+    previews.push((ROOM[room]||WHN[room])+' '+fq(balance,unit)+' → '+fq(qtyDelta3(balance+delta),unit));
+    if(!stockChange)continue;
+    const days=new Map();
     for(const r of st.txs){
-      if(r.l!==t.l||r.vd||!WHN[r.w]||(catOf(L)==='M'&&r.w!==room))continue;
-      sum=qtyDelta3(sum+r.q+(r.id===t.id?delta:0));
-      if(r.d>=t.d&&sum<0)return {error:r.d+' 이후 재고가 음수가 됩니다. 후속 내역을 확인하세요.'};
+      if(r.l!==t.l||r.vd||!WHN[r.w]||r.id===t.id||(raw&&r.w!==room))continue;
+      days.set(r.d,(days.get(r.d)||0)+r.q);
+    }
+    if(!raw||room===w)days.set(d,(days.get(d)||0)+signed);
+    let sum=0;
+    for(const day of [...days.keys()].sort()){
+      sum=qtyDelta3(sum+days.get(day));
+      if(day>=since&&sum<0)return {error:day+' 이후 '+(ROOM[room]||WHN[room])+' 재고가 음수가 됩니다.'};
     }
     if(qtyDelta3(balance+delta)<0)return {error:'수정 후 재고가 부족합니다.'};
   }
-  return {q,preview:ROOM[room]+' '+fq(balance,unit)+' → '+fq(qtyDelta3(balance+delta),unit)};
+  return {changes:edit,preview:previews.join(' · '),amount:transactionAmount(q,edit.unitPrice??basePrice)};
+}
+function correctionDialog(t,L){
+  const opt=correctionOptions(t,L),modal=$('#modal'),unit=unitOf(L),price=txPrice(t);
+  const field=(lab,k,v,disabled=false,type='text',extra='')=>'<label class="f">'+esc(lab)+'<input name="'+k+'" type="'+type+'" value="'+esc(v??'')+'"'+(disabled?' disabled':'')+extra+'></label>';
+  const fixed=(lab,v)=>'<div class="f"><span class="fl">'+esc(lab)+'</span><div class="note">'+esc(v||'—')+'</div></div>';
+  modal.innerHTML='<div class="sheet modal"><div class="bd" data-m="no"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sh-h"><h2 id="mTitle">'+esc(t.k)+' 건별 수정</h2></div>'+
+    '<form id="transactionCorrectionForm" class="fgrid" novalidate>'+fixed('품목명 (고정)',L.n)+fixed('상품코드 (고정)',txItemCode(L))+
+    field(t.k==='입고'?'입고일':'출고일','d',t.d,!opt.date,'date',' max="'+esc(inventoryToday())+'"')+
+    field('수량 ('+unit+')','q',Math.abs(t.q),false,'text',' inputmode="decimal"')+
+    (opt.wh?'<label class="f">창고<select name="w">'+['F','R'].map(w=>'<option value="'+w+'"'+(t.w===w?' selected':'')+'>'+ROOM[w]+'</option>').join('')+'</select></label>':fixed('창고/보관방법 (고정)',WHN[whOfTx(t,L)]))+
+    field('전표 단가 (원/'+unit+')','p',price,false,'text',' inputmode="decimal"')+
+    (t.k==='입고'?field('제조일','m',L.m||'',!opt.sole,'date')+field('소비기한','e',L.e||'',!opt.sole,'date')+field('업체','v',L.v||'',!opt.identity)+field('원산지','o',L.o||'',!opt.identity)+field('브랜드','b',L.b||'',!opt.identity):field('출고처','to',outboundDest(t.to),false,'text',' maxlength="300"')+field('생산품목·용도','pr',t.pr||'',false,'text',' maxlength="300"'))+
+    '<label class="f full">비고<textarea name="nt" maxlength="1000" rows="2">'+esc(t.nt||'')+'</textarea></label>'+
+    '<div class="note full">품목·상품코드·로트·단위·입출고 종류·원본 작성자/등록 시각은 고정됩니다. '+(opt.sole?'다른 전표가 없는 입고 로트만 날짜·소비기한·제조일 및 현재 로트 단가를 함께 정정할 수 있습니다. '+(opt.identity?'업체·원산지·브랜드는 연결 상품코드와 일치하는 범위만 수정 가능합니다.':'상품코드 미연결로 업체·원산지·브랜드는 고정됩니다.'):'공유 로트 정보 및 현재 로트 단가는 유지하며 이 전표만 수정합니다.')+'</div>'+
+    '<div class="note full" id="transactionCorrectionPreview" aria-live="polite"></div>'+
+    '<label class="f full">수정 사유 (필수)<textarea name="reason" maxlength="300" rows="2" required></textarea></label>'+
+    '<div class="err full" id="transactionCorrectionErr" role="alert"></div><div class="row full"><button type="button" class="btn" data-m="no">돌아가기</button><button type="submit" class="btn primary">수정 저장</button></div></form></div></div>';
+  const form=modal.querySelector('form'),previous=document.activeElement,err=modal.querySelector('#transactionCorrectionErr'),preview=modal.querySelector('#transactionCorrectionPreview');
+  const read=()=>Object.fromEntries(Array.from(form.elements).filter(el=>el.name).map(el=>[el.name,el.value]));
+  const update=()=>{const p=transactionEditPlan(t,read());preview.textContent=p.error||p.preview+(p.amount!=null?' · 전표 금액 '+won.format(p.amount)+'원':' · 단가 미입력');return p};
+  form.addEventListener('input',update);form.addEventListener('change',update);update();
+  return new Promise(res=>{
+    let doneFlag=false;
+    const done=v=>{if(doneFlag)return;doneFlag=true;modal.innerHTML='';document.removeEventListener('keydown',key,true);previous?.focus();res(v)};
+    const key=ev=>{if(ev.key==='Escape'){ev.stopPropagation();done(null)}};
+    document.addEventListener('keydown',key,true);
+    modal.querySelectorAll('[data-m="no"]').forEach(b=>b.addEventListener('click',()=>done(null)));
+    form.addEventListener('submit',ev=>{ev.preventDefault();ev.stopPropagation();const p=update(),reason=read().reason.trim();if(p.error){err.textContent=p.error;return}if(!reason||reason.length>300){err.textContent='수정 사유를 1~300자로 입력하세요.';return}done({...p,reason})});
+    form.elements.q.focus();
+  });
 }
 let transactionEditBusy=false;
 async function editTransaction(id){
   if(transactionEditBusy)return;
   const t=st.txs.find(x=>x.id===id);
   if(!canEditTransaction(t))return toast('일반 입고·출고만 수정할 수 있습니다. 마감/취소/이동/택배는 별도 확인하세요.');
-  const raw=st.ledDocs.get(t._doc)?.tx?.[id];if(!raw)return toast('원본 기록을 새로고침하세요.');
-  const expected=JSON.parse(JSON.stringify(raw)),L=st.lots.get(t.l);
+  const raw=st.ledDocs.get(t._doc)?.tx?.[id],L=st.lots.get(t.l),rawLot=st.lotDocs.get(L._doc)?.lots?.[L.id];
+  if(!raw||!rawLot)return toast('원본 기록을 새로고침하세요.');
+  const expected=JSON.parse(JSON.stringify(raw)),expectedLot=JSON.parse(JSON.stringify(rawLot));
   transactionEditBusy=true;
   try{
-    const qty=await ask('기록 수량 수정',esc(L.n)+' · '+esc(t.d)+' '+esc(t.k)+'<br>날짜·품목·로트·단가·원본 작성자 정보는 유지합니다.','수량 ('+unitOf(L)+')','다음',false,String(Math.abs(t.q)),true);
-    if(qty==null)return;
-    const plan=transactionEditPlan(t,qty);if(plan.error)return toast(plan.error);
-    const note=await ask('비고 수정',esc(plan.preview),'비고 (비워도 됩니다)','다음',false,t.nt||'');
-    if(note==null)return;if(note.length>1000)return toast('비고는 1,000자 이내로 입력하세요.');
-    const reason=await ask('기록 수정 확정',esc(L.n)+'<br>'+esc(t.k)+' '+esc(fq(Math.abs(t.q),unitOf(L)))+' → '+esc(fq(plan.q,unitOf(L)))+'<br>'+esc(plan.preview)+'<br>수정 전후와 작성자, 수정 시각을 작업내역에 보관합니다.','수정 사유 (필수)','수정 저장',false);
-    if(reason==null)return;if(!reason.trim()||reason.trim().length>300)return toast('수정 사유를 1~300자로 입력하세요.');
-    if(!canEditTransaction(t)||JSON.stringify(st.ledDocs.get(t._doc)?.tx?.[id])!==JSON.stringify(expected))return toast('기록이 변경됐습니다. 다시 확인하세요.');
-    const result=await st.db.editLedgerRecord(t._doc,id,expected,plan.q,note,reason.trim());
+    const plan=await correctionDialog(t,L);if(!plan)return;
+    if(!Object.keys(plan.changes).length)return toast('변경된 내용이 없습니다.');
+    if(!canEditTransaction(t)||JSON.stringify(st.ledDocs.get(t._doc)?.tx?.[id])!==JSON.stringify(expected)||JSON.stringify(st.lotDocs.get(L._doc)?.lots?.[L.id])!==JSON.stringify(expectedLot))return toast('기록이 변경됐습니다. 다시 확인하세요.');
+    const result=await st.db.editLedgerRecordDetails(t._doc,id,expected,expectedLot,plan.changes,plan.reason);
     if(!result?.saved)throw Error('저장 여부를 확인하지 못했습니다.');
     if(result.unchanged)return toast('변경된 내용이 없습니다.');
-    const doc=st.ledDocs.get(t._doc);
-    if(doc&&result.row&&JSON.stringify(doc.tx[id])===JSON.stringify(expected)){
+    const doc=st.ledDocs.get(t._doc),ld=st.lotDocs.get(L._doc);
+    if(doc&&ld&&result.row&&result.lot&&JSON.stringify(doc.tx[id])===JSON.stringify(expected)&&JSON.stringify(ld.lots[L.id])===JSON.stringify(expectedLot)){
       st.ledDocs.set(t._doc,{...doc,tx:{...doc.tx,[id]:result.row}});
+      st.lotDocs.set(L._doc,{...ld,lots:{...ld.lots,[L.id]:result.lot}});
       recompute();refresh();
     }
     toast('기록 수정 완료 · 작업내역에 보관했습니다.');
   }catch(e){
-    toast(['MST01','MST02','MST03','MST04','MST05','22023'].includes(e?.code)?e.message:'수정 저장 결과를 확인하세요. 화면을 새로고침한 뒤 기록과 작업내역을 확인해 주세요.');
+    toast(['MST01','MST02','MST03','MST04','MST05','22023','22007','22008','42501'].includes(e?.code)?e.message:'수정 저장 결과를 확인하세요. 화면을 새로고침한 뒤 기록과 작업내역을 확인해 주세요.');
   }finally{transactionEditBusy=false}
 }
 function workHistoryEvents(txs){
@@ -2326,8 +2406,10 @@ function renderWorkHistory(){
     '<p class="small muted">기존 취소 기록도 포함합니다. 수정을 도입하기 전에 이미 덮어쓴 내용과 다른 메뉴의 변경은 복원할 수 없습니다. 총 '+events.length+'건</p>'+
     '<div id="workHistoryList">'+events.map(e=>{
       const t=e.tx,L=st.lots.get(t.l)||{n:'(삭제된 로트)'},un=unitOf(L);
-      const desc=z=>z?fq(Number(z.q)||0,un)+(z.amount!=null?' · '+won.format(z.amount)+'원':'')+(z.nt?' · '+z.nt:''):'—';
-      return '<section class="card" style="padding:14px;margin:0 0 8px;overflow-wrap:anywhere"><b>'+esc(e.kind+' · '+L.n)+'</b><div class="small muted">'+esc([t.d,t.k,roomNameForHistory(t,L),e.at?new Date(e.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'',who(e.by)].filter(Boolean).join(' · '))+'</div><div>변경 전: '+esc(desc(e.before))+'</div><div>변경 후: '+esc(desc(e.after))+'</div><div>사유: '+esc(e.reason||'(미기재)')+'</div></section>';
+      const desc=(z,other)=>{if(!z)return '—';const labels={d:'전표일',w:'창고',unitPrice:'전표 단가',to:'출고처',pr:'용도',i:'입고일',m:'제조일',e:'소비기한',v:'업체',o:'원산지',b:'브랜드',p:'로트 단가',nt:'비고'};
+        const details=Object.entries(labels).filter(([k])=>Object.hasOwn(z,k)&&z[k]!==other?.[k]).map(([k,label])=>label+' '+(k==='w'?(ROOM[z[k]]||WHN[z[k]]||z[k]):(z[k]??'미입력')));
+        return fq(Number(z.q)||0,un)+(z.amount!=null?' · '+won.format(z.amount)+'원':'')+(details.length?' · '+details.join(' · '):'');};
+      return '<section class="card" style="padding:14px;margin:0 0 8px;overflow-wrap:anywhere"><b>'+esc(e.kind+' · '+L.n)+'</b><div class="small muted">'+esc([t.d,t.k,roomNameForHistory(t,L),e.at?new Date(e.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'',who(e.by)].filter(Boolean).join(' · '))+'</div><div>변경 전: '+esc(desc(e.before,e.after))+'</div><div>변경 후: '+esc(desc(e.after,e.before))+'</div><div>사유: '+esc(e.reason||'(미기재)')+'</div></section>';
     }).join('')+'</div>'+(events.length?'':'<p>기록이 없습니다.</p>');
 }
 function roomNameForHistory(t,L){return whName(whOfTx(t,L),catOf(L))}

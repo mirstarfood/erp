@@ -302,15 +302,11 @@
     '<thead><tr><th class="c">매입</th><th>날짜</th><th>입출구분</th><th>육류</th><th>제품명</th><th>원산지</th><th>업체명</th><th>브랜드</th>' +
     '<th>입고일</th><th>소비기한</th><th class="c">D-day</th><th class="r">수량 (kg)</th><th class="r">출고후 재고</th><th>생산품목/출고처</th><th>비고</th></tr></thead>'];
 
-  var HEAD_LX = ['<col style="width:3.5%"><col style="width:6.6%"><col style="width:6.4%"><col style="width:9.5%"><col style="width:19%">' +
-    '<col style="width:10%"><col style="width:5.5%"><col style="width:8%"><col style="width:11%"><col style="width:12%"><col style="width:12.5%">',
-    '<thead><tr><th class="c">매입</th><th>날짜</th><th>입출구분</th><th>품목코드</th><th>품목명</th><th>규격</th><th class="c">단위</th>' +
-    '<th class="r">수량</th><th class="r">출고후 재고</th><th>출고처/용도</th><th>비고</th></tr></thead>'];
+  var HEAD_LX = ['<col style="width:3.5%"><col style="width:6.6%"><col style="width:6.4%"><col style="width:8%"><col style="width:15%"><col style="width:8%"><col style="width:5.5%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:11%"><col style="width:7%"><col style="width:7%">',
+    '<thead><tr><th class="c">매입</th><th>날짜</th><th>입출구분</th><th>품목코드</th><th>품목명</th><th>규격</th><th class="c">단위</th><th>제조일</th><th>소비기한</th><th class="r">수량</th><th class="r">출고후 재고</th><th>출고처/용도</th><th>비고</th></tr></thead>'];
 
-  var HEAD_LA = ['<col style="width:3.5%"><col style="width:6.6%"><col style="width:6.4%"><col style="width:5.5%"><col style="width:21.6%">' +
-    '<col style="width:13.05%"><col style="width:9.5%"><col style="width:9%"><col style="width:28.35%">',
-    '<thead><tr><th class="c">매입</th><th>날짜</th><th>입출구분</th><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th>' +
-    '<th class="r">수량</th><th class="r">출고후 재고</th><th>출고처/비고</th></tr></thead>'];
+  var HEAD_LA = ['<col style="width:3.5%"><col style="width:6.6%"><col style="width:6.4%"><col style="width:5.5%"><col style="width:18%"><col style="width:11%"><col style="width:7%"><col style="width:7%"><col style="width:9.5%"><col style="width:9%"><col style="width:16.5%">',
+    '<thead><tr><th class="c">매입</th><th>날짜</th><th>입출구분</th><th>구분</th><th>품목명 (규격)</th><th>업체/원산지</th><th>입고일/제조일</th><th>소비기한</th><th class="r">수량</th><th class="r">출고후 재고</th><th>출고처/비고</th></tr></thead>'];
 
   function kcell(k) {
     return '<span class="kk ' + kcls(k) + '">' + esc(k) + "</span>";
@@ -362,6 +358,8 @@
         cell("", '<span class="v7name">' + esc(L.n || "?") + "</span>", L.n) +
         cell("", specText(L, un) ? esc(specText(L, un)) : v7m()) +
         cell("c", esc(un)) +
+        cell("", mgfCell(L)) +
+        cell("", expDate(L, "없음")) +
         cell("r", inOut(kindOf(t), t.q, "")) +
         cell("r", ledgerAfterHtml(t,false)) +
         cell("", esc(destOf(t)), destOf(t)) +
@@ -384,6 +382,8 @@
         cell("", c === "M" && L.t ? mchip(L.t) : cchip(c)) +
         cell("", '<span class="v7name">' + esc(L.n || "?") + "</span>" + (spec ? ' <span class="v7sub">(' + esc(spec) + ")</span>" : "")) +
         cell("", who ? esc(who) : v7m(), who) +
+        cell("", c === "M" ? (L.i ? esc(fd(L.i)) : v7m()) : mgfCell(L), c === "M" ? "입고일" : "제조일") +
+        cell("", expDate(L, "없음")) +
         cell("r", inOut(kindOf(t), t.q, un)) +
         cell("r", ledgerAfterHtml(t,false)) +
         cell("", esc([destOf(t), noteOfTx(t)].filter(Boolean).join(" · "))) +
@@ -531,18 +531,18 @@
     var u = st.ui.ledger, rows = ledgerRows(), shown = rows.slice(0, u.limit);
     var seen = {}, kinds = [];
     rows.forEach(function (t) { var c = catOf(st.lots.get(t.l) || {}); if (!seen[c]) { seen[c] = 1; kinds.push(c); } });
-    var kind = kinds.length === 0 ? kindOfCat() : kinds.length === 1 ? kinds[0] : seen.M ? "ALL" : "X";
+    var kind = st.ui.cat === "all" ? "ALL" : kinds.length === 0 ? kindOfCat() : kinds.length === 1 ? (kinds[0] === "M" ? "M" : "X") : seen.M ? "ALL" : "X";
     var body;
     if (!shown.length) {
-      var cols = kind === "M" ? 14 : kind === "ALL" ? 9 : 11;
+      var cols = kind === "M" ? 15 : kind === "ALL" ? 11 : 13;
       body = '<div class="v7wrap wl"><table class="v7t led"><tbody><tr class="v7none"><td colspan="' + cols + '">' +
         (u.q.trim() || fCount("ledger") ? "조건에 맞는 기록이 없습니다." : "이 기간의 기록이 없습니다. 기간을 넓혀 보세요.") + "</td></tr></tbody></table></div>";
     } else if (kind === "M") {
       body = '<div class="v7wrap wl"><table class="v7t led raw" style="min-width:1060px">' + HEAD_LM[0] + HEAD_LM[1] + "<tbody>" + tableLedM(shown) + "</tbody></table></div>";
     } else if (kind === "ALL") {
-      body = '<div class="v7wrap wl"><table class="v7t led all">' + HEAD_LA[0] + HEAD_LA[1] + "<tbody>" + tableLedAll(shown) + "</tbody></table></div>";
+      body = '<div class="v7wrap wl"><table class="v7t led all" style="min-width:1200px">' + HEAD_LA[0] + HEAD_LA[1] + "<tbody>" + tableLedAll(shown) + "</tbody></table></div>";
     } else {
-      body = '<div class="v7wrap wl"><table class="v7t led item">' + HEAD_LX[0] + HEAD_LX[1] + "<tbody>" + tableLedX(shown) + "</tbody></table></div>";
+      body = '<div class="v7wrap wl"><table class="v7t led item" style="min-width:1200px">' + HEAD_LX[0] + HEAD_LX[1] + "<tbody>" + tableLedX(shown) + "</tbody></table></div>";
     }
     var foot = '<div class="v7foot"><span class="v7cnt">' + rows.length + "건 중 " + shown.length + "건 표시" +
       (rows.length ? " · " + fd(rows[rows.length - 1].d) + " ~ " + fd(rows[0].d) : "") + "</span>" +

@@ -286,10 +286,10 @@
 
   /* ---------------------------------------------------------------- 입출고내역 */
   var HEAD_LM = ['<col style="width:3.5%"><col style="width:6.6%"><col style="width:6.2%"><col style="width:5.2%"><col style="width:11.2%">' +
-    '<col style="width:6%"><col style="width:8.5%"><col style="width:8%"><col style="width:6.2%"><col style="width:6.5%"><col style="width:9%">' +
+    '<col style="width:6%"><col style="width:8.5%"><col style="width:8%"><col style="width:6.2%"><col style="width:6.2%"><col style="width:6.5%"><col style="width:9%">' +
     '<col style="width:7.5%"><col style="width:10.5%"><col style="width:8.6%">',
     '<thead><tr><th class="c">매입</th><th>날짜</th><th>입출구분</th><th>육류</th><th>제품명</th><th>원산지</th><th>업체명</th><th>브랜드</th>' +
-    '<th>소비기한</th><th class="c">D-day</th><th class="r">수량 (kg)</th><th class="r">출고후 재고</th><th>생산품목/출고처</th><th>비고</th></tr></thead>'];
+    '<th>입고일</th><th>소비기한</th><th class="c">D-day</th><th class="r">수량 (kg)</th><th class="r">출고후 재고</th><th>생산품목/출고처</th><th>비고</th></tr></thead>'];
 
   var HEAD_LX = ['<col style="width:3.5%"><col style="width:6.6%"><col style="width:6.4%"><col style="width:9.5%"><col style="width:19%">' +
     '<col style="width:10%"><col style="width:5.5%"><col style="width:8%"><col style="width:11%"><col style="width:12%"><col style="width:12.5%">',
@@ -327,6 +327,7 @@
         cell("", txt(L.o), L.o) +
         cell("", txt(L.v), L.v) +
         cell("", txt(L.b), L.b) +
+        cell("", L.i ? esc(fd(L.i)) : v7m()) +
         cell("", expDate(L, "없음")) +
         cell("c", expDday(L)) +
         cell("r", inOut(k, t.q, un)) +
@@ -526,7 +527,7 @@
       body = '<div class="v7wrap wl"><table class="v7t led"><tbody><tr class="v7none"><td colspan="' + cols + '">' +
         (u.q.trim() || fCount("ledger") ? "조건에 맞는 기록이 없습니다." : "이 기간의 기록이 없습니다. 기간을 넓혀 보세요.") + "</td></tr></tbody></table></div>";
     } else if (kind === "M") {
-      body = '<div class="v7wrap wl"><table class="v7t led raw">' + HEAD_LM[0] + HEAD_LM[1] + "<tbody>" + tableLedM(shown) + "</tbody></table></div>";
+      body = '<div class="v7wrap wl"><table class="v7t led raw" style="min-width:1060px">' + HEAD_LM[0] + HEAD_LM[1] + "<tbody>" + tableLedM(shown) + "</tbody></table></div>";
     } else if (kind === "ALL") {
       body = '<div class="v7wrap wl"><table class="v7t led all">' + HEAD_LA[0] + HEAD_LA[1] + "<tbody>" + tableLedAll(shown) + "</tbody></table></div>";
     } else {
@@ -693,6 +694,7 @@
       '<span class="v7sep" aria-hidden="true"></span>' +
       '<button type="button" class="b1 v7act" data-v7act="txlot"' + (t ? "" : " disabled") +
         ' title="' + esc(t ? "이 기록의 로트 정보를 엽니다" : "기록을 먼저 고르세요") + '">로트 보기</button>' +
+      '<button type="button" class="b1 v7act needs-write" data-v7act="txedit"' + (canEditTransaction(t) ? '' : ' disabled') + '>수정</button>' +
       '<button type="button" class="b1 v7act needs-write" data-v7act="txvoid"' + (canVoid ? "" : " disabled") +
         ' title="' + esc(why) + '">이 기록 취소</button>' +
       '<span class="v7sep" aria-hidden="true"></span>' +
@@ -853,6 +855,7 @@
     var t = txOf(selTx);
     if (!t) return;
     if (k === "txlot") tapBtn({ "data-act": "txLot", "data-id": t.l });
+    else if (k === "txedit") tapBtn({ "data-act": "editTransaction", "data-id": t.id });
     else if (k === "txvoid") tapBtn({ "data-act": "void", "data-id": t.id });
   }, true);
 

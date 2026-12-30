@@ -103,6 +103,12 @@
         return { locked: !res.error && !!res.data && res.data.locked === true };
       } catch (e) { return { locked: false }; }
     },
+    editLedgerRecord: async function (doc,id,expected,quantity,note,reason) {
+      await assertUnlocked();
+      var res=await sb.rpc("erp_edit_ledger_record",{p_doc:doc,p_id:id,p_expected:expected,p_quantity:quantity,p_note:note,p_reason:reason});
+      if(res.error)throw mapErr(res.error);
+      refresh("lots");refresh("ledger");return res.data;
+    },
     commitInventory: async function (id, patches) {
       await assertUnlocked();
       var res = await sb.rpc("erp_commit_inventory", { p_request: id, p_patches: patches });

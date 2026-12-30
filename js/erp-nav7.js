@@ -114,6 +114,7 @@
       { id: "g_cat", k: "catgroup", label: "재고분류", ic: "cat", on: true },
       { id: "parcel", k: "link", label: "택배출고", href: "#parcel", r: "parcel", ic: "parcel", on: true },
       { id: "certificates", k: "link", label: "원료육 시험성적서", href: "#certificates", r: "certificates", ic: "ledger", on: true },
+      { id: "history", k: "link", label: "작업내역", href: "#history", r: "history", ic: "ledger", on: true },
       { id: "report", k: "link", label: "분석·마감", href: "#report", r: "report", ic: "report", on: true },
       {
         id: "g_base", k: "group", label: "기초정보", ic: "base", on: true, kids: [

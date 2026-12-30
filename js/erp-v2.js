@@ -1138,7 +1138,7 @@
       '<div><h2 title="' + esc(L.n) + '">' + esc(L.n) + '</h2><span>' +
       esc([k + " 기록", dLong(t.d), ww].filter(Boolean).join(" · ")) + "</span></div>" +
       '<div class="pc-actions2"><button type="button" class="b1 sm" data-act="txLot" data-id="' + esc(t.l) + '">로트 보기</button>' +
-      (canVoid ? '<button type="button" class="b1 sm danger needs-write" data-act="void" data-id="' + esc(t.id) + '">이 기록 취소</button>' : "") +
+      transactionEditButton(t) + (canVoid ? '<button type="button" class="b1 sm danger needs-write" data-act="void" data-id="' + esc(t.id) + '">이 기록 취소</button>' : "") +
       "</div></div>" +
       '<div class="pc-stats">' +
       stat("수량", esc(sgn(t.q)), esc(un), t.q > 0 ? "pos" : "neg") +
@@ -1148,6 +1148,7 @@
       '<div class="pc-sechead"><h3>전표 정보</h3>' + (t.vd ? '<span class="tag v">취소됨</span>' : "<span></span>") + "</div>" +
       '<div class="pc-facts led-facts">' +
       f("상품코드", esc(txItemCode(L))) + f("업체", esc(L.v || "-")) + f("보관", esc(ww || "-")) +
+      (catOf(L)==="M" ? f("입고일", L.i ? esc(fd(L.i)) : "-") : "") +
       f("소비기한", L.e ? esc(fd(L.e) + " (" + ddText(dday(L.e)) + ")") : "-") +
       f("출고처", t.k === "출고" ? esc(outboundDest(t.to) || "-") : "-") +
       (t.dr ? f("폐기 사유", esc(t.dr), 1) : "") +

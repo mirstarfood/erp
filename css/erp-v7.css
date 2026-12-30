@@ -1349,7 +1349,7 @@
     margin-bottom:0;box-sizing:border-box;
   }
 
-  /* 4) 캘린더(PC): 머리글 바를 같은 셸(위 18px) 안에 넣어 머리글 끝 74px·본문 시작 84px로 맞춤(top_fix1226: 57.09→56px) */
+  /* 4) 캘린더(PC): 다른 화면과 머리글의 최소 높이는 맞추고, 도구가 여러 줄이면 잘리지 않도록 높이를 늘립니다. */
   body.sampc-on #main{
     padding:18px 22px 14px !important;
     height:100vh !important;height:100dvh !important;
@@ -1359,7 +1359,7 @@
   }
   body.sampc-on #main > .sampc{flex:1 1 0;min-height:0;height:auto;}
   body.sampc-on #main > .sampc > .sp-header{
-    height:56px;min-height:56px;max-height:56px;
+    height:auto;min-height:56px;max-height:none;
     flex:none;box-sizing:border-box;margin:0 0 10px;
     border-bottom:1px solid #E2E7EF;
   }

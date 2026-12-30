@@ -14,10 +14,10 @@
   --sp-sun:#FF6B6B; --sp-sat:#5CA9FF; --sp-today-bg:var(--sp-acc); --sp-today-fg:#FFFFFF; --sp-shadow:0 18px 44px rgba(0,0,0,.5);
 }
 /* 어두운 테마에서 분류 색을 어둡게 */
-.sampc.dark .c-blue,#samPCHost.dark .c-blue{--c:#5B8DEF;--cs:#22345C;--ct:#A9C6FF}
-.sampc.dark .c-green,#samPCHost.dark .c-green{--c:#4FAE7C;--cs:#1E3A2C;--ct:#A8DCBF}
-.sampc.dark .c-orange,#samPCHost.dark .c-orange{--c:#E89244;--cs:#3D2C18;--ct:#F3CD9C}
-.sampc.dark .c-violet,#samPCHost.dark .c-violet{--c:#9C7BEA;--cs:#2C2450;--ct:#CFBFFA}
+.sampc.dark .c-blue,#samPCHost.dark .c-blue{--c:#FF5964;--cs:#46222A;--ct:#FFB0B7}
+.sampc.dark .c-green,#samPCHost.dark .c-green{--c:#51F5A8;--cs:#133B2A;--ct:#A2F7C6}
+.sampc.dark .c-orange,#samPCHost.dark .c-orange{--c:#FFE35A;--cs:#423715;--ct:#FFED9A}
+.sampc.dark .c-violet,#samPCHost.dark .c-violet{--c:#50BFFF;--cs:#15354B;--ct:#A5DEFF}
 .sampc.dark .c-red,#samPCHost.dark .c-red{--c:#E86A6A;--cs:#3E2222;--ct:#F5BDBD}
 .sampc.dark .c-gray,#samPCHost.dark .c-gray{--c:#8A92A0;--cs:#2A2D34;--ct:#C6CBD4}
 

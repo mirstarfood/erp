@@ -1,8 +1,8 @@
 /* MirstarFood ERP 캘린더 (일정관리, 업무공유). 화면과 같은 색·선·글꼴을 씁니다. */
-.c-blue{--c:#2F6AE8;--cs:#E8EFFD;--ct:#1F54C8}
-.c-green{--c:#2E8B57;--cs:#E4F3EA;--ct:#1E6B40}
-.c-orange{--c:#E07B12;--cs:#FDF0E1;--ct:#9A520A}
-.c-violet{--c:#7A4CD9;--cs:#F0EAFC;--ct:#5B34B0}
+.c-blue{--c:#DB3545;--cs:#FCE9EB;--ct:#A12432}
+.c-green{--c:#209647;--cs:#E2F5E8;--ct:#16582C}
+.c-orange{--c:#B58B00;--cs:#FFF5CF;--ct:#705300}
+.c-violet{--c:#2469D9;--cs:#E8F0FE;--ct:#194A9D}
 .c-red{--c:#D93A3A;--cs:#FCEAEA;--ct:#A82424}
 .c-gray{--c:#6B7280;--cs:#EEF0F3;--ct:#4B5361}
 

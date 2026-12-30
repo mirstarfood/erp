@@ -1101,10 +1101,10 @@
     const L = st.lots.get(t.l) || { n: "?" };
     const k = kindOf(t);
     const un = unitOf(L);
-    const ww = mvDir(k) || whName(whOfTx(t, L), catOf(L));
+    const ww = movementNote(t) || whName(whOfTx(t, L), catOf(L));
     const a = ledgerAmount(t);
     const tm = t.at && t.by && t.by !== "import" ? new Date(t.at).toTimeString().slice(0, 5) : "";
-    const meta = [k, mvDir(k), t.k === "출고" ? outboundDest(t.to) : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
+    const meta = [k, movementNote(t), t.k === "출고" ? outboundDest(t.to) : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
     const when = fd(t.d).slice(3);
     return (
       '<button type="button" class="pc-row led-row' +
@@ -1114,7 +1114,7 @@
       '<span class="pc-ptext"><b title="' + esc(L.n) + '">' + esc(L.n) + (t.vd ? ' <span class="tag v">취소</span>' : "") + "</b>" +
       '<small title="' + esc(meta) + '">' + esc(meta) + (tm ? " · " + esc(tm) : "") + "</small></span></span>" +
       '<span class="pc-count">' + esc(when) + "</span>" +
-      '<span class="pc-qty"><b class="' + (t.q > 0 ? "pos" : "neg") + '">' + sgn(t.q) + " <small>" + esc(un) + "</small></b>" +
+      '<span class="pc-qty"><b class="' + displayTxQtyClass(t) + '">' + displayTxQty(t) + " <small>" + esc(un) + "</small></b>" +
       '<span class="pc-roomnote">' + ledgerAfterHtml(t,true) + "</span></span></button>"
     );
   }
@@ -1125,10 +1125,10 @@
     const L = st.lots.get(t.l) || { n: "?" };
     const un = unitOf(L);
     const k = kindOf(t);
-    const ww = mvDir(k) || whName(whOfTx(t, L), catOf(L));
+    const ww = movementNote(t) || whName(whOfTx(t, L), catOf(L));
     const pv = txPrice(t);
     const a = ledgerAmount(t);
-    const canVoid = !t.vd && !locked(t.d) && st.db && st.canWrite !== false;
+    const canVoid = !t.vd && movementCanVoid(t) && !locked(t.d) && st.db && st.canWrite !== false;
     const f = (lab, val, wide) => '<div' + (wide ? ' class="wide"' : "") + "><span>" + lab + "</span><b>" + val + "</b></div>";
     const stat = (lab, val, suffix, cls) =>
       '<div class="pc-stat"><label>' + lab + '</label><div class="pc-num' + (cls ? " " + cls : "") + '">' +
@@ -1136,18 +1136,18 @@
     return (
       '<div class="pc-detailhead led-dhead">' + tileOf(catOf(L), L.t) +
       '<div><h2 title="' + esc(L.n) + '">' + esc(L.n) + '</h2><span>' +
-      esc([k + " 기록", dLong(t.d), ww].filter(Boolean).join(" · ")) + "</span></div>" +
+      esc([k + " 기록", dLong(t.d), isMovement(t)?"":ww].filter(Boolean).join(" · ")) + "</span></div>" +
       '<div class="pc-actions2"><button type="button" class="b1 sm" data-act="txLot" data-id="' + esc(t.l) + '">로트 보기</button>' +
       transactionEditButton(t) + (canVoid ? '<button type="button" class="b1 sm danger needs-write" data-act="void" data-id="' + esc(t.id) + '">이 기록 취소</button>' : "") +
       "</div></div>" +
       '<div class="pc-stats">' +
-      stat("수량", esc(sgn(t.q)), esc(un), t.q > 0 ? "pos" : "neg") +
+      stat("수량", esc(displayTxQty(t)), esc(un), displayTxQtyClass(t)) +
       stat("금액", a != null ? won.format(Math.round(a)) : "-", a != null ? "원" : "", a != null ? "" : "mut") +
       stat(priceSource(t), pv != null ? stockMoney.format(pv) : "-", pv != null ? "원/" + esc(un) : "", pv != null ? "" : "mut") +
       "</div>" +
       '<div class="pc-sechead"><h3>전표 정보</h3>' + (t.vd ? '<span class="tag v">취소됨</span>' : "<span></span>") + "</div>" +
       '<div class="pc-facts led-facts">' +
-      f("상품코드", esc(txItemCode(L))) + f("업체", esc(L.v || "-")) + f("보관", esc(ww || "-")) +
+      f("상품코드", esc(txItemCode(L))) + f("업체", esc(L.v || "-")) + f(isMovement(t)?"이동 경로":"보관", esc(ww || "-")) +
       (catOf(L)==="M" ? f("입고일", L.i ? esc(fd(L.i)) : "-") : "") +
       f("소비기한", L.e ? esc(fd(L.e) + " (" + ddText(dday(L.e)) + ")") : "-") +
       f("출고처", t.k === "출고" ? esc(outboundDest(t.to) || "-") : "-") +
@@ -1160,7 +1160,7 @@
       (t.vd ? f("취소", '<span class="neg">' + esc(localDay(t.vd.at || "")) + " " + esc(who(t.vd.by)) + (t.vd.why ? ", 사유: " + esc(t.vd.why) : "") + "</span>", 1) : "") +
       "</div>" +
       '<p class="pc-note">' +
-      (canVoid ? "취소한 기록은 재고에서 빠지고 내역에는 남습니다. 마감된 달의 기록은 취소할 수 없습니다." : t.vd ? "취소된 기록입니다." : "마감된 달의 기록이라 취소할 수 없습니다.") +
+      (isMovement(t)&&!movementPair(t)?"연결 확인이 필요한 이동 기록입니다. 원장 확인 전 취소할 수 없습니다.":canVoid ? "취소한 기록은 재고에서 빠지고 내역에는 남습니다. 마감된 달의 기록은 취소할 수 없습니다." : t.vd ? "취소된 기록입니다." : "마감된 달의 기록이라 취소할 수 없습니다.") +
       "</p>"
     );
   }

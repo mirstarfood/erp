@@ -645,12 +645,12 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 </style>
 <script src="js/erp-nav.js?v=thawonly1230"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=ledgerdetails1230"></script>
+<script src="js/backend.js?v=ledgereditverify1230"></script>
 <script src="js/schedule-sync.js?v=calendar_sheet_boundaries_1230"></script>
 <script src="js/cal.js?v=calendar_categories_1230c"></script>
 <script src="js/calui.js?v=calendar_categories_1230c"></script>
-<script src="js/samcal.js?v=calendar_legend_1230"></script>
-<script src="js/samcalpc.js?v=calendar_legend_1230"></script>
+<script src="js/samcal.js?v=monthclamp1231"></script>
+<script src="js/samcalpc.js?v=monthclamp1231"></script>
 <script src="js/samtask.js?v=calendar_categories_1230c"></script>
 </head>
 <body class="no-dl">
@@ -2308,9 +2308,11 @@ function transactionEditButton(t){
   return canEditTransaction(t)?'<button type="button" class="b1 needs-write" data-act="editTransaction" data-id="'+esc(t.id)+'">수정</button>':'';
 }
 function correctionOptions(t,L){
-  const sole=t.k==='입고'&&st.txs.filter(r=>r.l===t.l).length===1;
+  const related=st.txs.filter(r=>r.l===t.l&&r.id!==t.id);
+  const sole=t.k==='입고'&&!related.length;
+  const priceSource=t.k==='입고'&&related.every(r=>['출고','이동입고','이동출고','폐기'].includes(r.k)&&!(r.k==='출고'&&Object.hasOwn(r,'unitPrice')&&actualPrice(r.unitPrice)==null));
   const item=st.items.get(L.it),identity=!!(sole&&item&&String(item.code||'').trim()&&!item.del&&!item.mergedInto);
-  return {sole,item,identity,date:t.k==='출고'||sole,wh:catOf(L)==='M'&&(t.k==='출고'||sole)};
+  return {sole,item,identity,priceSource,date:t.k==='출고'||sole,wh:catOf(L)==='M'&&(t.k==='출고'||sole)};
 }
 function correctionDate(src){const r=parseDateTxt(src);return r.err?'':r.iso||''}
 function transactionEditPlan(t,value){
@@ -2345,7 +2347,7 @@ function transactionEditPlan(t,value){
   if(ptxt){
     const p=exactInput(ptxt,6);
     if(!Number.isFinite(p)||p<0||p>1000000000)return {error:'단가는 0 이상, 최대 소수 여섯 자리입니다.'};
-    if(p!==basePrice)edit.unitPrice=p;
+    if(p!==basePrice||(opt.priceSource&&value.priceTouched&&p!==actualPrice(L.p)))edit.unitPrice=p;
   }else if(basePrice!=null)return {error:'기존 단가를 삭제하지 말고 정확한 단가를 입력하세요. 0원은 입력할 수 있습니다.'};
   const nt=String(value.nt||'').trim(),to=t.k==='출고'?outboundDest(value.to):'',pr=t.k==='출고'?String(value.pr||'').trim():'';
   if(nt.length>1000||to.length>300||pr.length>300)return {error:'비고는 1,000자, 출고처·용도는 300자 이내로 입력하세요.'};
@@ -2377,7 +2379,7 @@ function transactionEditPlan(t,value){
   }
   return {changes:edit,preview:previews.join(' · '),amount:transactionAmount(q,edit.unitPrice??basePrice)};
 }
-function correctionDialog(t,L){
+function correctionDialog(t,L,save){
   const opt=correctionOptions(t,L),modal=$('#modal'),unit=unitOf(L),price=txPrice(t);
   const field=(lab,k,v,disabled=false,type='text',extra='')=>'<label class="f">'+esc(lab)+'<input name="'+k+'" type="'+type+'" value="'+esc(v??'')+'"'+(disabled?' disabled':'')+extra+'></label>';
   const fixed=(lab,v)=>'<div class="f"><span class="fl">'+esc(lab)+'</span><div class="note">'+esc(v||'—')+'</div></div>';
@@ -2389,23 +2391,44 @@ function correctionDialog(t,L){
     field('전표 단가 (원/'+unit+')','p',price,false,'text',' inputmode="decimal"')+
     (t.k==='입고'?field('제조일','m',L.m||'',!opt.sole,'date')+field('소비기한','e',L.e||'',!opt.sole,'date')+field('업체','v',L.v||'',!opt.identity)+field('원산지','o',L.o||'',!opt.identity)+field('브랜드','b',L.b||'',!opt.identity):field('출고처','to',outboundDest(t.to),false,'text',' maxlength="300"')+field('생산품목·용도','pr',t.pr||'',false,'text',' maxlength="300"'))+
     '<label class="f full">비고<textarea name="nt" maxlength="1000" rows="2">'+esc(t.nt||'')+'</textarea></label>'+
-    '<div class="note full">품목·상품코드·로트·단위·입출고 종류·원본 작성자/등록 시각은 고정됩니다. '+(opt.sole?'다른 전표가 없는 입고 로트만 날짜·소비기한·제조일 및 현재 로트 단가를 함께 정정할 수 있습니다. '+(opt.identity?'업체·원산지·브랜드는 연결 상품코드와 일치하는 범위만 수정 가능합니다.':'상품코드 미연결로 업체·원산지·브랜드는 고정됩니다.'):'공유 로트 정보 및 현재 로트 단가는 유지하며 이 전표만 수정합니다.')+'</div>'+
+    '<div class="note full">품목·상품코드·로트·단위·입출고 종류·원본 작성자/등록 시각은 고정됩니다. '+(opt.sole?'다른 전표가 없는 입고 로트만 날짜·소비기한·제조일 및 현재 로트 단가를 함께 정정할 수 있습니다. '+(opt.identity?'업체·원산지·브랜드는 연결 상품코드와 일치하는 범위만 수정 가능합니다.':'상품코드 미연결로 업체·원산지·브랜드는 고정됩니다.'):(opt.priceSource?'연결된 입출고 이력과 로트의 날짜·소비기한은 유지합니다. 단일 매입 원가이므로 전표 단가 수정 시 현재 잔여 재고 단가도 반영됩니다.':'공유 로트 정보 및 현재 로트 단가는 유지하며 이 전표만 수정합니다.'))+'</div>'+
     '<div class="note full" id="transactionCorrectionPreview" aria-live="polite"></div>'+
     '<label class="f full">수정 사유 (필수)<textarea name="reason" maxlength="300" rows="2" required></textarea></label>'+
     '<div class="err full" id="transactionCorrectionErr" role="alert"></div><div class="row full"><button type="button" class="btn" data-m="no">돌아가기</button><button type="submit" class="btn primary">수정 저장</button></div></form></div></div>';
   const form=modal.querySelector('form'),previous=document.activeElement,err=modal.querySelector('#transactionCorrectionErr'),preview=modal.querySelector('#transactionCorrectionPreview');
-  const read=()=>Object.fromEntries(Array.from(form.elements).filter(el=>el.name).map(el=>[el.name,el.value]));
+  let priceTouched=false;form.elements.p.addEventListener('input',()=>{priceTouched=true});
+  const read=()=>({...Object.fromEntries(Array.from(form.elements).filter(el=>el.name).map(el=>[el.name,el.value])),priceTouched});
   const update=()=>{const p=transactionEditPlan(t,read());preview.textContent=p.error||p.preview+(p.amount!=null?' · 전표 금액 '+won.format(p.amount)+'원':' · 단가 미입력');return p};
   form.addEventListener('input',update);form.addEventListener('change',update);update();
   return new Promise(res=>{
-    let doneFlag=false;
-    const done=v=>{if(doneFlag)return;doneFlag=true;modal.innerHTML='';document.removeEventListener('keydown',key,true);previous?.focus();res(v)};
+    let doneFlag=false,saving=false;
+    const done=v=>{if(doneFlag||saving)return;doneFlag=true;modal.innerHTML='';document.removeEventListener('keydown',key,true);previous?.focus();res(v)};
     const key=ev=>{if(ev.key==='Escape'){ev.stopPropagation();done(null)}};
     document.addEventListener('keydown',key,true);
     modal.querySelectorAll('[data-m="no"]').forEach(b=>b.addEventListener('click',()=>done(null)));
-    form.addEventListener('submit',ev=>{ev.preventDefault();ev.stopPropagation();const p=update(),reason=read().reason.trim();if(p.error){err.textContent=p.error;return}if(!reason||reason.length>300){err.textContent='수정 사유를 1~300자로 입력하세요.';return}done({...p,reason})});
+    form.addEventListener('submit',async ev=>{
+      ev.preventDefault();ev.stopPropagation();if(saving)return;
+      const p=update(),reason=read().reason.trim();
+      if(p.error){err.textContent=p.error;return}
+      if(!reason||reason.length>300){err.textContent='수정 사유를 1~300자로 입력하세요.';return}
+      const btn=form.querySelector('[type="submit"]');saving=true;btn.disabled=true;err.textContent='서버 저장 및 확인 중입니다.';
+      try{await save({...p,reason});saving=false;done(true)}
+      catch(e){saving=false;err.textContent=correctionFailure(e);btn.disabled=correctionNeedsReload(e);}
+    });
     form.elements.q.focus();
   });
+}
+function correctionNeedsReload(e){
+  return !['22023','22007','22008','MST01','MST03','MST05'].includes(e?.code);
+}
+function correctionFailure(e){
+  const c=e?.code||'';
+  if(['MST01','MST02','MST03','MST04','MST05','22023','22007','22008'].includes(c))return e.message;
+  if(['42501','invalid_argument','PGRST301','PGRST302'].includes(c))return '수정 권한 또는 로그인 상태를 확인하세요. 서버가 요청을 거부했습니다.';
+  if(['PGRST202','42883'].includes(c))return '서버의 전표 수정 기능이 연결되지 않았습니다. 관리자에게 오류 코드 '+c+'를 알려주세요. 재고는 변경되지 않았습니다.';
+  if(['40001','40P01','55P03'].includes(c))return '다른 재고 작업과 충돌했습니다. 새로고침 후 다시 확인하세요. 이번 수정은 저장되지 않았습니다.';
+  if(/^\d{5}$/.test(c)||/^PGRST\d{3}$/.test(c))return '서버가 수정을 거부했습니다. 오류 코드 '+c+'를 관리자에게 알려주세요. 새로고침 후 다시 확인하세요.';
+  return '저장 결과를 확정할 수 없습니다. 중복 수정을 막기 위해 새로고침 후 원장과 작업내역을 먼저 확인하세요.';
 }
 let transactionEditBusy=false;
 async function editTransaction(id){
@@ -2417,21 +2440,22 @@ async function editTransaction(id){
   const expected=JSON.parse(JSON.stringify(raw)),expectedLot=JSON.parse(JSON.stringify(rawLot));
   transactionEditBusy=true;
   try{
-    const plan=await correctionDialog(t,L);if(!plan)return;
-    if(!Object.keys(plan.changes).length)return toast('변경된 내용이 없습니다.');
-    if(!canEditTransaction(t)||JSON.stringify(st.ledDocs.get(t._doc)?.tx?.[id])!==JSON.stringify(expected)||JSON.stringify(st.lotDocs.get(L._doc)?.lots?.[L.id])!==JSON.stringify(expectedLot))return toast('기록이 변경됐습니다. 다시 확인하세요.');
-    const result=await st.db.editLedgerRecordDetails(t._doc,id,expected,expectedLot,plan.changes,plan.reason);
-    if(!result?.saved)throw Error('저장 여부를 확인하지 못했습니다.');
-    if(result.unchanged)return toast('변경된 내용이 없습니다.');
-    const doc=st.ledDocs.get(t._doc),ld=st.lotDocs.get(L._doc);
-    if(doc&&ld&&result.row&&result.lot&&JSON.stringify(doc.tx[id])===JSON.stringify(expected)&&JSON.stringify(ld.lots[L.id])===JSON.stringify(expectedLot)){
-      st.ledDocs.set(t._doc,{...doc,tx:{...doc.tx,[id]:result.row}});
-      st.lotDocs.set(L._doc,{...ld,lots:{...ld.lots,[L.id]:result.lot}});
-      recompute();refresh();
-    }
-    toast('기록 수정 완료 · 작업내역에 보관했습니다.');
-  }catch(e){
-    toast(['MST01','MST02','MST03','MST04','MST05','22023','22007','22008','42501'].includes(e?.code)?e.message:'수정 저장 결과를 확인하세요. 화면을 새로고침한 뒤 기록과 작업내역을 확인해 주세요.');
+    await correctionDialog(t,L,async plan=>{
+      if(!Object.keys(plan.changes).length){toast('변경된 내용이 없습니다.');return}
+      if(!canEditTransaction(t)||JSON.stringify(st.ledDocs.get(t._doc)?.tx?.[id])!==JSON.stringify(expected)||JSON.stringify(st.lotDocs.get(L._doc)?.lots?.[L.id])!==JSON.stringify(expectedLot)){
+        const e=Error('기록이 변경됐습니다. 새로고침 후 다시 확인하세요.');e.code='MST04';throw e;
+      }
+      const result=await st.db.editLedgerRecordDetails(t._doc,id,expected,expectedLot,plan.changes,plan.reason);
+      if(!result?.saved)throw Error('저장 여부를 확인하지 못했습니다.');
+      if(result.unchanged){toast('변경된 내용이 없습니다.');return}
+      const doc=st.ledDocs.get(t._doc),ld=st.lotDocs.get(L._doc);
+      if(result.readback!=='changed'&&doc&&ld&&result.row&&result.lot&&JSON.stringify(doc.tx[id])===JSON.stringify(expected)&&JSON.stringify(ld.lots[L.id])===JSON.stringify(expectedLot)){
+        st.ledDocs.set(t._doc,{...doc,tx:{...doc.tx,[id]:result.row}});
+        st.lotDocs.set(L._doc,{...ld,lots:{...ld.lots,[L.id]:result.lot}});
+        recompute();refresh();
+      }
+      toast(result.readback==='verified'?'기록 수정 완료 · 서버 재조회 확인했습니다.':result.readback==='changed'?'수정 저장 후 다른 변경이 확인됐습니다. 새로고침하세요.':'서버 저장 완료 · 재조회 미확인, 새로고침하여 확인하세요.');
+    });
   }finally{transactionEditBusy=false}
 }
 function workHistoryEvents(txs){

@@ -43,7 +43,7 @@
   function clampD(dt) { return new Date(dt.getFullYear(), dt.getMonth(), Math.min(dt.getDate(), dim(dt.getFullYear(), dt.getMonth()))); }
   function shiftMonth(ds, n) {
     var d = u.pd(ds), y = d.getFullYear(), mo = d.getMonth() + n;
-    return clampD(new Date(y, mo, d.getDate()));
+    return new Date(y, mo, Math.min(d.getDate(), dim(y, mo)));
   }
   function lunar(d, full) {
     try {
@@ -494,7 +494,7 @@
     var d = u.pd(S.sel);
     if (ST.view === "week") { setDate(u.add(d, 7 * dir)); return; }
     if (ST.view === "day") { setDate(u.add(d, dir)); return; }
-    if (ST.view === "year") { setDate(new Date(d.getFullYear() + dir, d.getMonth(), d.getDate())); return; }
+    if (ST.view === "year") { setDate(shiftMonth(S.sel, 12 * dir)); return; }
     stepMonth(dir);
   }
 

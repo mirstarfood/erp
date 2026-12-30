@@ -301,6 +301,7 @@
       (M.all_day ? "" : '<label class="f s2 cv-time">시작 시간<select name="st">' + timeOpts(M.st) + '</select></label><label class="f s2 cv-time">끝 시간<select name="et">' + timeOpts(M.et) + "</select></label>") +
       '<div class="f s6 cv-category"><span class="fl">분류</span><div class="cv-cats">' + K.CATS.map(function (c) { return '<button type="button" class="c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + c[1] + "</button>"; }).join("") + "</div></div>" +
       '<label class="f s3 cv-rem">미리 알림<select name="remind">' + rems.map(function (o) { return '<option value="' + o[0] + '"' + (String(M.remind) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      (isT2 ? '<div class="s12">' + K.alarmControls() + "</div>" : "") +
       (isT2 ? "" : '<div class="f s3 cv-share"><span class="fl">공개 범위</span><div class="' + seg2 + '"><button type="button" data-cv="shared" data-v="0" aria-pressed="' + !M.shared + '">나만 보기</button><button type="button" data-cv="shared" data-v="1" aria-pressed="' + !!M.shared + '">전체 공개</button></div></div>') +
       '<label class="f s12">' + (isT2 ? "자세한 내용" : "메모") + ' <span class="h">(선택)</span><textarea name="memo" rows="5" maxlength="4000">' + E(M.memo) + "</textarea></label>" +
       '<div class="err s12" id="cvErr" role="alert"></div>' +
@@ -475,6 +476,7 @@
         (M.all_day ? "" : '<label class="f">시작 시간<select name="st">' + timeOpts(M.st) + '</select></label><label class="f">끝 시간<select name="et">' + timeOpts(M.et) + "</select></label>") +
         '<div class="f full"><span class="fl">분류</span><div class="cv-cats">' + K.CATS.map(function (c) { return '<button type="button" class="c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + c[1] + "</button>"; }).join("") + "</div></div>" +
         '<label class="f">미리 알림<select name="remind">' + rems.map(function (o) { return '<option value="' + o[0] + '"' + (String(M.remind) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+        (isT2 ? '<div class="full">' + K.alarmControls() + "</div>" : "") +
         (isT2 ? "<div></div>" : '<div class="f"><span class="fl">공개 범위</span><div class="' + seg2 + '"><button type="button" data-cv="shared" data-v="0" aria-pressed="' + !M.shared + '">나만 보기</button><button type="button" data-cv="shared" data-v="1" aria-pressed="' + !!M.shared + '">전체 공개</button></div></div>') +
         '<label class="f full">' + (isT2 ? "자세한 내용" : "메모") + ' <span class="h">(선택)</span><textarea name="memo" rows="4" maxlength="4000">' + E(M.memo) + "</textarea></label>" +
         '<div class="err full" id="cvErr" role="alert"></div>' +
@@ -500,9 +502,9 @@
   document.addEventListener("change", function (ev) {
     var t = ev.target; if (!t || t.name !== "st" || !t.form || t.form.id !== "cvForm") return;
     var et = t.form.elements.et; if (!et) return;
-    var a = String(t.value).split(":"), mm = Math.min(23 * 60 + 30, (+a[0]) * 60 + (+a[1] || 0) + 60);
+    var a = String(t.value).split(":"), mm = Math.min(et.type === "time" ? 23 * 60 + 59 : 23 * 60 + 30, (+a[0]) * 60 + (+a[1] || 0) + 60);
     var v = (mm < 600 ? "0" : "") + Math.floor(mm / 60) + ":" + (mm % 60 < 10 ? "0" : "") + (mm % 60);
-    if (![].some.call(et.options, function (o) { return o.value === v; })) { var o = document.createElement("option"); o.value = v; o.textContent = v; et.insertBefore(o, et.firstChild); }
+    if (et.options && ![].some.call(et.options, function (o) { return o.value === v; })) { var o = document.createElement("option"); o.value = v; o.textContent = v; et.insertBefore(o, et.firstChild); }
     et.value = v;
     if (K.S && K.S.sheet) { K.S.sheet.st = t.value; K.S.sheet.et = v; }
   });

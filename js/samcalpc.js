@@ -81,7 +81,7 @@
         (b.getMonth() !== a.getMonth() ? (b.getMonth() + 1) + "월 " : "") + b.getDate() + "일";
     }
     if (ST.view === "day") return u.longD(u.ymd(d));
-    return (c.getFullYear() === cy ? "" : c.getFullYear() + "년 ") + (c.getMonth() + 1) + "월";
+    return c.getFullYear() + "년 " + (c.getMonth() + 1) + "월";
   }
   var VIEWS = [["year", "년"], ["month", "월"], ["week", "주"], ["day", "일"], ["agenda", "일정"]];
   function header() {
@@ -109,7 +109,7 @@
   /* ---------- 사이드바 ---------- */
   function miniCal() {
     var c = u.pd(S.cur), y = c.getFullYear(), mo = c.getMonth(), first = gridStart(y, mo), h = "";
-    h += '<div class="sp-mini"><div class="sp-minihead"><b>' + (y === new Date().getFullYear() ? "" : y + "년 ") + (mo + 1) + "월</b>" +
+    h += '<div class="sp-mini"><div class="sp-minihead"><b>' + y + "년 " + (mo + 1) + "월</b>" +
       '<div class="sp-mininav"><button type="button" class="sp-ib xs" data-pcp="prev" aria-label="이전 달">' + IC.prev + '</button>' +
       '<button type="button" class="sp-ib xs" data-pcp="next" aria-label="다음 달">' + IC.next + '</button></div></div>' +
       '<div class="sp-minigrid">' + WD.map(function (w, i) { return '<span class="sp-miniwd' + (i === 0 ? " sun" : i === 6 ? " sat" : "") + '">' + w + "</span>"; }).join("");
@@ -143,7 +143,7 @@
   }
   function side() {
     return '<aside class="sp-side">' +
-      '<button type="button" class="sp-addmain" data-cv="new" data-v="' + S.sel + '" data-h="9">' + IC.plus + "새 일정 추가</button>" +
+      '<button type="button" class="sp-addmain" data-cv="new" data-v="' + S.sel + '" data-h="9">' + IC.plus + "일정 추가</button>" +
       '<button type="button" class="sp-addtask" data-cv="newtask" data-v="' + S.sel + '">' + IC.send + "업무공지</button>" +
       miniCal() +
       '<div class="sp-cats"><div class="sp-sec">내 캘린더</div>' +
@@ -155,7 +155,7 @@
       '<div class="sp-opt"><span>보기 범위</span><select data-cvf="filt" aria-label="보기 범위">' +
       K.FILTS.map(function (f) { return '<option value="' + f[0] + '"' + (S.filt === f[0] ? " selected" : "") + ">" + f[1] + "</option>"; }).join("") + "</select></div>" +
       '<div class="sp-opt"><span>소비기한·월마감</span><label class="sp-sw sm"><input type="checkbox" data-cvf="erp"' + (S.erp ? " checked" : "") + ' aria-label="소비기한·월마감 표시"><i></i></label></div>' +
-      "</div>" +
+      K.alarmControls() + "</div>" +
       sumHtml() +
       "</aside>";
   }
@@ -313,7 +313,7 @@
       "</div></div>" : "";
     var dates = '<div class="sp-dates' + (isT ? " one" : "") + '"><div class="sp-dcol">' +
       '<input type="date" name="sd" value="' + E(M.sd) + '" aria-label="' + (isT ? "기한" : "시작일") + '">' +
-      (M.all_day ? "" : '<select name="st" aria-label="시작 시간">' + timeOpts(M.st) + "</select>") + "</div>" +
+      (M.all_day ? "" : isT ? '<div class="cv-task-time"><label>시작 시간<input type="time" name="st" value="' + E(M.st) + '" required></label><label>종료 시간<input type="time" name="et" value="' + E(M.et) + '" required></label></div>' : '<select name="st" aria-label="시작 시간">' + timeOpts(M.st) + "</select>") + "</div>" +
       (isT ? "" : '<span class="sp-arrow">→</span><div class="sp-dcol"><input type="date" name="ed" value="' + E(M.ed) + '" aria-label="종료일">' +
         (M.all_day ? "" : '<select name="et" aria-label="끝 시간">' + timeOpts(M.et) + "</select>") + "</div>") + "</div>";
     return '<div class="sp-back" data-cv="cancel" aria-hidden="true"></div>' +
@@ -327,6 +327,7 @@
       '<div class="sp-field sp-row2"><span class="sp-fl">하루 종일</span><label class="sp-sw"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + ' aria-label="하루 종일"><i></i></label></div>' +
       dates +
       '<div class="sp-field sp-row2"><span class="sp-fl">미리 알림</span><select name="remind" aria-label="미리 알림">' + remOpts(M) + "</select></div>" +
+      (isT ? K.alarmControls() : "") +
       share + ppl +
       '<div class="sp-field"><span class="sp-fl">메모</span><textarea name="memo" rows="3" maxlength="4000" placeholder="메모를 남겨 두세요">' + E(M.memo) + "</textarea></div>" +
       '<div class="sp-err" id="cvErr" role="alert"></div>' +

@@ -355,7 +355,7 @@
       '<div class="sp-dtitle"><i class="sp-bar"></i><h3>' + E(e.title) + "</h3>" +
       (isT ? '<em class="sp-tk">' + E(kind) + "</em>" : "") + (m.isDone(e) ? '<em class="sp-st s-done">완료</em>' : "") + "</div>" +
       '<p class="sp-dwhen">' + E(m.whenText(e)) + "</p>" +
-      '<div class="sp-dtags"><span class="sp-cat2 c-' + E(K.categoryColor(e.color)) + '"><i></i>' + E(K.CATN[e.color] || "일반") + "</span>" +
+      '<div class="sp-dtags"><span class="sp-cat2 c-' + E(K.categoryColor(e.color)) + '"><i></i>' + E(K.CATN[K.categoryColor(e.color)]) + "</span>" +
       '<span>' + E(isT ? "작성자 " + (S.uname[e.owner] || "?") : "") + "</span>" +
       '<span>' + E(rem) + "</span></div>" +
       tos +

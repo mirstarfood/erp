@@ -25,7 +25,7 @@
   function phone() { return window.matchMedia("(max-width:759px)").matches; }
   function empty(t) { return '<p class="' + "dempty" + '">' + t + "</p>"; }
   function stChip(s) { return s ? '<span class="cv-st s-' + s + '">' + K.STN[s] + "</span>" : ""; }
-  function catTag(c) { return '<span class="cv-cat c-' + E(K.categoryColor(c)) + '"><i></i>' + E(K.CATN[c] || "일반") + "</span>"; }
+  function catTag(c) { return '<span class="cv-cat c-' + E(K.categoryColor(c)) + '"><i></i>' + E(K.CATN[K.categoryColor(c)]) + "</span>"; }
   function pushBar() {
     var s = K.pushState();
     if (s === "on" || (s !== "off" && localStorage.getItem("erp.cv.pushhide") === "1")) return "";

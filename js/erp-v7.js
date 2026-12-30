@@ -126,7 +126,12 @@
     arr.forEach(function (L) {
       var s = lotStock(L), un = unitOf(L), p = actualPrice(L.p);
       var list = ws.filter(function (w) { return Math.abs(s[w]) > 1e-9; });
-      if (!list.length) list = [storeOf(L) === "R" ? "R" : "F"];
+      if (!list.length) {
+        // 재고 0 포함에서도 선택하지 않은 창고의 잔량이 표/합계에 섞이지 않도록 합니다.
+        var prefer = storeOf(L) === "R" ? "R" : "F";
+        var fallback = ws.includes(prefer) ? prefer : ws.find(function (w) { return w === "F" || w === "R"; }) || ws[0];
+        list = fallback ? [fallback] : [];
+      }
       list.forEach(function (w) {
         var v = qtyDelta3(s[w] || 0), amt = stockAmount(v, p);
         nRow++; sumW += v;
@@ -156,7 +161,13 @@
       cell("r", nPrice ? nPrice + "행" : "") +
       cell("r", nPrice ? "<b>" + stockMoney.format(sumA) + "</b>원" : '<span class="v7m">단가 미등록</span>') +
       cell("", "") + "</tr></tfoot>";
-    return '<div class="v7wrap hstock"><table class="v7t raw">' + HEAD_M[0] + HEAD_M[1] + "<tbody>" + rows.join("") + "</tbody>" + foot + "</table></div>";
+    var room = rawRoomTotals(arr, ws);
+    var summary = '<section class="sum1" aria-label="조회 조건별 원료육 총재고" aria-live="polite" style="flex:none;background:#f1f6fd;border:1px solid #d9e4f5;border-radius:4px;padding:9px 12px;margin:0 0 10px">' +
+      '<span>조회 총재고 <b>' + kg(qtyDelta3(sumW)) + ' kg</b></span>' +
+      '<span>냉동고 <b>' + rawRoomQty(room.F, room.selectedF) + '</b></span>' +
+      '<span>냉장고 <b>' + rawRoomQty(room.R, room.selectedR) + '</b></span>' +
+      '</section>';
+    return summary + '<div class="v7wrap hstock"><table class="v7t raw">' + HEAD_M[0] + HEAD_M[1] + "<tbody>" + rows.join("") + "</tbody>" + foot + "</table></div>";
   }
 
   /* ---------------------------------------------------------------- 재고현황: 완제품·부재료·부자재 */

@@ -6,6 +6,13 @@
 .c-red{--c:#D93A3A;--cs:#FCEAEA;--ct:#A82424}
 .c-gray{--c:#6B7280;--cs:#EEF0F3;--ct:#4B5361}
 
+/* 날짜 막대와 같은 분류색을 쓰는 캘린더 전용 안내 */
+.sam .cv-calendar-legend,.sampc .cv-calendar-legend{display:flex;flex:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;padding:3px 8px 5px;font-size:12px;font-weight:600;line-height:1.4}
+.cv-calendar-legend>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cv-calendar-legend>span>i{display:block;width:13px;height:4px;border-radius:99px;background:var(--c);flex:none}
+.sampc .cv-calendar-legend{background:var(--sp-surface);border-bottom:1px solid var(--sp-border);padding:5px 8px}
+@media(max-width:340px){.sam .cv-calendar-legend{gap:4px 9px;font-size:11px}}
+
 /* 알림 안내 */
 .cv-note{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;border:1px solid #F1DDB4;border-radius:8px;background:#FFF8EB;color:#7A4A00;font-size:13.5px}
 .cv-note.n-denied,.cv-note.n-none{border-color:#F0C9C9;background:#FDF1F1;color:#8A1F1F}

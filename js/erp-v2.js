@@ -994,13 +994,13 @@
   }
   function ledKind() {
     const f = (st.ui.ledger.f || {}).k || [];
-    return f.length === 1 ? f[0] : f.length === 2 && f.indexOf("해동") >= 0 && f.indexOf("재냉동") >= 0 ? "이동" : "";
+    return f.length === 1 ? f[0] : "";
   }
   function kindSeg() {
     const cur = ledKind();
     return (
       '<div class="seg2 led-kseg" role="group" aria-label="기록 종류">' +
-      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["이동", "이동"], ["조정", "조정"], ["폐기", "폐기"]]
+      [["", "전체"], ["입고", "입고"], ["출고", "출고"], ["해동", "해동"], ["조정", "조정"], ["폐기", "폐기"]]
         .map((o) => '<button type="button" data-qact="kind" data-v="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + "</button>")
         .join("") +
       "</div>"
@@ -2245,7 +2245,6 @@
       const v = el.dataset.v;
       u.f = u.f || {};
       if (!v) delete u.f.k;
-      else if (v === "이동") u.f.k = ["해동", "재냉동"];
       else u.f.k = [v];
       u.limit = 150;
       updateLedger();

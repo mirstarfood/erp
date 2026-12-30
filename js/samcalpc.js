@@ -436,6 +436,9 @@
   function shell() {
     return '<div class="sampc' + (ST.dark ? " dark" : "") + (sideOpen() ? "" : " side-off") + '" id="samPC">' +
       header() +
+      '<div class="cv-calendar-legend" role="group" aria-label="일정 색상 안내">' +
+      K.CATS.map(function (c) { return '<span class="c-' + E(c[0]) + '"><i aria-hidden="true"></i>' + E(c[1]) + '</span>'; }).join("") +
+      '</div>' +
       '<div class="sp-body">' + side() + '<div class="sp-main"><div class="sp-stage" id="spStage">' + stage() + "</div></div></div></div>";
   }
   function syncView() {

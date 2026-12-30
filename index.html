@@ -3786,11 +3786,24 @@ function mobileStockMoney(o){
  if(!o.priced&&o.missing)return '단가 미입력';
  return stockMoney.format(o.amount)+'원'+(o.missing?' (일부)':'');
 }
+/* 원료육 조회 조건과 창고 선택이 반영된 중량 합계. 동일 로트의 냉동/냉장 잔량은 각각 한 번만 더합니다. */
+function rawRoomTotals(lots,ws){
+ const room={F:0,R:0};
+ for(const L of lots){
+  const q=lotStock(L);
+  for(const w of ['F','R'])if(ws.includes(w))room[w]+=qtyDelta3(q[w]||0);
+ }
+ return {F:qtyDelta3(room.F),R:qtyDelta3(room.R),selectedF:ws.includes('F'),selectedR:ws.includes('R')};
+}
+function rawRoomQty(value,selected){
+ return selected?kg(value)+' kg':'— (필터 제외)';
+}
 function mobileStockSummary(lots,val){
- const o=mobileStockValue(lots,val);
+ const o=mobileStockValue(lots,val),room=rawRoomTotals(lots,stockWs());
  return '<section class="mobile-stock-value" aria-label="조회 조건별 원료육 재고 요약" style="width:100%;box-sizing:border-box;margin:5px 0 8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px">'+
  '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>총재고중량 <b style="color:#123a78">'+kg(o.q)+' kg</b></span>'+
  '<span>재고금액 <b style="color:#123a78">'+esc(mobileStockMoney(o))+'</b></span></div>'+
+ '<div style="display:flex;gap:8px 18px;flex-wrap:wrap;margin-top:6px"><span>냉동고 <b>'+rawRoomQty(room.F,room.selectedF)+'</b></span><span>냉장고 <b>'+rawRoomQty(room.R,room.selectedR)+'</b></span></div>'+
  '<small style="display:block;margin-top:4px;color:#4b5563">현재 검색·창고·필터 기준'+(o.missing?' · 단가 미입력 '+o.missing+'개 로트 ('+kg(o.missingQty)+' kg) 금액 제외':' · 단가 입력된 로트 기준')+'</small></section>';
 }
 function mobileProductMoney(lots,val){
@@ -4467,7 +4480,7 @@ connect();
 <script src="js/erp-count.js?v=add_io1229"></script>
 <script src="js/erp-cats.js?v=add_io1229"></script>
 <script src="js/erp-nav7.js?v=thawonly1230"></script>
-<script src="js/erp-v7.js?v=thawonly1230"></script>
+<script src="js/erp-v7.js?v=stockrooms1230"></script>
 <script src="js/erp-parcel.js?v=add_io1229"></script>
 <script src="js/erp-analysis.js?v=analysis1229readback"></script>
 </body>

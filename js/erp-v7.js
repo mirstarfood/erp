@@ -311,11 +311,11 @@
   function kcell(k) {
     return '<span class="kk ' + kcls(k) + '">' + esc(k) + "</span>";
   }
-  function inOut(k, q, unit) {
-    return '<span class="' + (q > 0 ? "pos" : "neg") + '">' + sgn(q) + "</span>" + (unit && unit !== "kg" ? '<span class="v7unit">' + esc(unit) + "</span>" : "");
+  function inOut(t, unit) {
+    return '<span class="' + displayTxQtyClass(t) + '">' + displayTxQty(t) + "</span>" + (unit && unit !== "kg" ? '<span class="v7unit">' + esc(unit) + "</span>" : "");
   }
   function destOf(t) {
-    return [t.k === "출고" ? outboundDest(t.to) : "", S(t.pr)].filter(Boolean).join(" · ");
+    return [movementNote(t), t.k === "출고" ? outboundDest(t.to) : "", S(t.pr)].filter(Boolean).join(" · ");
   }
   function noteOfTx(t) {
     return [t.dr ? "폐기 사유: " + S(t.dr) : "", S(t.nt), t.vd ? "취소" : ""].filter(Boolean).join(" · ");
@@ -337,7 +337,7 @@
         cell("", L.i ? esc(fd(L.i)) : v7m()) +
         cell("", expDate(L, "없음")) +
         cell("c", expDday(L)) +
-        cell("r", inOut(k, t.q, un)) +
+        cell("r", inOut(t, un)) +
         cell("r", ledgerAfterHtml(t,false)) +
         cell("", esc(destOf(t)), destOf(t)) +
         cell("", esc(noteOfTx(t)), noteOfTx(t)) +
@@ -360,7 +360,7 @@
         cell("c", esc(un)) +
         cell("", mgfCell(L)) +
         cell("", expDate(L, "없음")) +
-        cell("r", inOut(kindOf(t), t.q, "")) +
+        cell("r", inOut(t, "")) +
         cell("r", ledgerAfterHtml(t,false)) +
         cell("", esc(destOf(t)), destOf(t)) +
         cell("", esc(noteOfTx(t)), noteOfTx(t)) +
@@ -384,7 +384,7 @@
         cell("", who ? esc(who) : v7m(), who) +
         cell("", c === "M" ? (L.i ? esc(fd(L.i)) : v7m()) : mgfCell(L), c === "M" ? "입고일" : "제조일") +
         cell("", expDate(L, "없음")) +
-        cell("r", inOut(kindOf(t), t.q, un)) +
+        cell("r", inOut(t, un)) +
         cell("r", ledgerAfterHtml(t,false)) +
         cell("", esc([destOf(t), noteOfTx(t)].filter(Boolean).join(" · "))) +
         "</tr>");
@@ -693,9 +693,10 @@
   function ledgerActsHtml() {
     var t = txOf(selTx), L = t ? st.lots.get(t.l) : null;
     var nm = t ? [fd(t.d), kindOf(t), L ? S(L.n) : ""].filter(Boolean).join(" · ") : "행을 먼저 고르세요";
-    var canVoid = !!(t && !t.vd && !locked(t.d) && st.canWrite !== false);
+    var canVoid = !!(t && !t.vd && movementCanVoid(t) && !locked(t.d) && st.canWrite !== false);
     var why = !t ? "기록을 먼저 고르세요"
       : t.vd ? "이미 취소된 기록입니다"
+      : !movementCanVoid(t) ? "연결 확인이 필요한 이동 기록입니다"
       : locked(t.d) ? "마감된 달의 기록은 취소할 수 없습니다"
       : "이 기록을 취소합니다 (사유 입력)";
     return '<span class="v7pick' + (t ? "" : " none") + '" title="' +

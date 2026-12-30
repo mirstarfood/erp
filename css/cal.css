@@ -554,3 +554,18 @@ main:has(> .cv-ref){max-width:none;background:#F1F3F8}
  .cv-ref-empty>span{font-size:13px}
  .cv-ref-extra .cv-leg{flex-basis:100%;justify-content:flex-start}
 }
+
+/* Calendar alarm controls, scoped to the calendar UI. */
+.cv-alarm-settings{display:flex;flex-direction:column;gap:8px;margin:8px 0;padding:10px;border:1px solid var(--sp-border,var(--line,#dbe2ea));border-radius:12px;font-size:13px;min-width:0;max-width:100%}
+.cv-alarm-settings small{font-size:12px;line-height:1.4;opacity:.82}
+.cv-alarm-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cv-alarm-buttons>button,.cv-alarm-popup>button{font:inherit;cursor:pointer;border:1px solid #94a3b8;border-radius:8px;background:transparent;color:inherit;padding:7px 9px}
+.cv-alarm-buttons>button[aria-pressed="true"]{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.cv-task-time{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.cv-task-time label{display:flex;flex:1 1 84px;flex-direction:column;gap:4px;text-align:left;font-size:13px;min-width:0}
+.cv-task-time input{width:100%;min-width:0;box-sizing:border-box;color:inherit;background:transparent;border:1px solid #94a3b8;border-radius:9px;font:inherit;padding:8px}
+#cvAlarmPopup{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;max-width:min(390px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+.cv-alarm-popup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 14px;border-radius:12px;border:1px solid #94a3b8;background:#fff;color:#172033;box-shadow:0 8px 24px #17203336;overflow-wrap:anywhere}
+.cv-alarm-popup>button{grid-column:2;grid-row:1 / span 2;align-self:start}
+.cv-alarm-popup>div{grid-column:1;font-size:13px;white-space:pre-line}
+:root[data-theme="dark"] .cv-alarm-popup{background:#243247;color:#eaf0f8}

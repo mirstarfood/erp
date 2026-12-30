@@ -55,7 +55,7 @@
   }
 
   /* ---------- 일정 고르기 ---------- */
-  function catOn(c) { return ST.cats[c] !== false; }
+  function catOn(c) { return ST.cats[K.categoryColor(c)] !== false; }
   function matchQ(e) {
     var q = ST.q.trim().toLowerCase(); if (!q) return true;
     return String(e.title || "").toLowerCase().indexOf(q) >= 0 || String(e.memo || "").toLowerCase().indexOf(q) >= 0;
@@ -129,7 +129,7 @@
     if (!S.loaded) h += '<p class="sp-none">불러오는 중입니다.</p>';
     else if (!evs.length) h += '<p class="sp-none">일정이 없습니다.</p>';
     else h += evs.map(function (e) {
-      return '<button type="button" class="sp-sumrow c-' + E(e.color || "blue") + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '">' +
+      return '<button type="button" class="sp-sumrow c-' + E(K.categoryColor(e.color)) + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '">' +
         '<i class="sp-bar"></i><span class="sp-sumt">' + E(e.title) + '</span>' +
         '<em>' + E(e.all_day ? "종일" : u.hm(new Date(e.start_at))) + "</em></button>";
     }).join("");
@@ -163,7 +163,7 @@
   /* ---------- 월간 ---------- */
   function pill(e, ds) {
     var timed = !e.all_day && !m.multi(e), start = m.evS(e) === ds;
-    return '<button type="button" class="sp-pill c-' + E(e.color || "blue") + (timed ? " timed" : "") + (m.isDone(e) ? " done" : "") + (e.kind === "task" ? " task" : "") +
+    return '<button type="button" class="sp-pill c-' + E(K.categoryColor(e.color)) + (timed ? " timed" : "") + (m.isDone(e) ? " done" : "") + (e.kind === "task" ? " task" : "") +
       '" data-cv="open" data-id="' + E(e.id) + '" title="' + E(e.title + " · " + m.whenText(e)) + '">' +
       '<i class="sp-bar"></i>' + (timed && start ? '<span class="sp-time">' + u.hm(new Date(e.start_at)) + "</span>" : "") +
       (e.kind === "task" ? '<span class="sp-tk">업무</span>' : "") + '<span class="sp-tt">' + E(e.title) + "</span></button>";
@@ -221,7 +221,7 @@
         var top = s.getHours() * 60 + s.getMinutes();
         var bot = (u.ymd(t) === ds) ? t.getHours() * 60 + t.getMinutes() : 1440;
         var hgt = Math.max(26, bot - top);
-        return '<button type="button" class="sp-block c-' + E(e.color || "blue") + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '" style="top:' + top + "px;height:" + hgt + 'px" title="' + E(e.title + " · " + m.whenText(e)) + '">' +
+        return '<button type="button" class="sp-block c-' + E(K.categoryColor(e.color)) + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '" style="top:' + top + "px;height:" + hgt + 'px" title="' + E(e.title + " · " + m.whenText(e)) + '">' +
           "<b>" + E(e.title) + "</b><small>" + u.hm(s) + " – " + u.hm(t) + "</small></button>";
       }).join("");
       cols += '<div class="sp-tcol">' + slots + blocks + (ds === T ? '<div class="sp-now" style="top:' + nowMin + 'px"><i></i></div>' : "") + "</div>";
@@ -267,7 +267,7 @@
       h += '<div class="sp-aggroup"><div class="sp-agdate"><b>' + (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + WD[d.getDay()] + ")</b>" +
         '<span>' + (hol ? E(hol) : ST.lunar ? E(lunar(d, true)) : "") + "</span></div><div class=\"sp-aglist\">";
       groups[ds].forEach(function (e) {
-        h += '<button type="button" class="sp-agitem c-' + E(e.color || "blue") + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '">' +
+        h += '<button type="button" class="sp-agitem c-' + E(K.categoryColor(e.color)) + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '">' +
           '<i class="sp-bar"></i><span class="sp-agt"><b>' + E(e.title) + "</b><small>" + E(m.whenText(e)) +
           (m.whoText(e) ? " · " + E(m.whoText(e)) : "") + "</small></span>" +
           (e.kind === "task" ? '<em class="sp-tk">업무</em>' : "") + "</button>";
@@ -300,7 +300,7 @@
     var isT = M.kind === "task", others = (S.users || []).filter(function (x) { return x.id !== S.me; });
     var ttl = M.id ? (isT ? "업무 수정" : "일정 수정") : (isT ? "업무 전달" : "일정 추가");
     var cats = K.CATS.map(function (c) {
-      return '<button type="button" class="sp-cchip c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (M.cat === c[0]) + '"><i></i>' + E(c[1]) + "</button>";
+      return '<button type="button" class="sp-cchip c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + E(c[1]) + "</button>";
     }).join("");
     var kind = M.id ? "" : '<div class="sp-kind">' + [["event", "내 일정"], ["task", "업무 전달"]].map(function (o) {
       return '<button type="button" data-cv="kind" data-v="' + o[0] + '" aria-pressed="' + (M.kind === o[0]) + '">' + o[1] + "</button>";
@@ -322,7 +322,7 @@
       '<div class="sp-mbody">' +
       kind +
       '<div class="sp-trow"><input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT ? "업무 내용" : "제목") + '" aria-label="제목">' +
-      '<button type="button" class="sp-dotbtn c-' + E(M.cat) + '" data-pcp="colors" aria-label="색상·분류"></button></div>' +
+      '<button type="button" class="sp-dotbtn c-' + E(K.categoryColor(M.cat)) + '" data-pcp="colors" aria-label="색상·분류"></button></div>' +
       '<div class="sp-colors" id="spColors"' + (ST.colorOpen ? "" : " hidden") + ">" + cats + "</div>" +
       '<div class="sp-field sp-row2"><span class="sp-fl">하루 종일</span><label class="sp-sw"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + ' aria-label="하루 종일"><i></i></label></div>' +
       dates +
@@ -348,13 +348,13 @@
       return '<span class="sp-st s-' + t.status + '">' + E(S.uname[t.user_id] || "?") + " · " + K.STN[t.status] + "</span>";
     }).join("") + "</div></div>" : "";
     return '<div class="sp-back" data-cv="back" aria-hidden="true"></div>' +
-      '<div class="sp-wrap"><div class="sp-modal sp-detail c-' + E(e.color || "blue") + '">' +
+      '<div class="sp-wrap"><div class="sp-modal sp-detail c-' + E(K.categoryColor(e.color)) + '">' +
       head +
       '<div class="sp-mbody">' +
       '<div class="sp-dtitle"><i class="sp-bar"></i><h3>' + E(e.title) + "</h3>" +
       (isT ? '<em class="sp-tk">' + E(kind) + "</em>" : "") + (m.isDone(e) ? '<em class="sp-st s-done">완료</em>' : "") + "</div>" +
       '<p class="sp-dwhen">' + E(m.whenText(e)) + "</p>" +
-      '<div class="sp-dtags"><span class="sp-cat2 c-' + E(e.color || "blue") + '"><i></i>' + E(K.CATN[e.color] || "일반") + "</span>" +
+      '<div class="sp-dtags"><span class="sp-cat2 c-' + E(K.categoryColor(e.color)) + '"><i></i>' + E(K.CATN[e.color] || "일반") + "</span>" +
       '<span>' + E(isT ? "작성자 " + (S.uname[e.owner] || "?") : "") + "</span>" +
       '<span>' + E(rem) + "</span></div>" +
       tos +

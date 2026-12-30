@@ -25,7 +25,7 @@
   function phone() { return window.matchMedia("(max-width:759px)").matches; }
   function empty(t) { return '<p class="' + "dempty" + '">' + t + "</p>"; }
   function stChip(s) { return s ? '<span class="cv-st s-' + s + '">' + K.STN[s] + "</span>" : ""; }
-  function catTag(c) { return '<span class="cv-cat c-' + E(c) + '"><i></i>' + E(K.CATN[c] || "일반") + "</span>"; }
+  function catTag(c) { return '<span class="cv-cat c-' + E(K.categoryColor(c)) + '"><i></i>' + E(K.CATN[c] || "일반") + "</span>"; }
   function pushBar() {
     var s = K.pushState();
     if (s === "on" || (s !== "off" && localStorage.getItem("erp.cv.pushhide") === "1")) return "";
@@ -45,7 +45,7 @@
     var r = m.role(e), sst = m.statusOf(e), done = m.isDone(e), who = m.whoText(e);
     var act = r === "recv" && !done ? '<button type="button" class="' + bt("sm") + ' cv-done" data-cv="status" data-v="done" data-id="' + e.id + '">' + I.check + "완료</button>" : "";
     var memo = e.memo ? (full ? '<span class="cv-memo">' + E(e.memo) + "</span>" : '<span class="cv-memo1">' + E(e.memo.split("\n")[0]) + "</span>") : "";
-    return '<div class="cv-item c-' + E(e.color) + (done ? " is-done" : "") + (r === "recv" && sst === "new" ? " is-new" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
+    return '<div class="cv-item c-' + E(K.categoryColor(e.color)) + (done ? " is-done" : "") + (r === "recv" && sst === "new" ? " is-new" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
       '<i class="cv-bar2"></i><span class="cv-it"><span class="cv-t1">' + (e.kind === "task" ? '<span class="cv-tk">' + (r === "recv" ? "받은 업무" : "보낸 업무") + "</span>" : "") + "<b>" + E(e.title) + "</b></span>" +
       "<small>" + E(m.timeOn(e, d)) + (who ? " · " + E(who) : "") + "</small>" + memo + "</span>" +
       '<span class="cv-ia">' + (e.kind === "task" ? stChip(sst) : "") + act + "</span></div>";
@@ -86,7 +86,7 @@
       }
       L.bars.forEach(function (b) {
         var e = b.e, timed = !e.all_day && !m.multi(e), r = m.role(e);
-        row += '<button type="button" class="cv-ev c-' + E(e.color) + (timed ? " is-timed" : "") + (b.cl ? " is-cl" : "") + (b.cr ? " is-cr" : "") + (m.isDone(e) ? " is-done" : "") + (r === "recv" && m.statusOf(e) === "new" ? " is-new" : "") + '" style="grid-column:' + (b.s + 1) + " / span " + b.n + ";grid-row:" + (b.lane + 2) + '" data-cv="open" data-id="' + e.id + '" title="' + E(e.title + " · " + m.whenText(e)) + '">' +
+        row += '<button type="button" class="cv-ev c-' + E(K.categoryColor(e.color)) + (timed ? " is-timed" : "") + (b.cl ? " is-cl" : "") + (b.cr ? " is-cr" : "") + (m.isDone(e) ? " is-done" : "") + (r === "recv" && m.statusOf(e) === "new" ? " is-new" : "") + '" style="grid-column:' + (b.s + 1) + " / span " + b.n + ";grid-row:" + (b.lane + 2) + '" data-cv="open" data-id="' + e.id + '" title="' + E(e.title + " · " + m.whenText(e)) + '">' +
           (timed ? '<i></i><span class="cv-tm">' + u.hm(new Date(e.start_at)) + "</span>" : "") + (e.kind === "task" ? '<span class="cv-tk">업무</span>' : "") + "<span>" + E(e.title) + "</span></button>";
       });
       L.more.forEach(function (n, k) { if (n) { var d2 = u.ymd(u.add(ws, k)); row += '<button type="button" class="cv-more" style="grid-column:' + (k + 1) + ";grid-row:" + (maxL + 2) + '" data-cv="day" data-v="' + d2 + '">+' + n + (ph2 ? "" : "개 더") + "</button>"; } });
@@ -128,7 +128,7 @@
   }
   function dayRow(e, d) {
     var r = m.role(e);
-    return '<div class="cv-dtr c-' + E(e.color) + (m.isDone(e) ? " is-done" : "") + (r === "recv" && m.statusOf(e) === "new" ? " is-new" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
+    return '<div class="cv-dtr c-' + E(K.categoryColor(e.color)) + (m.isDone(e) ? " is-done" : "") + (r === "recv" && m.statusOf(e) === "new" ? " is-new" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
       '<span class="cv-c-tm">' + E(m.timeOn(e, d)) + "</span>" +
       '<span class="cv-c-cat">' + catTag(e.color) + "</span>" +
       '<span class="cv-c-tt"><span class="cv-t1">' + (e.kind === "task" ? '<span class="cv-tk">' + (r === "recv" ? "받은 업무" : "보낸 업무") + "</span>" : "") + "<b>" + E(e.title) + "</b></span>" + (e.memo ? '<small>' + E(e.memo) + "</small>" : "") + "</span>" +
@@ -200,7 +200,7 @@
       var date = u.ymd(u.add(rg[0],i)), dd = u.pd(date), hol = K.HOL[date], mk = marks[date], es = m.dayEvents(date);
       var cls = "cv-ref-cell" + (date.slice(0,7)!==cm ? " is-out" : "") + (date===d ? " is-sel" : "") + (date===today ? " is-today" : "") + (es.length ? " has-events" : "");
       grid += '<div class="' + cls + '"><button type="button" class="cv-ref-date" data-cv="monthpick" data-v="' + date + '" aria-pressed="' + (date===d) + '" aria-label="' + E(u.longD(date) + (es.length ? ", 일정 "+es.length+"건" : "")) + '"><b>' + dd.getDate() + '</b>' + (hol ? '<small class="cv-ref-holiday">' + E(hol) + '</small>' : "") + (mk ? '<small class="cv-ref-mark">' + (mk.exp.length ? "소비기한 "+mk.exp.length : "마감") + '</small>' : "") + '</button>';
-      if (es.length) grid += '<button type="button" class="cv-ref-event c-' + E(es[0].color) + '" data-cv="open" data-id="' + E(es[0].id) + '" title="' + E(es[0].title) + '"><i></i><span>' + E(es[0].title) + '</span>' + (es.length>1 ? '<small>+'+(es.length-1)+'</small>' : "") + '</button>';
+      if (es.length) grid += '<button type="button" class="cv-ref-event c-' + E(K.categoryColor(es[0].color)) + '" data-cv="open" data-id="' + E(es[0].id) + '" title="' + E(es[0].title) + '"><i></i><span>' + E(es[0].title) + '</span>' + (es.length>1 ? '<small>+'+(es.length-1)+'</small>' : "") + '</button>';
       grid += '</div>';
     }
     grid += '</div>';
@@ -282,7 +282,7 @@
     var acts = '<div class="cv-pacts">' + (my ? (my.status === "done" ? '<button type="button" class="' + bt("b") + '" data-cv="status" data-v="seen">완료 취소</button>' : '<button type="button" class="' + bt("p") + '" data-cv="status" data-v="done">' + I.check + "완료했어요</button>") : "") +
       (mine ? '<button type="button" class="' + bt(my ? "b" : "p") + ' needs-write" data-cv="edit">수정</button><button type="button" class="' + bt("b") + ' needs-write" data-cv="copy">복사해서 새로</button><button type="button" class="' + bt("d") + ' needs-write" data-cv="del">' + (isT ? "업무 취소" : "삭제") + "</button>" : "") + "</div>";
     main.innerHTML = '<div class="cv cv-cal cv-pg">' + head("캘린더", "", "") + backBar(E(u.longD(a, true)) + " 일정") +
-      '<section class="cv-card c-' + E(e.color) + '"><div class="cv-eh"><i class="cv-pc"></i><div class="cv-et"><span class="cv-kind">' + E(kind) + "</span><h2>" + E(e.title) + "</h2><p>" + E(m.whenText(e)) + "</p></div></div>" +
+      '<section class="cv-card c-' + E(K.categoryColor(e.color)) + '"><div class="cv-eh"><i class="cv-pc"></i><div class="cv-et"><span class="cv-kind">' + E(kind) + "</span><h2>" + E(e.title) + "</h2><p>" + E(m.whenText(e)) + "</p></div></div>" +
       '<div class="cv-fcs">' + facts + "</div>" + tosH + memo + acts + "</section></div>";
   }
 
@@ -299,7 +299,7 @@
       '<div class="cv-c s3">' + dateField(isT2 ? "날짜 (기한)" : "시작일", "", { name: "sd", value: M.sd }) + "</div>" + (isT2 ? "" : '<div class="cv-c s3">' + dateField("종료일", "", { name: "ed", value: M.ed }) + "</div>") +
       '<div class="f s2 cv-adc"><span class="fl">종일</span><label class="' + "chk2" + ' cv-ad"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + ">시간 없음</label></div>" +
       (M.all_day ? "" : '<label class="f s2 cv-time">시작 시간<select name="st">' + timeOpts(M.st) + '</select></label><label class="f s2 cv-time">끝 시간<select name="et">' + timeOpts(M.et) + "</select></label>") +
-      '<div class="f s6 cv-category"><span class="fl">분류</span><div class="cv-cats">' + K.CATS.map(function (c) { return '<button type="button" class="c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (M.cat === c[0]) + '"><i></i>' + c[1] + "</button>"; }).join("") + "</div></div>" +
+      '<div class="f s6 cv-category"><span class="fl">분류</span><div class="cv-cats">' + K.CATS.map(function (c) { return '<button type="button" class="c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + c[1] + "</button>"; }).join("") + "</div></div>" +
       '<label class="f s3 cv-rem">미리 알림<select name="remind">' + rems.map(function (o) { return '<option value="' + o[0] + '"' + (String(M.remind) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
       (isT2 ? "" : '<div class="f s3 cv-share"><span class="fl">공개 범위</span><div class="' + seg2 + '"><button type="button" data-cv="shared" data-v="0" aria-pressed="' + !M.shared + '">나만 보기</button><button type="button" data-cv="shared" data-v="1" aria-pressed="' + !!M.shared + '">전체 공개</button></div></div>') +
       '<label class="f s12">' + (isT2 ? "자세한 내용" : "메모") + ' <span class="h">(선택)</span><textarea name="memo" rows="5" maxlength="4000">' + E(M.memo) + "</textarea></label>" +
@@ -318,7 +318,7 @@
   function evCard(e) {
     var r = m.role(e), my = m.myRow(e), isT = e.kind === "task", mine = e.owner === S.me;
     var rem = e.remind_min == null ? "" : ((e.all_day ? K.REMIND_D : K.REMIND_T).filter(function (x) { return x[0] === String(e.remind_min); })[0] || ["", e.remind_min + "분 전"])[1];
-    var h = '<div class="cv-ph c-' + E(e.color) + '">' + (P && P.from ? '<button type="button" class="cv-px" data-cvp="back" aria-label="그날 목록으로">' + I.back + "</button>" : "") + '<i class="cv-pc"></i><b>' + E(e.title) + '</b><button type="button" class="cv-px" data-cvp="close" aria-label="닫기">' + I.x + "</button></div>" +
+    var h = '<div class="cv-ph c-' + E(K.categoryColor(e.color)) + '">' + (P && P.from ? '<button type="button" class="cv-px" data-cvp="back" aria-label="그날 목록으로">' + I.back + "</button>" : "") + '<i class="cv-pc"></i><b>' + E(e.title) + '</b><button type="button" class="cv-px" data-cvp="close" aria-label="닫기">' + I.x + "</button></div>" +
       '<div class="cv-pb"><div class="cv-pw">' + E(m.whenText(e)) + "</div>" +
       '<div class="cv-pm">' + catTag(e.color) + "<span>" + (isT ? (r === "recv" ? "받은 업무 · 보낸 사람 " + E(S.uname[e.owner] || "?") : "보낸 업무") : (mine ? (e.shared ? "내 일정 · 전체 공개" : "내 일정 · 나만 보기") : E(S.uname[e.owner] || "?") + "님 일정 · 전체 공개")) + "</span>" + (rem ? "<span>알림 " + E(rem) + "</span>" : "") + "</div>" +
       (isT ? '<div class="cv-ptos">' + m.tos(e).map(function (t) { return '<span class="cv-st s-' + t.status + '">' + E(S.uname[t.user_id] || "?") + " · " + K.STN[t.status] + "</span>"; }).join("") + "</div>" : "") +
@@ -420,7 +420,7 @@
     arr.forEach(function (e) {
       var g = grpOf(e); if (g && g !== last) { h += '<div class="cv-grp' + (g === "기한 지남" ? " is-over" : "") + '">' + g + "</div>"; last = g; }
       var over = !m.isDone(e) && m.evE(e) < T;
-      h += '<div class="' + "prow " + "cv-trow c-" + E(e.color) + (S.tab === "in" && m.myRow(e).status === "new" ? " is-new" : "") + (m.isDone(e) ? " is-done" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
+      h += '<div class="' + "prow " + "cv-trow c-" + E(K.categoryColor(e.color)) + (S.tab === "in" && m.myRow(e).status === "new" ? " is-new" : "") + (m.isDone(e) ? " is-done" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + e.id + '">' +
         '<span class="cv-tdt' + (over ? " is-over" : "") + '"><b>' + E(u.mdw(m.evS(e))) + "</b><small>" + E(e.all_day ? "종일" : u.hm(new Date(e.start_at))) + (over ? " · 지남" : "") + "</small></span>" +
         '<span class="pm"><b>' + E(e.title) + "</b><small>" + E((S.tab === "in" ? "보낸 사람 " : "받는 사람 ") + people(e)) + (e.memo ? " · " + E(e.memo.split("\n")[0]) : "") + "</small></span>" +
         '<span class="cv-tr">' + actCell(e) + "</span></div>";
@@ -473,7 +473,7 @@
         dateField(isT2 ? "날짜 (기한)" : "시작일", "", { name: "sd", value: M.sd }) + (isT2 ? "<div></div>" : dateField("종료일", "", { name: "ed", value: M.ed })) +
         '<label class="chk2 full cv-ad"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + ">종일 (시간 없음)</label>" +
         (M.all_day ? "" : '<label class="f">시작 시간<select name="st">' + timeOpts(M.st) + '</select></label><label class="f">끝 시간<select name="et">' + timeOpts(M.et) + "</select></label>") +
-        '<div class="f full"><span class="fl">분류</span><div class="cv-cats">' + K.CATS.map(function (c) { return '<button type="button" class="c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (M.cat === c[0]) + '"><i></i>' + c[1] + "</button>"; }).join("") + "</div></div>" +
+        '<div class="f full"><span class="fl">분류</span><div class="cv-cats">' + K.CATS.map(function (c) { return '<button type="button" class="c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + c[1] + "</button>"; }).join("") + "</div></div>" +
         '<label class="f">미리 알림<select name="remind">' + rems.map(function (o) { return '<option value="' + o[0] + '"' + (String(M.remind) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
         (isT2 ? "<div></div>" : '<div class="f"><span class="fl">공개 범위</span><div class="' + seg2 + '"><button type="button" data-cv="shared" data-v="0" aria-pressed="' + !M.shared + '">나만 보기</button><button type="button" data-cv="shared" data-v="1" aria-pressed="' + !!M.shared + '">전체 공개</button></div></div>') +
         '<label class="f full">' + (isT2 ? "자세한 내용" : "메모") + ' <span class="h">(선택)</span><textarea name="memo" rows="4" maxlength="4000">' + E(M.memo) + "</textarea></label>" +

@@ -5,8 +5,15 @@
   var VAPID = "BP26nEc_2wAoH1cu36Kw6_02fQn-ocpvoWOO4jC00ztaAiZdorAJWldYUfqwUYNZDfO12UhTBm9fiD5WRoBk3k4";
   var WD = ["일", "월", "화", "수", "목", "금", "토"];
   /* 분류: 저장은 color 칸 하나로 (blue, green, ...) */
-  var CATS = [["blue", "일반"], ["green", "입고"], ["orange", "출고·납품"], ["violet", "미팅·외근"], ["red", "휴무·연차"], ["gray", "점검·청소"]];
+  var CATS = [["blue", "일반"], ["green", "입고"], ["orange", "출고·납품"], ["violet", "업무공지"]];
+  // Existing records keep their stored color; only presentation groups the former categories.
+  function categoryColor(c) { return c === "red" || c === "gray" ? "violet" : CATS.some(function(x){return x[0]===c;}) ? c : "blue"; }
+  function categoryBars(events) {
+    var present = new Set((events || []).map(function(e){return categoryColor(e.color);}));
+    return ["green","orange","violet","blue"].filter(function(c){return present.has(c);});
+  }
   var CATN = {}; CATS.forEach(function (c) { CATN[c[0]] = c[1]; });
+  CATN.red = CATN.gray = CATN.violet;
   /* 공휴일 (관공서의 공휴일에 관한 규정, 대체공휴일 포함). 해마다 다음 해 것을 더해야 합니다. */
   var HOL = {
     "2026-01-01": "신정", "2026-02-16": "설날 연휴", "2026-02-17": "설날", "2026-02-18": "설날 연휴", "2026-03-01": "삼일절", "2026-03-02": "대체공휴일",
@@ -253,7 +260,7 @@
   function formFrom(e, copy) {
     var s = new Date(e.start_at), t = new Date(e.end_at);
     return { mode: "edit", id: copy ? null : e.id, e: copy ? null : e, kind: e.kind, title: e.title, memo: e.memo || "", all_day: e.all_day,
-      sd: evS(e), ed: evE(e), st: hm(s), et: e.all_day ? "18:00" : hm(t), cat: e.color, shared: !!e.shared,
+      sd: evS(e), ed: evE(e), st: hm(s), et: e.all_day ? "18:00" : hm(t), cat: copy ? categoryColor(e.color) : e.color, shared: !!e.shared,
       remind: e.remind_min == null ? "" : String(e.remind_min), to: tos(e).map(function (x) { return x.user_id; }) };
   }
   function openNew(kind, date, hour) {
@@ -474,7 +481,7 @@
     else if (k === "status") { ev.preventDefault(); ev.stopPropagation(); var fs = focusEv(); setStatus(a.dataset.id || (fs && fs.id), v); }
     else if (k === "kind") { syncForm(); S.sheet.kind = v; if (v === "task") { S.sheet.ed = S.sheet.sd; if (S.sheet.remind === "") S.sheet.remind = "0"; } showSheet(); }
     else if (k === "to") { var i = S.sheet.to.indexOf(v); if (i >= 0) S.sheet.to.splice(i, 1); else S.sheet.to.push(v); a.setAttribute("aria-pressed", String(i < 0)); }
-    else if (k === "cat") { S.sheet.cat = v; a.parentNode.querySelectorAll("[data-cv=cat]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === a)); }); }
+    else if (k === "cat") { if (categoryColor(S.sheet.cat) !== v) S.sheet.cat = v; a.parentNode.querySelectorAll("[data-cv=cat]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === a)); }); }
     else if (k === "shared") { S.sheet.shared = v === "1"; a.parentNode.querySelectorAll("[data-cv=shared]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === a)); }); }
     else if (k === "tab") { S.tab = v; ls("erp.cv.tab", v); draw(); }
     else if (k === "tfilt") { S.tfilt = v; draw(); }
@@ -498,7 +505,7 @@
 
   /* ---------- 앱에서 부르는 곳 ---------- */
   window.ERPCal = {
-    S: S, CATS: CATS, CATN: CATN, HOL: HOL, WD: WD, STN: STN, FILTS: FILTS, REMIND_T: REMIND_T, REMIND_D: REMIND_D, PUSHMSG: PUSHMSG,
+    S: S, CATS: CATS, CATN: CATN, categoryColor: categoryColor, categoryBars: categoryBars, HOL: HOL, WD: WD, STN: STN, FILTS: FILTS, REMIND_T: REMIND_T, REMIND_D: REMIND_D, PUSHMSG: PUSHMSG,
     u: { ymd: ymd, pd: pd, add: add, addS: addS, today: today, sow: sow, hm: hm, md: md, mdw: mdw, longD: longD, esc: esc, pad: pad, dayDiff: dayDiff },
     m: { evS: evS, evE: evE, multi: multi, role: role, myRow: myRow, tos: tos, isDone: isDone, statusOf: statusOf, names: names, dayEvents: dayEvents, timeOn: timeOn,
       whenText: whenText, whoText: whoText, weekLanes: weekLanes, range: range, erpDay: erpDay, erpMarks: erpMarks, filtOk: filtOk },

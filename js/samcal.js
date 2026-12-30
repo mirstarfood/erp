@@ -111,7 +111,7 @@
     var h = '<div class="' + cls + '" data-sam="day" data-d="' + key + '" role="button" tabindex="0" aria-label="' + E(u.longD(key) + (evs.length ? ", 일정 " + evs.length + "건" : "")) + '">' +
       '<span class="sam-dh"><b>' + dd + '</b>' + (mk ? '<i class="sam-mk" title="' + (mk.exp.length ? "소비기한 " + mk.exp.length + "건 " : "") + (mk.close ? "월마감 전" : "") + '"></i>' : '') + '</span>';
     if (ST.lunar) { var lu = (y.getDay() === 0 || key === T) ? lunar(y) : ""; if (lu) h += '<span class="sam-lu">' + E(lu) + '</span>'; }
-    h += '<span class="sam-cb">' + evs.slice(0, 4).map(function (e) { return '<i class="c-' + E(e.color || "blue") + '"></i>'; }).join("") + '</span>';
+    h += '<span class="sam-cb">' + K.categoryBars(evs).map(function (c) { return '<i class="c-' + E(c) + '" title="' + E(K.CATN[c]) + '"></i>'; }).join("") + '</span>';
     return h + '</div>';
   }
   function pane(y, mo) {
@@ -135,7 +135,7 @@
     if (!e.all_day) sub.push(tm);
     var who = m.whoText(e); if (who) sub.push(who);
     if (e.memo) sub.push(e.memo.split("\n")[0]);
-    return '<button type="button" class="sam-dr c-' + E(e.color || "blue") + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '">' +
+    return '<button type="button" class="sam-dr c-' + E(K.categoryColor(e.color)) + (m.isDone(e) ? " done" : "") + '" data-cv="open" data-id="' + E(e.id) + '">' +
       '<span class="sam-dt">' + E(shortTm) + '</span>' +
       '<i class="sam-dbar"></i>' +
       '<span class="sam-di"><span class="sam-dt1">' + (e.kind === "task" ? '<em class="sam-tk">' + (m.role(e) === "recv" ? "받은 업무" : "보낸 업무") + '</em>' : "") + '<b>' + E(e.title) + '</b>' + statusChip(e) + '</span>' +
@@ -351,7 +351,7 @@
     var main = $("#main"), M = S.sheet; if (!main || !M) return;
     var isT = M.kind === "task", others = (S.users || []).filter(function (x) { return x.id !== S.me; });
     var ttl = M.id ? (isT ? "업무 수정" : "일정 수정") : (isT ? "업무 전달" : "일정 등록");
-    var cats = K.CATS.map(function (c) { return '<button type="button" class="samf-cat c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (M.cat === c[0]) + '"><i></i>' + c[1] + '</button>'; }).join("");
+    var cats = K.CATS.map(function (c) { return '<button type="button" class="samf-cat c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + c[1] + '</button>'; }).join("");
     var ppl = isT ? '<div class="samf-sec"><h4>받는 사람 <span>(여러 명 가능)</span></h4><div class="samf-chips">' +
       (others.length ? others.map(function (x) { return '<button type="button" class="samf-chip" data-cv="to" data-v="' + x.id + '" aria-pressed="' + (M.to.indexOf(x.id) >= 0) + '">' + E(x.name || "이름 없음") + '</button>'; }).join("") : '<span class="samf-none">다른 사용자가 없습니다.</span>') +
       '</div></div>' : "";
@@ -366,7 +366,7 @@
       '<div class="samf-top"><button type="button" class="samf-x" data-cv="cancel" aria-label="취소">' + IC.back + '</button><b>' + ttl + '</b><span></span></div>' +
       '<div class="samf-body">' +
       kind +
-      '<div class="samf-trow"><input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT ? "업무 내용" : "제목") + '"><button type="button" class="samf-dot c-' + E(M.cat) + '" data-sam="catopen" aria-label="색상·분류"></button></div>' +
+      '<div class="samf-trow"><input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT ? "업무 내용" : "제목") + '"><button type="button" class="samf-dot c-' + E(K.categoryColor(M.cat)) + '" data-sam="catopen" aria-label="색상·분류"></button></div>' +
       '<div class="samf-cats"' + (ST.catopen ? "" : " hidden") + '>' + cats + '</div>' +
       '<div class="samf-row"><span>하루 종일</span><label class="samf-sw"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + '><i></i></label></div>' +
       (M.all_day ? "" : dateBlock(M, isT)) +

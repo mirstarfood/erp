@@ -164,7 +164,7 @@
   function nodeFromDef(d, s, used, placed, kidDef, savedKid) {
     var label = cleanLabel(s && s.label);
     /* 2026-12-30: 기존 기본 이름(이동입력)만 해동으로 이전하고 사용자별 이름·위치·표시는 보존합니다. */
-    if (d.id === "move" && label === "이동입력") label = d.label;
+    if (d.id === "move" && ["이동입력", "해동/재냉동", "해동·재냉동", "이동 · 해동/재냉동"].indexOf(label) >= 0) label = d.label;
     var o = { id: d.id, k: d.k, ic: d.ic, label: label || d.label, on: !(s && s.on === false) };
     if (d.href) o.href = d.href;
     if (d.r) o.r = d.r;

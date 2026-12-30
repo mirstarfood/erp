@@ -66,6 +66,7 @@ document.addEventListener('change',ev=>{
   }
 });
 function switchDraft(mode){
+  if(!['in','out','thaw','adj'].includes(mode))throw new Error('허용되지 않는 등록 종류입니다.');
   const current=st.ui.entry;
   if(mode===current.mode)return current;
   entryDrafts.set(current.mode,current);
@@ -226,7 +227,7 @@ document.addEventListener('change',e=>{
   const u=st.ui.stock;u.sort=e.target.value;u.reverseSort=false;u.limit=150;u.pg=1;u.mlim=50;renderStock();
 });
 function erpOpenEntryLot(L,mode,ws){
-  if(!L||L._missing)return false;
+  if(!['in','out','thaw','adj'].includes(mode)||!L||L._missing)return false;
   const s=stockOf(L.id),isM=catOf(L)==='M';
   if(mode==='out'&&totOf(L.id)<=1e-9){toast('출고할 재고가 없습니다.');return false}
   const current=st.ui.entry;
@@ -234,13 +235,13 @@ function erpOpenEntryLot(L,mode,ws){
   /* v20: 표에서 고른 행의 창고(ws.explicit)는 재고가 없어도 그대로 유지해 냉동으로 자동 전환하지 않습니다. */
   const explicit=!!(ws&&ws.explicit)&&ws.length===1&&(ws[0]==='F'||ws[0]==='R');
   const targetWh=isM?(explicit?ws[0]:(ws.includes('R')&&!ws.includes('F')&&s.R>1e-9?'R':s.F>1e-9?'F':s.R>1e-9?'R':'F')):DEF_WH[catOf(L)];
-  const h=mode==='thaw'||mode==='refreeze'?'move':mode;
+  const h=mode==='thaw'?'move':mode;
   const apply=()=>{
     const e=switchDraft(mode);
     if(e.lot!==L.id||e.wh!==targetWh){e.q='';e.actual=''}
     setEntryCat(catOf(L));if(isM&&(mode==='out'||mode==='adj'))e.wh=targetWh;
     e.lot=L.id;e.search=String(L.n||'');e.err='';
-    /* 휴대폰(≤759px): 재고현황에서 고른 로트로 출고·해동·재냉동·조정을 바로 2단계(정보 입력)로 엽니다. */
+    /* 휴대폰(≤759px): 재고현황에서 고른 로트로 출고·해동·조정을 바로 2단계(정보 입력)로 엽니다. */
     const narrow=!window.matchMedia('(min-width:760px)').matches;
     if(narrow){e.mstep2=true;erpPendingStep2={mode,lot:L.id}}else erpPendingStep2=null;
     closeSheet();
@@ -257,7 +258,7 @@ function erpPrioritizeLot(arr,e){const i=arr.findIndex(L=>L.id===e.lot);if(i>0)a
 
 /* One-shot navigation after a stock-detail shortcut. Keep the lot picker available above. */
 let erpPendingOutLot=null;
-/* 휴대폰(≤759px): 재고현황에서 고른 로트로 출고·해동·재냉동·조정을 2단계로 열기 위한 1회성 표시. */
+/* 휴대폰(≤759px): 재고현황에서 고른 로트로 출고·해동·조정을 2단계로 열기 위한 1회성 표시. */
 let erpPendingStep2=null;
 function erpScrollToOutInfo(){
   erpPendingStep2=null; /* route()의 모바일 2단계 판정에서 이미 썼으므로 1회성으로 지웁니다. */

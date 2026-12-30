@@ -156,7 +156,7 @@
       '<h2 class="cv-ttl">' + E(u.longD(d)) + (hol ? ' <span class="cv-hol">' + E(hol) + "</span>" : "") + (d === u.today() ? ' <span class="cv-td">오늘</span>' : "") + "</h2>" +
       '<button type="button" class="' + bt("ic") + '" data-cv="next" aria-label="다음 날짜">' + I.next + "</button></div>" +
       '<div class="cv-dbtn"><button type="button" class="' + bt("b") + '" data-cv="today">오늘</button><button type="button" class="' + bt("b") + '" data-cv="view" data-v="month">' + I.day + "월 보기</button></div>" +
-      filt + '<div class="cv-dadd"><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + "일정 등록</button></div></div>";
+      filt + '<div class="cv-dadd"><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무공지</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + "일정 추가</button></div></div>";
   }
   function title() {
     var c = u.pd(S.cur);
@@ -210,7 +210,7 @@
     main.innerHTML = '<div class="cv cv-cal cv-ref cv-v-month"><header class="cv-ref-header"><div class="cv-ref-heading"><div><h1>캘린더</h1><button type="button" class="' + bt("p") + ' needs-write cv-ref-register" data-cv="new" data-v="' + d + '">' + I.plus + '업무 등록</button></div><p>개인 일정 및 팀 업무를 한곳에서 관리합니다.</p></div><div class="cv-ref-metrics">' + metrics + '</div></header>' +
       '<div class="cv-ref-tabs">' + seg("view",[["day","일간"],["week","주간"],["month","월간"]],S.view,"cv-ref-seg") + '</div>' + pushBar() +
       '<section class="cv-ref-calendar">' + nav + grid + '</section><section class="cv-ref-panel"><div class="cv-ref-panelhead"><h2>' + E(d) + '</h2><span>' + (S.loaded ? "업무 " + evs.length + "건" : "조회 중") + '</span></div>' + list + '</section>' +
-      '<div class="cv-ref-extra"><div class="cv-ref-tools"><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button>' + testBtn() + filter + '</div>' + legend() + '</div>' +
+      '<div class="cv-ref-extra"><div class="cv-ref-tools"><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무공지</button>' + testBtn() + filter + '</div>' + legend() + '</div>' +
       (S.erp ? '<div class="cv-ref-erp">' + (erpBlock(d,false)||"") + '</div>' : "") + '</div>';
     if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY);
     refRefreshStats();
@@ -240,7 +240,7 @@
     if (window.ERPSam) ERPSam.off();
     if (S.view === "month") { referenceMonth(main); return; }
     var keepY = window.scrollY, keepFocus = document.activeElement && document.activeElement.closest && document.activeElement.closest("#cvQuick");
-    var acts = testBtn() + '<button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask">' + I.send + '업무 전달</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new">' + I.plus + "일정 등록</button>";
+    var acts = testBtn() + '<button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask">' + I.send + '업무공지</button><button type="button" class="' + bt("p") + ' needs-write" data-cv="new">' + I.plus + "일정 추가</button>";
     var filt = '<select data-cvf="filt" class="' + "" + '" aria-label="보기 범위">' + K.FILTS.map(function (f) { return '<option value="' + f[0] + '"' + (S.filt === f[0] ? " selected" : "") + ">" + f[1] + "</option>"; }).join("") + "</select>";
     var fsel = '<label class="b1 sel cv-fs">' + I.filt + filt + "</label>";
     var bar = S.view === "day" ? dayBar(fsel) : '<div class="cv-tb"><div class="cv-nav"><button type="button" class="' + bt("ic") + '" data-cv="prev" aria-label="이전">' + I.prev + '</button><button type="button" class="' + bt("b") + '" data-cv="today">오늘</button><button type="button" class="' + bt("ic") + '" data-cv="next" aria-label="다음">' + I.next + '</button><h2 class="cv-ttl">' + E(title()) + "</h2></div>" +
@@ -291,9 +291,9 @@
     var main = $("#main"), M = S.sheet; if (!main || !M) return;
     if (window.ERPSam && ERPSam.on()) { ERPSam.form(); return; }
     var isT2 = M.kind === "task", others = S.users.filter(function (x) { return x.id !== S.me; }), rems = M.all_day ? K.REMIND_D : K.REMIND_T, seg2 = "seg2";
-    var ttl = M.id ? (isT2 ? "업무 수정" : "일정 수정") : (isT2 ? "업무 전달" : "일정 등록");
+    var ttl = M.id ? (isT2 ? "업무공지 수정" : "일정 수정") : (isT2 ? "업무공지" : "일정 추가");
     var f = '<form id="cvForm" class="cv-fg' + (isT2 ? " is-task" : "") + (M.all_day ? " is-allday" : "") + '" novalidate autocomplete="off">' +
-      (M.id ? "" : '<div class="f s12"><span class="fl">종류</span><div class="' + seg2 + ' cv-kseg">' + [["event", "내 일정"], ["task", "업무 전달"]].map(function (o) { return '<button type="button" data-cv="kind" data-v="' + o[0] + '" aria-pressed="' + (M.kind === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>") +
+      (M.id ? "" : '<div class="f s12"><span class="fl">종류</span><div class="' + seg2 + ' cv-kseg">' + [["event", "일정 추가"], ["task", "업무공지"]].map(function (o) { return '<button type="button" data-cv="kind" data-v="' + o[0] + '" aria-pressed="' + (M.kind === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>") +
       '<label class="f s12">' + (isT2 ? "업무 내용" : "제목") + '<input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT2 ? "예: 내일 오전 목전지 300kg 해동" : "예: 선우프레시 미팅, 냉동고 청소") + '"></label>' +
       (isT2 ? '<div class="f s12"><span class="fl">받는 사람 <span class="h">(여러 명 가능)</span></span><div class="cv-people">' + (others.length ? others.map(function (x) { return '<button type="button" data-cv="to" data-v="' + x.id + '" aria-pressed="' + (M.to.indexOf(x.id) >= 0) + '">' + E(x.name || "이름 없음") + "</button>"; }).join("") : '<span class="dempty">다른 사용자가 없습니다.</span>') + "</div></div>" : "") +
       '<div class="cv-c s3">' + dateField(isT2 ? "날짜 (기한)" : "시작일", "", { name: "sd", value: M.sd }) + "</div>" + (isT2 ? "" : '<div class="cv-c s3">' + dateField("종료일", "", { name: "ed", value: M.ed }) + "</div>") +
@@ -331,7 +331,7 @@
     var x = S.erp ? m.erpDay(d) : null;
     return '<div class="cv-ph"><b>' + dayTitle(d) + '</b><button type="button" class="cv-px" data-cvp="close" aria-label="닫기">' + I.x + "</button></div>" +
       '<div class="cv-pb">' + quick(d) + dayList(d, false) + (x ? erpBlock(d, false) : "") + "</div>" +
-      '<div class="cv-pf"><button type="button" class="' + bt("psm") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + '일정 추가</button><button type="button" class="' + bt("sm") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button><span class="grow"></span><button type="button" class="' + bt("sm") + '" data-cv="dayview" data-v="' + d + '">' + I.day + "이날 크게 보기</button></div>";
+      '<div class="cv-pf"><button type="button" class="' + bt("psm") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + '일정 추가</button><button type="button" class="' + bt("sm") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무공지</button><span class="grow"></span><button type="button" class="' + bt("sm") + '" data-cv="dayview" data-v="' + d + '">' + I.day + "이날 크게 보기</button></div>";
   }
   function place(el, rect) {
     var W = window.innerWidth, H = window.innerHeight, w = el.offsetWidth, h = el.offsetHeight, gap = 8, x, y;
@@ -376,7 +376,7 @@
     try { if (typeof st !== "undefined") st.sheet = { cv: 1, editing: true }; } catch (e) {}
     S.sheet = { mode: "day", d: d };
     el.innerHTML = sheetWrap(dayTitle(d), "", "", quick(d) + dayList(d, false) + erpBlock(d, false) +
-      '<div class="row cv-acts"><button type="button" class="' + bt("p") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + '일정 추가</button><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무 전달</button><span class="grow"></span><button type="button" class="' + bt("b") + '" data-cv="dayview" data-v="' + d + '">이날 크게</button></div>');
+      '<div class="row cv-acts"><button type="button" class="' + bt("p") + ' needs-write" data-cv="new" data-v="' + d + '">' + I.plus + '일정 추가</button><button type="button" class="' + bt("b") + ' needs-write" data-cv="newtask" data-v="' + d + '">' + I.send + '업무공지</button><span class="grow"></span><button type="button" class="' + bt("b") + '" data-cv="dayview" data-v="' + d + '">이날 크게</button></div>');
     document.querySelectorAll(".cv-d.is-sel").forEach(function (x) { x.classList.remove("is-sel"); });
     var c = document.querySelector('.cv-d[data-v="' + d + '"]'); if (c) c.classList.add("is-sel");
   }
@@ -432,7 +432,7 @@
     var keep = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.cvf === "tq";
     var openIn = S.recv.filter(function (e) { return !m.isDone(e); }).length, openOut = S.sent.filter(function (e) { return !m.isDone(e); }).length;
     var newIn = S.recv.filter(function (e) { var r = m.myRow(e); return r && r.status === "new"; }).length;
-    var acts = testBtn() + '<button type="button" class="' + bt("p") + ' needs-write" data-cv="newtask">' + I.send + "업무 전달</button>";
+    var acts = testBtn() + '<button type="button" class="' + bt("p") + ' needs-write" data-cv="newtask">' + I.send + "업무공지</button>";
     var tabs = '<nav class="' + "ctabs" + '" aria-label="업무 구분"><button type="button" data-cv="tab" data-v="in" aria-pressed="' + (S.tab === "in") + '">받은 업무<span>' + openIn + "</span>" + (newIn ? '<em class="cv-new">새 ' + newIn + "</em>" : "") + '</button><button type="button" data-cv="tab" data-v="out" aria-pressed="' + (S.tab === "out") + '">보낸 업무<span>' + openOut + "</span></button></nav>";
     var srch = '<label class="srch">' + I.search + '<input type="search" data-cvf="tq" value="' + E(S.tq) + '" placeholder="제목, 사람, 내용 검색" aria-label="업무 검색"></label>';
     var tool = '<div class="' + "tb1" + '">' + seg("tfilt", [["open", "진행 중"], ["done", "완료"], ["all", "전체"]], S.tfilt, "cv-ts") + srch + "</div>";
@@ -467,7 +467,7 @@
     } else {
       var isT2 = M.kind === "task", others = S.users.filter(function (x) { return x.id !== S.me; }), rems = M.all_day ? K.REMIND_D : K.REMIND_T;
       var f = '<form id="cvForm" class="fgrid" novalidate autocomplete="off">' +
-        (M.id ? "" : '<div class="f full"><span class="fl">종류</span><div class="' + seg2 + '">' + [["event", "내 일정"], ["task", "업무 전달"]].map(function (o) { return '<button type="button" data-cv="kind" data-v="' + o[0] + '" aria-pressed="' + (M.kind === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>") +
+        (M.id ? "" : '<div class="f full"><span class="fl">종류</span><div class="' + seg2 + '">' + [["event", "일정 추가"], ["task", "업무공지"]].map(function (o) { return '<button type="button" data-cv="kind" data-v="' + o[0] + '" aria-pressed="' + (M.kind === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>") +
         '<label class="f full">' + (isT2 ? "업무 내용" : "제목") + '<input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT2 ? "예: 내일 오전 목전지 300kg 해동" : "예: 선우프레시 미팅, 냉동고 청소") + '"></label>' +
         (isT2 ? '<div class="f full"><span class="fl">받는 사람 <span class="h">(여러 명 가능)</span></span><div class="cv-people">' + (others.length ? others.map(function (x) { return '<button type="button" data-cv="to" data-v="' + x.id + '" aria-pressed="' + (M.to.indexOf(x.id) >= 0) + '">' + E(x.name || "이름 없음") + "</button>"; }).join("") : '<span class="dempty">다른 사용자가 없습니다.</span>') + "</div></div>" : "") +
         dateField(isT2 ? "날짜 (기한)" : "시작일", "", { name: "sd", value: M.sd }) + (isT2 ? "<div></div>" : dateField("종료일", "", { name: "ed", value: M.ed })) +
@@ -479,7 +479,7 @@
         '<label class="f full">' + (isT2 ? "자세한 내용" : "메모") + ' <span class="h">(선택)</span><textarea name="memo" rows="4" maxlength="4000">' + E(M.memo) + "</textarea></label>" +
         '<div class="err full" id="cvErr" role="alert"></div>' +
         '<div class="row full"><button type="submit" class="' + bt("p") + '" id="cvSave">' + (M.id ? "저장" : isT2 ? I.send + "보내기" : "등록") + '</button><button type="button" class="' + bt("b") + '" data-act="closeSheet">닫기</button></div></form>';
-      h = sheetWrap(M.id ? (isT2 ? "업무 수정" : "일정 수정") : (isT2 ? "업무 전달" : "일정 등록"), isT2 ? "받는 사람 달력에 들어가고 알림이 갑니다" : "", "", f);
+      h = sheetWrap(M.id ? (isT2 ? "업무공지 수정" : "일정 수정") : (isT2 ? "업무공지" : "일정 추가"), isT2 ? "받는 사람 달력에 들어가고 알림이 갑니다" : "", "", f);
     }
     el.innerHTML = h;
     el.querySelectorAll(".dt").forEach(function (x) { if (typeof dtHint === "function") dtHint(x); });

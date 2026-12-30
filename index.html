@@ -1099,9 +1099,9 @@ function go(r,prepare){
   const open=()=>{
     menuIntent=prepare?{hash:r,prepare}:null;
     erpNavInternal();
-    if(location.hash==='#'+r)route();else location.hash=r;
+    if(!PC_W())erpMobileNavigate(r);else if(location.hash==='#'+r)route();else location.hash=r;
   };
-  if(!guardEntryLeave(keyForHash(r),open))open();
+  if(!guardEntryLeave(keyForHash(r),open,undefined,!PC_W()))open();
 }
 function entryForms(key){
   const current=st.ui.entry;
@@ -1115,8 +1115,8 @@ function discardEntryForms(key){
     if(current.mode===m)st.ui.entry=newEntryDraft(m);
   }
 }
-function guardEntryLeave(key,onLeave,onStay){
-  if(!PC_W()||menuScreen===key||!entryModesFor(menuScreen).length)return false;
+function guardEntryLeave(key,onLeave,onStay,mobileBack=false){
+  if((!PC_W()&&!mobileBack)||menuScreen===key||!entryModesFor(menuScreen).length)return false;
   if(guardDialog){onStay?.();return true;}
   const from=menuScreen, forms=entryForms(from);
   if(st.entrySaving||forms.some(e=>e.busy)){
@@ -3104,14 +3104,14 @@ document.addEventListener('click',ev=>{
   switch(act){
     case'set':{const k=a.dataset.k;if(k.startsWith('entry.')&&st.entrySaving)break;if(k==='entry.wh'&&e.wh!==v){e.q='';e.boxes='';e.actual=''}setPath(k,v);
       if(k.startsWith('report.'))renderReport();
-      else if(k.startsWith('master.')){st.ui.master.limit=MASTER_PAGE;if(k==='master.tab'){if(PC_W()){go(v);break}st.ui.master.q='';st.ui.master.unc=false}renderMaster()}
+      else if(k.startsWith('master.')){st.ui.master.limit=MASTER_PAGE;if(k==='master.tab'){if(!PC_W()){st.ui.master.q='';st.ui.master.unc=false}go(v);break}renderMaster()}
       else if(k.startsWith('entry.')){const L=st.lots.get(e.lot);/* v20: 출고 창고를 바꿔 그 창고 재고가 없어도 로트를 지우거나 다른 창고로 튀지 않고 재선택 안내를 남깁니다. */if(e.mode!=='in'&&L&&(!pickable(L)||(e.mode!=='adj'&&e.mode!=='out'&&!(availOf(L)>1e-9))))e.lot='';e.err='';renderEntry()}
       break}
     case'cat':st.ui.cat=v;saveCat(v);st.ui.stock.limit=150;st.ui.ledger.limit=150;st.ui.stock.flag='';renderPage();break;
     case'etab':if(st.entrySaving||st.ui.cat===v)break;st.ui.cat=v;saveCat(v);e=st.ui.entry;e.err='';syncEntryTab(e,v);renderEntry();break;
     case'mcat':{const mu=st.ui.master;mu.limit=MASTER_PAGE;if(v==='U'){mu.unc=true;mu.tab='items';mu.q=''}else{mu.unc=false;st.ui.cat=v;saveCat(v);st.ui.stock.limit=150;st.ui.ledger.limit=150;st.ui.stock.flag=''}renderMaster();break}
     case'tglOff':toggleOff(a.dataset.k,a.dataset.id,a);break;
-    case'mode':if(st.entrySaving||!['in','out','thaw','adj'].includes(v))break;e=switchDraft(v);e.err='';entryDrafts.forEach(d=>{d.mstep2=false});e.mstep2=false;{const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(v!=='adj'&&v!=='in'&&v!=='out'&&!(availOf(L)>1e-9))))e.lot=''}entryRenderStep();break;
+    case'mode':if(st.entrySaving||!['in','out','thaw','adj'].includes(v))break;if(!PC_W()&&v!==e.mode){const target=v==='thaw'?'move':v;go(target);break;}e=switchDraft(v);e.err='';entryDrafts.forEach(d=>{d.mstep2=false});e.mstep2=false;{const L=st.lots.get(e.lot);if(L&&(!pickable(L)||(v!=='adj'&&v!=='in'&&v!=='out'&&!(availOf(L)>1e-9))))e.lot=''}entryRenderStep();break;
     case'ecat':if(st.entrySaving||e.cat===v)break;setEntryCat(v);e.err='';e.q='';e.boxes='';e.actual='';if(e.lot&&!pickable(st.lots.get(e.lot)))e.lot='';renderEntry();break;
     case'catStock':if(PC_W()&&st.ui.route!=='stock'){go('stock',()=>{st.ui.cat=v;saveCat(v);saveRoom('all')});break}if(st.ui.cat===v){if(st.ui.route!=='stock')go('stock');break}st.ui.cat=v;saveCat(v);freshStock();saveRoom('all');go('stock');break;
     case'meat':e.inl.t=v;a.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===a)));break;
@@ -3256,14 +3256,140 @@ var erpNavIntentAt=0;
 function erpNavInternal(){erpNavIntentAt=Date.now()}
 /* 뒤로/앞으로가기는 앱이 만든 히스토리 항목(state.erpNav)으로만 구분합니다. 해시 클릭·외부 링크·주소창 입력으로
    새로 생기는 항목은 state가 비어 있어 여기 해당하지 않습니다. */
-window.addEventListener('popstate',ev=>{if(ev.state&&ev.state.erpNav)erpNavIntentAt=Date.now()});
-document.addEventListener('click',ev=>{const a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;const h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||(a.pathname===location.pathname&&a.search===location.search))erpNavIntentAt=Date.now()},true);
-window.addEventListener('hashchange',()=>{
+
+/* Android/PWA history. Each mobile route has an explicit history entry, and
+   same-URL steps/sheets have separate entries. Nothing here writes ERP data. */
+const erpMobileSession=Date.now().toString(36)+Math.random().toString(36).slice(2);
+let erpMobileSeq=0,erpMobileRestoring=false,erpMobilePopping=false,erpMobilePopURL='';
+const erpMobileFrames=new Map();
+function erpMobileFrame(hs=history.state){return hs&&hs.erpMobileSession===erpMobileSession?erpMobileFrames.get(hs.erpMobileFrame):null}
+function erpMobileLayer(){
+  if($('#modal .panel'))return 'modal';
+  if($('#acct .ac-panel'))return 'account';
+  if($('#pop .panel'))return 'popup';
+  if(st.sheet&&!st.sheet.cv)return 'sheet:'+JSON.stringify([st.sheet.prod,st.sheet.id,st.sheet.tx,st.sheet.item,st.sheet.part,st.sheet.today,!!st.sheet.editing]);
+  if($('#moreMenu .mm-panel'))return 'more';
+  if(st.ui.route==='entry'&&entryMobileStep(st.ui.entry)&&st.ui.entry.mstep2)return 'step2';
+  return '';
+}
+function erpMobileSnapshot(layer=erpMobileLayer()){
+  return {hash:location.hash,layer,sheet:layer.startsWith('sheet:')?Object.assign({},st.sheet):null};
+}
+function erpMobileRecord(replace,layer='',prev=null,url=location.hash){
+  const id=++erpMobileSeq,f={...erpMobileSnapshot(layer),hash:url,id,prev};
+  erpMobileFrames.set(id,f);
+  const state={erpNav:1,erpMobileSession,erpMobileFrame:id};
+  try{history[replace?'replaceState':'pushState'](state,'',url);return f}catch(e){erpMobileFrames.delete(id);return null}
+}
+function erpMobileNavigate(hash){
+  const url='#'+hash;
+  if(location.hash===url){route();return}
+  const before=erpMobileFrame();
+  // Selecting a page from More replaces the temporary menu entry.
+  const replace=!!before&&before.layer==='more';
+  if(!erpMobileRecord(replace,'',replace?before.prev:before?.id,url)){location.hash=hash;return}
+  route();
+  erpMobileSyncLayer();
+}
+function erpMobileSyncLayer(){
+  if(PC_W()||erpMobileRestoring||erpMobilePopping||history.state?.cvScr)return;
+  const f=erpMobileFrame();if(!f||f.hash!==location.hash)return;
+  const layer=erpMobileLayer();
+  if(layer===f.layer){
+    if(layer.startsWith('sheet:'))f.sheet=Object.assign({},st.sheet);
+    return;
+  }
+  // Closing a nested sheet to the base screen may dismiss several layers.
+  // Traverse only same-page ancestors; a single history.go consumes the
+  // dismissed layers without resurrecting them on the next Back press.
+  let parent=erpMobileFrames.get(f.prev),steps=1;
+  while(f.layer&&parent&&parent.hash===location.hash){
+    if(parent.layer===layer){erpMobilePopping=true;if(steps===1)history.back();else history.go(-steps);return}
+    if(!parent.layer)break;
+    parent=erpMobileFrames.get(parent.prev);steps++;
+  }
+  erpMobileRecord(false,layer,f.id);
+}
+function erpMobileRestoreLayer(f){
+  const old=erpMobileLayer(),layer=f.layer;
+  if(old==='modal'&&layer!=='modal')$('#modal [data-m="no"]')?.click();
+  if(old==='account'&&layer!=='account')document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  if(old==='popup'&&layer!=='popup')popClose();
+  if(layer.startsWith('sheet:')){
+    if(f.sheet){st.sheet=Object.assign({},f.sheet);renderSheet()}
+  }else if(st.sheet&&!st.sheet.cv)closeSheet();
+  if(layer!=='more')moreMenu(false);else moreMenu(true);
+  if(st.ui.route==='entry'&&entryMobileStep(st.ui.entry)){
+    const want=layer==='step2'||(layer.startsWith('sheet:')&&!!st.ui.entry.mstep2);
+    if(st.ui.entry.mstep2!==want){st.ui.entry.mstep2=want;entryRenderStep()}
+  }
+}
+function erpMobileBack(ev){
+  if(PC_W())return false;
+  const f=erpMobileFrame(ev.state);
+  if(!f)return false; // Calendar owns its own cvScr entries.
+  // A calendar notification deep-link may consume its parameter via replaceState.
+  f.hash=location.hash;erpMobilePopURL=location.href;erpNavInternal();
+  const oldHash=lastMenuHash||location.hash;
+  const from=erpMobileLayer();
+  const samePage=f.hash===oldHash;
+  const stay=()=>{
+    // A cancelled gesture must restore the exact page/phase without losing fields.
+    erpMobileRecord(false,from,f.id,oldHash);
+    erpMobilePopping=false;
+  };
+  const apply=()=>{
+    erpMobileRestoring=true;
+    try{
+      if(!samePage){
+        if(st.sheet&&!st.sheet.cv)closeSheet();
+        if($('#pop .panel'))popClose();
+        moreMenu(false);route();
+      }
+      erpMobileRestoreLayer(f);
+    }finally{erpMobileRestoring=false;erpMobilePopping=false}
+  };
+  // Browser back on entry information returns to selection with the draft
+  // intact; leaving the entry page with pending data needs confirmation.
+  if(!samePage&&guardEntryLeave(keyForHash(f.hash),apply,stay,true))return true;
+  if(samePage&&st.entrySaving){stay();toast('저장 중입니다. 저장이 끝난 뒤 이동해 주세요.');return true}
+  if(from.startsWith('sheet:')&&st.sheet?.editing&&from!==f.layer){
+    if(!window.confirm('수정 중인 내용을 저장하지 않고 돌아갈까요?')){stay();return true}
+  }
+  apply();return true;
+}
+window.addEventListener('popstate',ev=>{
+  if(erpMobileBack(ev))return;
+  if(ev.state&&(ev.state.erpNav||ev.state.cvScr))erpNavIntentAt=Date.now();
+});
+/* Observe rendered overlays and entry phases. Coalesce synchronous rerenders. */
+let erpMobileObserveQueued=false;
+function erpMobileQueue(){
+  if(erpMobileObserveQueued)return;erpMobileObserveQueued=true;
+  queueMicrotask(()=>{erpMobileObserveQueued=false;erpMobileSyncLayer()});
+}
+function erpMobileWatch(){
+  const obs=new MutationObserver(erpMobileQueue);
+  for(const id of ['main','sheet','pop','modal','acct','moreMenu']){
+    const el=document.getElementById(id);if(el)obs.observe(el,{childList:true,subtree:true});
+  }
+  obs.observe(document.body,{childList:true});
+}
+
+document.addEventListener('click',ev=>{const a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;const h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||(a.pathname===location.pathname&&a.search===location.search))erpNavIntentAt=Date.now();
+  if(!PC_W()&&h.charAt(0)==='#'&&h.length>1&&!ev.defaultPrevented&&ev.button===0&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')){
+    ev.preventDefault();ev.stopPropagation();go(h.slice(1));
+  }
+},true);
+window.addEventListener('hashchange',ev=>{
+  if(erpMobilePopURL&&ev.newURL===erpMobilePopURL){erpMobilePopURL='';return}
+  erpMobilePopURL='';
   const internal=Date.now()-erpNavIntentAt<900;
   if(!internal&&!erpDeepLink(location.hash)&&location.hash!=='#stock'){
     try{history.replaceState(history.state,'',location.pathname+location.search+'#stock')}catch(e){location.hash='stock';return}
   }
-  if(internal){try{history.replaceState(Object.assign({},history.state||{},{erpNav:1}),'')}catch(e){}}
+  if(!PC_W()&&!erpMobileFrame()&&!history.state?.cvScr)erpMobileRecord(true);
+  else if(internal){try{history.replaceState(Object.assign({},history.state||{},{erpNav:1}),'')}catch(e){}}
   route();
 });
 /* 새로 열기·새로고침·뒤로가기 캐시 복원(bfcache)·홈 화면 아이콘 재실행(launch_handler·launchQueue)은
@@ -3277,11 +3403,12 @@ function erpResetToStockScreen(){
   if(guardDialog){try{guardDialog.close();guardDialog.remove()}catch(e){}guardDialog=null}
   if(menuScreen&&entryModesFor(menuScreen).length)discardEntryForms(menuScreen);
   if(st.sheet)closeSheet();
+  if(!PC_W())erpMobileRecord(true);
   route();
 }
 function erpStartStockHash(){
   if(!erpDeepLink(location.hash)&&location.hash!=='#stock'){try{history.replaceState(history.state,'','#stock')}catch(e){location.hash='stock'}}
-  try{history.replaceState(Object.assign({},history.state||{},{erpNav:1}),'')}catch(e){}
+  if(!PC_W())erpMobileRecord(true);else try{history.replaceState(Object.assign({},history.state||{},{erpNav:1}),'')}catch(e){}
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted)erpResetToStockScreen()});
 /* 홈 화면에 설치한 앱(PWA)은 껐다 다시 열어도 마지막 화면이 그대로 살아 있는 경우가 있습니다(안드로이드 WebAPK는 껐다 켤 때 문서를 새로 만들지 않고 이전 화면을 복원).
@@ -3489,7 +3616,7 @@ function hiNav(){
   erpNavSync();
   document.querySelectorAll('.tabbar [data-r]').forEach(a=>{const on=a.dataset.r==='entry'?r==='entry':a.dataset.r==='more'?(r==='report'||r==='master'||r==='parcel'||r==='opening'||r==='count'||r==='certificates'||r==='warehouse'||r==='history'):a.dataset.r===r;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
-function syncHash(){const k=navKey();if(location.hash.replace(/^#/,'')!==k){try{history.replaceState(null,'','#'+k)}catch(e){}}hiNav()}
+function syncHash(){const k=navKey();if(location.hash.replace(/^#/,'')!==k){try{const f=erpMobileFrame();if(f)f.hash='#'+k;history.replaceState(history.state,'','#'+k)}catch(e){}}hiNav()}
 function todayLabel(){const t=todayStr(),p=t.split('-').map(Number);return t.replace(/-/g,'.')+' ('+WD[new Date(p[0],p[1]-1,p[2]).getDay()]+')'}
 function ph(title,sub,acts){
   const n=window.__erpPending||0;
@@ -3548,7 +3675,7 @@ function mmUnlock(){
 })();
 function moreMenu(open){
   let el=$('#moreMenu');
-  if(!open){if(el)el.innerHTML='';mmUnlock();return}
+  if(!open){if(el)el.innerHTML='';mmUnlock();erpMobileQueue();return}
   if(el&&el.querySelector('.mm-panel'))return;
   if(!el){el=document.createElement('div');el.id='moreMenu';document.body.appendChild(el)}
   mmLock();
@@ -3562,6 +3689,7 @@ function moreMenu(open){
     '<div class="mm-sec">기초정보</div>'+L('items',IC2.items,'품목관리')+L('parts',IC2.parts,'거래처관리')+
     '<div class="mm-sec">계정</div><button type="button" data-acct>'+IC2.person+'<span>내 계정</span>'+IC2.chev+'</button></div>';
   if(window.ERPParcel)ERPParcel.updateBadges();
+  erpMobileQueue();
 }
 
 /* category tabs (underline) */
@@ -4330,6 +4458,7 @@ async function connect(){
 }
 erpStartStockHash();
 route();
+if(!PC_W())erpMobileWatch();
 connect();
 </script>
 <link rel="stylesheet" href="css/erp-purchase.css?v=purchase1229"><script src="js/erp-purchase.js?v=purchase1229"></script>

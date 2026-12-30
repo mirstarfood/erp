@@ -105,7 +105,7 @@
           { id: "in", k: "link", label: "입고입력", href: "#in", r: "in", ic: "in", on: true },
           { id: "out", k: "link", label: "출고입력", href: "#out", r: "out", ic: "out", on: true },
           { id: "warehouse", k: "link", label: "창고재고", href: "#warehouse", r: "warehouse", ic: "stock", on: true },
-          { id: "move", k: "link", label: "이동입력", href: "#move", r: "move", ic: "move", on: true },
+          { id: "move", k: "link", label: "해동", href: "#move", r: "move", ic: "move", on: true },
           { id: "adj", k: "link", label: "재고조정", href: "#adj", r: "adj", ic: "adj", on: true },
           { id: "opening", k: "link", label: "기초재고등록", href: "#opening", r: "opening", ic: "opening", on: true },
           { id: "count", k: "link", label: "실사등록", href: "#count", r: "count", ic: "count", on: true }
@@ -161,7 +161,10 @@
     return { id: id, k: "link", ic: ICON[x.ic] ? x.ic : "stock", label: cleanLabel(x.label), on: x.on !== false, href: x.href, r: x.r };
   }
   function nodeFromDef(d, s, used, placed, kidDef, savedKid) {
-    var o = { id: d.id, k: d.k, ic: d.ic, label: cleanLabel(s && s.label) || d.label, on: !(s && s.on === false) };
+    var label = cleanLabel(s && s.label);
+    /* 2026-12-30: 기존 기본 이름(이동입력)만 해동으로 이전하고 사용자별 이름·위치·표시는 보존합니다. */
+    if (d.id === "move" && label === "이동입력") label = d.label;
+    var o = { id: d.id, k: d.k, ic: d.ic, label: label || d.label, on: !(s && s.on === false) };
     if (d.href) o.href = d.href;
     if (d.r) o.r = d.r;
     if (d.kids) {

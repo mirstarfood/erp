@@ -323,6 +323,7 @@
       '<div class="stp-toggle"><span>하루 종일</span><label class="stp-sw"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + ' aria-label="하루 종일"><i></i></label></div>' +
       '<div class="stp-field"><span class="stp-flabel">미리 알림</span><select class="stp-fsel" name="remind" aria-label="미리 알림">' +
       rems.map(function (o) { return '<option value="' + o[0] + '"' + (String(M.remind) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
+      K.alarmControls() +
       '<div class="stp-field"><span class="stp-flabel">분류</span><div class="stp-chips">' +
       K.CATS.map(function (c) {
         return '<button type="button" class="stp-chip stp-cchip c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + E(c[1]) + "</button>";

@@ -189,7 +189,7 @@
       '</div></div>' +
       '</div>' +
       '<div class="sam-pill" role="group" aria-label="' + E(u.longD(S.sel)) + ' 일정 추가">' +
-      '<button type="button" class="sam-pill-action" data-cv="new" data-v="' + E(S.sel) + '" data-h="9"><span>입출고 일정</span><b aria-hidden="true">+</b></button>' +
+      '<button type="button" class="sam-pill-action" data-cv="new" data-v="' + E(S.sel) + '" data-h="9"><span>일정 추가</span><b aria-hidden="true">+</b></button>' +
       '<button type="button" class="sam-pill-action" data-cv="newtask" data-v="' + E(S.sel) + '"><span>업무공지</span><b aria-hidden="true">+</b></button></div>' +
       sheets(y, mo) +
       '</div>';
@@ -217,10 +217,7 @@
       '<div class="sam-mrow"><span>보기 범위</span><select data-cvf="filt" aria-label="보기 범위">' + K.FILTS.map(function (f) { return '<option value="' + f[0] + '"' + (S.filt === f[0] ? " selected" : "") + '>' + f[1] + '</option>'; }).join("") + '</select></div>' +
       '<div class="sam-mrow"><span>음력 표시</span><label class="sam-sw"><input type="checkbox" data-sam="lunar"' + (ST.lunar ? " checked" : "") + '><i></i></label></div>' +
       '<div class="sam-mrow"><span>소비기한·월마감 표시</span><label class="sam-sw"><input type="checkbox" data-cvf="erp"' + (S.erp ? " checked" : "") + '><i></i></label></div>' +
-      '<div class="sam-mrow"><span>기기 알림</span>' +
-      (K.pushState() === "on" ? '<b class="sam-on-b">켜짐</b>' : '<button type="button" class="sam-mini" data-cv="push-on">켜기</button>') +
-      '</div>' +
-      (K.pushState() === "on" ? '<button type="button" class="sam-wide" data-cv="push-test">알림 테스트 보내기</button>' : "") +
+      K.alarmControls() +
       '</div>';
   }
   function pickGrid(year, curM) {
@@ -340,7 +337,8 @@
     var ed = isT ? "" : '<label class="samf-date"><span id="samEdLab">' + dateLab(M.ed) + '</span><input type="date" name="ed" value="' + M.ed + '" aria-label="종료일"></label>';
     var st = '<button type="button" class="samf-time' + (ST.wheel === "st" ? " on" : "") + '" data-sam="wheel" data-k="st" id="samStBtn">' + E(M.st) + '</button>';
     var et = isT ? "" : '<button type="button" class="samf-time' + (ST.wheel === "et" ? " on" : "") + '" data-sam="wheel" data-k="et" id="samEtBtn">' + E(M.et) + '</button>';
-    if (isT) return '<div class="samf-times one"><div class="samf-tc">' + sd + st + '</div></div>';
+    if (isT) return '<div class="samf-times one"><div class="samf-tc">' + sd +
+      (M.all_day ? "" : '<div class="cv-task-time"><label>시작 시간<input type="time" name="st" value="' + E(M.st) + '" required></label><label>종료 시간<input type="time" name="et" value="' + E(M.et) + '" required></label></div>') + '</div></div>';
     return '<div class="samf-times"><div class="samf-tc">' + sd + st + '</div><div class="samf-arrow">→</div><div class="samf-tc">' + ed + et + '</div></div>';
   }
   function form() {
@@ -365,9 +363,10 @@
       '<div class="samf-trow"><input type="text" name="title" maxlength="200" value="' + E(M.title) + '" placeholder="' + (isT ? "업무 내용" : "제목") + '"><span class="samf-dot c-' + E(K.categoryColor(M.cat)) + '" aria-hidden="true"></span></div>' +
       '<div class="samf-cats" role="group" aria-label="분류">' + cats + '</div>' +
       '<div class="samf-row"><span>하루 종일</span><label class="samf-sw"><input type="checkbox" name="all_day"' + (M.all_day ? " checked" : "") + '><i></i></label></div>' +
-      (M.all_day ? "" : dateBlock(M, isT)) +
-      '<div class="samf-wheel" id="samWheel"' + (ST.wheel ? "" : " hidden") + '><div class="samf-wc" id="wmH"></div><b>:</b><div class="samf-wc" id="wmM"></div></div>' +
+      (M.all_day && !isT ? "" : dateBlock(M, isT)) +
+      (isT ? "" : '<div class="samf-wheel" id="samWheel"' + (ST.wheel ? "" : " hidden") + '><div class="samf-wc" id="wmH"></div><b>:</b><div class="samf-wc" id="wmM"></div></div>') +
       '<div class="samf-row"><span>미리 알림</span><select name="remind">' + remOpts(M) + '</select></div>' +
+      (isT ? K.alarmControls() : "") +
       share +
       ppl +
       '<div class="samf-sec"><h4>메모</h4><textarea name="memo" rows="4" maxlength="4000" placeholder="메모를 남겨 두세요">' + E(M.memo) + '</textarea></div>' +

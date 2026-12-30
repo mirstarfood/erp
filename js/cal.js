@@ -204,8 +204,8 @@
   function reload(now) {
     clearTimeout(rt);
     rt = setTimeout(async function () {
-      if (S.page === "cal") { if (S.view === "day") await loadTasks(); if (await loadRange()) draw(); }
-      else if (S.page === "tasks") { await loadTasks(); draw(); }
+      if (S.page === "cal") { if (S.view === "day") await loadTasks(); if (await loadRange() && S.scr !== "form") draw(); }
+      else if (S.page === "tasks") { await loadTasks(); if (!S.sheet || S.sheet.mode !== "edit") draw(); }
       if ($("#cvHome")) home();
       loadCounts();
     }, now ? 0 : 200);
@@ -265,7 +265,7 @@
   }
   function openNew(kind, date, hour) {
     var d = date || S.sel || today(), h = hour == null ? 9 : hour;
-    S.sheet = { mode: "edit", id: null, kind: kind, title: "", memo: "", all_day: hour == null, sd: d, ed: d, st: pad(h) + ":00", et: pad(Math.min(23, h + 1)) + ":00",
+    S.sheet = { mode: "edit", id: null, kind: kind, title: "", memo: "", all_day: kind !== "task" && hour == null, sd: d, ed: d, st: pad(h) + ":00", et: pad(Math.min(23, h + 1)) + ":00",
       cat: kind === "task" ? "violet" : "blue", shared: false, remind: kind === "task" ? "0" : "", to: [] };
     if (onCal()) goScr("form"); else showSheet();
     setTimeout(function () { var t = $("#cvForm [name=title]"); if (t) try { t.focus(); } catch (e) {} }, 60);
@@ -289,7 +289,8 @@
     if (M.kind === "task" && !M.to.length) return ferr("받는 사람을 고르세요.");
     var s, e;
     if (M.all_day) { s = pd(M.sd); e = new Date(+add(pd(M.ed), 1) - 1); }
-    else { s = new Date(M.sd + "T" + M.st); e = new Date(M.ed + "T" + M.et); if (+e <= +s) { if (M.sd === M.ed) e = new Date(+s + 3600000); else return ferr("끝나는 때가 시작보다 빠릅니다."); } }
+    else { s = new Date(M.sd + "T" + M.st); e = new Date(M.ed + "T" + M.et); if (M.kind === "task" && +e < +s) return ferr("종료 시간이 시작 시간보다 빠릅니다."); if (M.kind !== "task" && +e <= +s) { if (M.sd === M.ed) e = new Date(+s + 3600000); else return ferr("끝나는 때가 시작보다 빠릅니다."); } }
+    if (!Number.isFinite(+s) || !Number.isFinite(+e)) return ferr("시간을 확인하세요.");
     if (+e < +s) return ferr("끝나는 날이 시작보다 빠릅니다.");
     if (M.all_day && ["", "0", "1440"].indexOf(M.remind) < 0) M.remind = "0";
     var row = { kind: M.kind, title: M.title.trim(), memo: M.memo.trim(), all_day: M.all_day, start_at: s.toISOString(), end_at: e.toISOString(), color: M.cat,
@@ -400,6 +401,43 @@
       S.hasPush = true; return true;
     } catch (e) { if (ask2) say("알림을 켜지 못했습니다. 잠시 후 다시 시도하세요."); return false; }
   }
+  // Device preferences are local; schedule timing stays in events.remind_min.
+  var ALARM_KEYS = { sound: "erp.cv.alarm.sound", popup: "erp.cv.alarm.popup" };
+  function alarmEnabled(k) { return ls(ALARM_KEYS[k]) !== "0"; }
+  function alarmControls() {
+    var p = pushState();
+    var controls = ["sound", "popup"].map(function (k) {
+      var n = alarmEnabled(k), lab = k === "sound" ? "소리" : "팝업";
+      return '<button type="button" class="cv-alarm-toggle" data-cv="alarm-pref" data-v="' + k + '" aria-pressed="' + n + '">' + lab + " " + (n ? "켜짐" : "꺼짐") + "</button>";
+    }).join("");
+    return '<div class="cv-alarm-settings"><strong>이 기기 알림</strong><div class="cv-alarm-buttons">' + controls +
+      '<button type="button" data-cv="alarm-local-test">소리·팝업 테스트</button></div><small>앱 사용 중 알림 설정입니다. 앱이 닫혀 있어도 받으려면 기기 푸시를 허용하세요.</small>' +
+      '<div class="cv-alarm-buttons">' + (p === "on" ? '<span>기기 푸시 켜짐</span><button type="button" data-cv="push-test">기기 푸시 테스트</button>' : p === "off" ? '<button type="button" data-cv="push-on">기기 푸시 켜기</button>' : '<small>' + esc(PUSHMSG[p] || "") + "</small>") +
+      '</div></div>';
+  }
+  function refreshAlarmControls() {
+    document.querySelectorAll(".cv-alarm-settings").forEach(function (el) { el.outerHTML = alarmControls(); });
+  }
+  function showAlarm(title, body) {
+    if (!alarmEnabled("popup") || document.visibilityState === "hidden") return;
+    var host = $("#cvAlarmPopup");
+    if (!host) {
+      host = document.createElement("aside"); host.id = "cvAlarmPopup";
+      host.setAttribute("aria-label", "ERP 알림"); document.body.appendChild(host);
+    }
+    var box = document.createElement("div"); box.className = "cv-alarm-popup"; box.setAttribute("role", "alert");
+    var label = document.createElement("strong"); label.textContent = title || "ERP 알림";
+    var text = document.createElement("div"); text.textContent = body || "";
+    var close = document.createElement("button"); close.type = "button"; close.textContent = "닫기";
+    close.addEventListener("click", function () { box.remove(); if (!host.children.length) host.remove(); });
+    box.append(label, text, close); host.appendChild(box);
+    while (host.children.length > 5) host.firstElementChild.remove();
+  }
+  function deliverAlarm(title, body) {
+    if (document.visibilityState === "hidden") return;  // Native push handles the background; browser timers are not reliable there.
+    if (alarmEnabled("sound")) ding();
+    showAlarm(title, body);
+  }
   var actx = null;
   function unlock() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }
   function ding() {
@@ -414,8 +452,8 @@
   }
   function onNotice(n) {
     if (!n || n.user_id !== S.me) return;
-    S.unread++; badges(); say(n.title + (n.body ? " · " + n.body : ""));
-    if (!S.hasPush) ding();
+    S.unread++; badges();
+    deliverAlarm(n.title, n.body);
     reload();
   }
   var live = false;
@@ -434,7 +472,7 @@
     if (S.me || !sb() || !window.erpMe) return;
     S.me = window.erpMe.id;
     await loadUsers(); startLive(); loadCounts();
-    if ("Notification" in window && Notification.permission === "granted") ensurePush(false).then(function (ok) { if (ok) draw(); });
+    if ("Notification" in window && Notification.permission === "granted") ensurePush(false).then(function (ok) { if (ok) { if (S.sheet && S.sheet.mode === "edit") refreshAlarmControls(); else draw(); } });
   }
 
   /* ---------- 대시보드 ---------- */
@@ -484,11 +522,14 @@
       syncForm();
       if (v === "task") {
         S.sheet.eventCat = S.sheet.cat;
+        S.sheet.eventAllDay = S.sheet.all_day;
+        S.sheet.all_day = false;
         S.sheet.cat = "violet";
         S.sheet.ed = S.sheet.sd;
         if (S.sheet.remind === "") S.sheet.remind = "0";
       } else {
         S.sheet.cat = S.sheet.eventCat || "blue";
+        if (S.sheet.eventAllDay != null) S.sheet.all_day = S.sheet.eventAllDay;
       }
       S.sheet.kind = v;
       showSheet();
@@ -498,15 +539,23 @@
     else if (k === "shared") { S.sheet.shared = v === "1"; a.parentNode.querySelectorAll("[data-cv=shared]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === a)); }); }
     else if (k === "tab") { S.tab = v; ls("erp.cv.tab", v); draw(); }
     else if (k === "tfilt") { S.tfilt = v; draw(); }
-    else if (k === "push-on") ensurePush(true).then(function (ok) { if (ok) { say("알림을 켰습니다. 테스트 알림을 보냅니다."); sb().rpc("send_test_notice"); } draw(); });
+    else if (k === "alarm-pref" && Object.prototype.hasOwnProperty.call(ALARM_KEYS, v)) { ls(ALARM_KEYS[v], alarmEnabled(v) ? "0" : "1"); refreshAlarmControls(); }
+    else if (k === "alarm-local-test") {
+      if (alarmEnabled("sound") || alarmEnabled("popup")) deliverAlarm("ERP 알림 테스트", "설정되어 있는 소리·팝업입니다.");
+      else say("소리와 팝업이 모두 꺼져 있습니다.");
+    }
+    else if (k === "push-on") ensurePush(true).then(function (ok) {
+      if (ok) say("기기 푸시를 켰습니다. 기기 푸시 테스트로 확인하세요.");
+      if (S.sheet && S.sheet.mode === "edit") refreshAlarmControls(); else draw();
+    });
     else if (k === "push-hide") { ls("erp.cv.pushhide", "1"); draw(); }
-    else if (k === "push-test") sb().rpc("send_test_notice").then(function () { say("테스트 알림을 보냈습니다. 잠시 후 도착합니다."); });
+    else if (k === "push-test") sb().rpc("send_test_notice").then(function (r) { say(r.error ? "테스트 알림을 보내지 못했습니다." : "테스트 알림을 요청했습니다. 이 기기에서 도착하는지 확인하세요."); });
   });
   document.addEventListener("change", function (ev) {
     var t = ev.target; if (!t || !t.dataset) return;
     if (t.dataset.cvf === "filt") { S.filt = t.value; ls("erp.cv.filt", t.value); draw(); return; }
     if (t.dataset.cvf === "erp") { S.erp = t.checked; ls("erp.cv.erp", t.checked ? "1" : "0"); draw(); return; }
-    if (t.form && t.form.id === "cvForm" && t.name === "all_day") { syncForm(); showSheet(); }
+    if (t.form && t.form.id === "cvForm" && t.name === "all_day") { syncForm(); if (S.sheet.all_day && ["", "0", "1440"].indexOf(S.sheet.remind) < 0) S.sheet.remind = "0"; showSheet(); }
   });
   document.addEventListener("input", function (ev) { var t = ev.target; if (t && t.dataset && t.dataset.cvf === "tq") { S.tq = t.value; if (window.ERPCal.ui.tasksList) window.ERPCal.ui.tasksList(); } });
   document.addEventListener("submit", function (ev) {
@@ -522,7 +571,7 @@
     u: { ymd: ymd, pd: pd, add: add, addS: addS, today: today, sow: sow, hm: hm, md: md, mdw: mdw, longD: longD, esc: esc, pad: pad, dayDiff: dayDiff },
     m: { evS: evS, evE: evE, multi: multi, role: role, myRow: myRow, tos: tos, isDone: isDone, statusOf: statusOf, names: names, dayEvents: dayEvents, timeOn: timeOn,
       whenText: whenText, whoText: whoText, weekLanes: weekLanes, range: range, erpDay: erpDay, erpMarks: erpMarks, filtOk: filtOk },
-    pushState: pushState, findEv: findEv,
+    pushState: pushState, alarmControls: alarmControls, findEv: findEv,
     ui: null,
     config: function (o) { for (var k in o) C[k] = o[k]; },
     render: async function (page) {

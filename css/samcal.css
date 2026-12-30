@@ -87,10 +87,10 @@ body.sam-lock{overflow:hidden}
 
 /* 아래 추가 막대 */
 .sam-pill{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
-  width:min(360px,calc(100% - 32px));height:50px;border:1px solid #E9ECF1;border-radius:999px;background:#FFFFFF;
-  box-shadow:0 6px 22px rgba(0,0,0,.12);display:flex;align-items:stretch;overflow:hidden;color:#191C22;z-index:6}
-.sam-pill-action{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;color:inherit;padding:0 6px;cursor:pointer}
-.sam-pill-action+.sam-pill-action{border-left:1px solid #E9ECF1}
+  width:min(360px,calc(100% - 32px));height:50px;display:flex;gap:12px;align-items:stretch;color:#191C22;z-index:6}
+.sam-pill-action{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid #E9ECF1;border-radius:999px;background:#FFFFFF;box-shadow:0 6px 22px rgba(0,0,0,.12);
+  color:inherit;padding:0 6px;cursor:pointer}
 .sam-pill-action:active{background:rgba(47,106,232,.10)}
 .sam-pill-action span{font-size:14.5px;font-weight:600;white-space:nowrap}
 .sam-pill-action b{font-size:24px;font-weight:400;line-height:1}
@@ -196,8 +196,7 @@ body.sam-lock{overflow:hidden}
 :root[data-theme="dark"] .sam-dr:active{background:#1A232C}
 :root[data-theme="dark"] .sam-task{background:#1A232C;color:#C8D0DA}
 :root[data-theme="dark"] .sam-erp{background:#161E26}
-:root[data-theme="dark"] .sam-pill,:root[data-theme="dark"] .sam-sheet,:root[data-theme="dark"] .samf-pill{background:#151F28;border-color:#2C3A47;color:#E4EBF0}
-:root[data-theme="dark"] .sam-pill-action+.sam-pill-action{border-left-color:#2C3A47}
+:root[data-theme="dark"] .sam-pill-action,:root[data-theme="dark"] .sam-sheet,:root[data-theme="dark"] .samf-pill{background:#151F28;border-color:#2C3A47;color:#E4EBF0}
 :root[data-theme="dark"] .sam-pb{background:#1A232C;color:#E4EBF0}
 :root[data-theme="dark"] .sam-mrow{border-color:#22303B}
 :root[data-theme="dark"] .sam-mrow select{background:#1A232C;color:#E4EBF0}

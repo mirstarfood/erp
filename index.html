@@ -2977,6 +2977,59 @@ function parcelHistoryCategory(t,L){
   const cat=catOf(L||{});
   return ['M','P','S','K'].includes(cat)?cat:'other';
 }
+/* 수하인명은 송장번호+출고일로만 연결, 개인 연락처/주소 및 재고 원장은 저장하지 않는다. */
+const parcelRecipientDoc=d=>'parcel_recipient_'+d;
+function parcelRecipient(t){
+  const no=parcelTracking(t),record=no&&st.itemDocs.get(parcelRecipientDoc(t.d))?.recipients?.[no];
+  if(typeof record==='string'&&record.trim())return record.trim();
+  const direct=String(t.parcelRecipient||'').trim();if(direct)return direct;
+  const dest=String(t.to||'').trim();
+  return t.parcelNo&&dest&&!['택배','택배출고','로젠택배'].includes(dest)?dest:'';
+}
+function parcelRecipientPlan(parsed,txs){
+  const live=new Set(txs.filter(t=>!t.vd&&isParcelOut(t)&&parcelTracking(t)).map(t=>t.d+'|'+parcelTracking(t)));
+  const blocked=new Set(parsed.deleted||[]),values=new Map(),conflicts=new Set();let unmatched=0;
+  for(const r of parsed.rows||[]){
+    const no=String(r.parcelNo||'').trim(),d=String(r.shipDate||''),name=String(r.recipient||'').trim();
+    const key=d+'|'+no;
+    if(blocked.has(no)||!/^\d{10,15}$/.test(no)||!/^\d{4}-\d{2}-\d{2}$/.test(d)||r.dateSource==='기본 출고일'||!name||name.length>120||!live.has(key)){unmatched++;continue}
+    if(values.has(key)&&values.get(key)!==name)conflicts.add(key);
+    else values.set(key,name);
+  }
+  for(const key of conflicts)values.delete(key);
+  const days=new Map();for(const [key,name] of values){const [d,no]=key.split('|');if(!days.has(d))days.set(d,{});days.get(d)[no]=name}
+  return {days,unmatched,conflicts:conflicts.size};
+}
+let parcelRecipientBusy=false;
+async function importParcelRecipients(file){
+  if(parcelRecipientBusy||!file||st.canWrite!==true||!st.db)return;
+  const msg=$('#parcelRecipientMsg'),button=$('#parcelRecipientImport');
+  const say=v=>{if(msg)msg.textContent=v;};
+  if(!/\.(xlsx|xls|csv)$/i.test(file.name||'')||!window.XLSX||!window.ERPParcel){say('로젠 송장 엑셀 파일을 선택해 주세요.');return}
+  parcelRecipientBusy=true;if(button)button.disabled=true;say('송장번호와 수하인명을 대조 중…');
+  let saved=0,unchanged=0,conflicts=0,unmatched=0;
+  try{
+    const wb=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellNF:true,raw:true});
+    const plan=parcelRecipientPlan(window.ERPParcel.parseWorkbook(wb,file.name,todayStr()),st.txs);
+    unmatched=plan.unmatched;conflicts=plan.conflicts;
+    for(const [d,names] of plan.days){
+      if(st.canWrite!==true)throw Error('권한이 변경되었습니다.');
+      const id=parcelRecipientDoc(d),doc=st.db.doc('items/'+id),existing=(await doc.get()).data()||{},known=existing.recipients||{},patch={};
+      for(const [no,name] of Object.entries(names)){
+        if(known[no]===name){unchanged++;continue}
+        if(known[no]){conflicts++;continue}
+        patch[no]=name;
+      }
+      if(!Object.keys(patch).length)continue;
+      await doc.set({recipients:patch});
+      const read=(await doc.get()).data()||{};
+      for(const [no,name] of Object.entries(patch)){if(read.recipients?.[no]!==name)throw Error('저장 결과 불일치');saved++}
+      st.itemDocs.set(id,read);
+    }
+    updateParcelHistory();say('수하인명 '+saved+'건 저장 · 기존 '+unchanged+'건 · 충돌 '+conflicts+'건 · 미연결/제외 '+unmatched+'줄 (재고 변경 없음)');
+  }catch(e){say('수하인명 '+saved+'건 확인 후 중단. 저장 상태를 확인하고 다시 시도해 주세요. '+String(e?.message||''));}
+  finally{parcelRecipientBusy=false;if(button)button.disabled=false;}
+}
 function parcelHistoryRows(){
   const u=parcelHistoryUi;
   return st.txs.filter(t=>{
@@ -2984,11 +3037,12 @@ function parcelHistoryRows(){
     if(u.from&&t.d<u.from||u.to&&t.d>u.to)return false;
     const L=st.lots.get(t.l)||{},cat=parcelHistoryCategory(t,L);
     if(u.category!=='all'&&cat!==u.category)return false;
-    return qMatch([L.n,L.b,L.o,L.v,t.to,t.nt,parcelTracking(t),PARCEL_CATEGORY_LABELS[cat]],u.q);
+    return qMatch([L.n,L.b,L.o,L.v,t.to,t.nt,parcelTracking(t),parcelRecipient(t),PARCEL_CATEGORY_LABELS[cat]],u.q);
   }).slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))||(+new Date(b.at||0)-+new Date(a.at||0)));
 }
 function updateParcelHistory(){
   const box=$('#parcelHistoryBody');if(!box)return;
+  const imp=$('#parcelRecipientImport');if(imp){imp.hidden=st.canWrite!==true;imp.style.display=imp.hidden?'none':'';}
   const nd=noData();if(nd){box.innerHTML=nd;return}
   const u=parcelHistoryUi;
   if(u.from&&u.to&&u.from>u.to){box.innerHTML='<div class="card empty">시작일이 종료일보다 늦습니다.</div>';return}
@@ -3000,13 +3054,13 @@ function updateParcelHistory(){
     totals.set(un,qtyDelta3((totals.get(un)||0)-t.q));
     const c=v=>'<td>'+esc(v||'—')+'</td>';
     return '<tr>'+c(fd(t.d))+c(n)+c(PARCEL_CATEGORY_LABELS[parcelHistoryCategory(t,L)])+
-      '<td style="white-space:normal;overflow-wrap:anywhere;word-break:keep-all;overflow:visible;text-overflow:clip;height:auto;padding:7px 6px;line-height:1.4">'+esc(L.n||'—')+'</td>'+c(L.b)+c(fd(L.e))+
+      '<td style="white-space:normal;overflow-wrap:anywhere;word-break:keep-all;overflow:visible;text-overflow:clip;height:auto;padding:7px 6px;line-height:1.4">'+esc(L.n||'—')+'</td>'+c(fd(L.e))+
       '<td class="r"><b class="neg">'+esc(kg(-t.q)+' '+un)+'</b></td><td class="r">'+ledgerAfterHtml(t,false)+'</td>'+
-      c(t.to)+c('로젠택배')+'</tr>';
+      c(t.to)+'<td style="white-space:normal;overflow-wrap:anywhere;height:auto;padding:7px 6px;line-height:1.4">'+esc(parcelRecipient(t)||'—')+'</td>'+c('로젠택배')+'</tr>';
   }).join('');
   const totalText=[...totals].map(([u,q])=>kg(q)+' '+u).join(' · ')||'0';
   const summary='<p class="muted" style="margin:10px 0">송장 '+numbers.size+'건 · 출고기록 '+rows.length+'줄'+(missing?' · 송장번호 미기재 '+missing+'줄':'')+' · 합계 '+esc(totalText)+'</p>';
-  box.innerHTML=summary+(rows.length?'<div class="v7wrap"><table class="v7t" style="min-width:1080px"><colgroup><col style="width:8%"><col style="width:12%"><col style="width:7%"><col style="width:25%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:7%"></colgroup><thead><tr><th>날짜</th><th>운송장번호</th><th>구분</th><th>품목명</th><th>브랜드</th><th>소비기한</th><th class="r">출고수량</th><th class="r">출고후 재고</th><th>출고처</th><th>비고</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="card empty">조건에 맞는 택배출고 기록이 없습니다.</div>');
+  box.innerHTML=summary+(rows.length?'<div class="v7wrap"><table class="v7t" style="min-width:1080px"><colgroup><col style="width:8%"><col style="width:12%"><col style="width:7%"><col style="width:24%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:10%"><col style="width:6%"></colgroup><thead><tr><th>날짜</th><th>운송장번호</th><th>구분</th><th>품목명</th><th>소비기한</th><th class="r">출고수량</th><th class="r">출고후 재고</th><th>출고처</th><th>수하인명</th><th>비고</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="card empty">조건에 맞는 택배출고 기록이 없습니다.</div>');
 }
 function renderParcelWip(){
   const u=parcelHistoryUi;
@@ -3019,11 +3073,13 @@ function renderParcelWip(){
     '<label>종료일 <input id="parcelHistoryTo" type="date" value="'+esc(u.to)+'"></label>'+
     '<button type="button" id="parcelHistoryToday" class="b1">오늘</button><button type="button" id="parcelHistoryAll" class="b1">전체 기간</button>'+
     '<label>구분 <select id="parcelHistoryCategory" aria-label="택배출고 구분">'+Object.entries({all:'전체',...PARCEL_CATEGORY_LABELS}).map(([k,label])=>'<option value="'+k+'"'+(u.category===k?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>'+
-    '<label class="srch">'+IC2.search+'<input id="parcelHistorySearch" type="search" aria-label="택배출고 검색" placeholder="품목명, 송장번호, 브랜드 검색" value="'+esc(u.q)+'"></label></div><div id="parcelHistoryBody" aria-live="polite"></div></section>';
+    '<label class="srch">'+IC2.search+'<input id="parcelHistorySearch" type="search" aria-label="택배출고 검색" placeholder="품목명, 송장번호, 수하인명 검색" value="'+esc(u.q)+'"></label><button type="button" id="parcelRecipientImport" class="b1 needs-write" hidden style="display:none">수하인명 가져오기</button><input id="parcelRecipientFile" type="file" accept=".xlsx,.xls,.csv" hidden></div><p id="parcelRecipientMsg" class="small muted" role="status" style="margin:4px 0"></p><div id="parcelHistoryBody" aria-live="polite"></div></section>';
   const act=()=>{u.from=$('#parcelHistoryFrom').value;u.to=$('#parcelHistoryTo').value;u.q=$('#parcelHistorySearch').value;u.category=$('#parcelHistoryCategory').value;updateParcelHistory()};
   $('#parcelHistoryFrom').addEventListener('change',act);$('#parcelHistoryTo').addEventListener('change',act);$('#parcelHistorySearch').addEventListener('input',act);$('#parcelHistoryCategory').addEventListener('change',act);
   $('#parcelHistoryToday').addEventListener('click',()=>{$('#parcelHistoryFrom').value=todayStr();$('#parcelHistoryTo').value=todayStr();act()});
   $('#parcelHistoryAll').addEventListener('click',()=>{$('#parcelHistoryFrom').value='';$('#parcelHistoryTo').value='';act()});
+  $('#parcelRecipientImport').addEventListener('click',()=>{if(st.canWrite===true&&!parcelRecipientBusy)$('#parcelRecipientFile').click()});
+  $('#parcelRecipientFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importParcelRecipients(f)});
   updateParcelHistory();
 }
 function renderReport(){

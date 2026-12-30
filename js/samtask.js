@@ -168,7 +168,7 @@
       var t = m.tos(e), dn = t.filter(function (x) { return x.status === "done"; }).length;
       tail = (t.length ? '<span class="stp-prog">' + dn + "/" + t.length + " 완료</span>" : "") + (done ? '<span class="stp-check ok" aria-hidden="true">' + IC.check + "</span>" : "");
     }
-    return '<div class="stp-card c-' + E(e.color || "blue") + (done ? " is-done" : "") + (ST.sel === e.id ? " sel" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + E(e.id) + '"' +
+    return '<div class="stp-card c-' + E(K.categoryColor(e.color)) + (done ? " is-done" : "") + (ST.sel === e.id ? " sel" : "") + '" role="button" tabindex="0" data-cv="open" data-id="' + E(e.id) + '"' +
       ' aria-label="' + E(e.title + ", " + (r === "recv" ? "받은 업무" : "보낸 업무") + ", " + dueText(e)) + '">' +
       '<i class="stp-cbar"></i>' +
       '<span class="stp-ct"><span class="stp-t1">' + (isNew ? '<i class="stp-newdot" aria-hidden="true"></i>' : "") +
@@ -277,7 +277,7 @@
       '<button type="button" class="stp-btn needs-write" data-cv="copy" data-id="' + E(e.id) + '">복사</button>' +
       '<button type="button" class="stp-btn del needs-write" data-cv="del" data-id="' + E(e.id) + '">업무 취소</button>';
     return '<div class="stp-backdrop' + (ST.sel ? " on" : "") + '" data-stp="close" aria-hidden="true"></div>' +
-      '<aside class="stp-detail c-' + E(e.color || "blue") + '" role="dialog" aria-label="업무 상세">' +
+      '<aside class="stp-detail c-' + E(K.categoryColor(e.color)) + '" role="dialog" aria-label="업무 상세">' +
       '<div class="stp-dh"><b>' + E(kind) + '</b><button type="button" class="stp-dx" data-stp="close" aria-label="닫기">' + IC.x + "</button></div>" +
       '<div class="stp-dbody">' +
       '<div class="stp-dtitle"><i class="stp-cbar"></i><h2>' + E(e.title) + "</h2></div>" +
@@ -325,7 +325,7 @@
       rems.map(function (o) { return '<option value="' + o[0] + '"' + (String(M.remind) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
       '<div class="stp-field"><span class="stp-flabel">분류</span><div class="stp-chips">' +
       K.CATS.map(function (c) {
-        return '<button type="button" class="stp-chip stp-cchip c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (M.cat === c[0]) + '"><i></i>' + E(c[1]) + "</button>";
+        return '<button type="button" class="stp-chip stp-cchip c-' + c[0] + '" data-cv="cat" data-v="' + c[0] + '" aria-pressed="' + (K.categoryColor(M.cat) === c[0]) + '"><i></i>' + E(c[1]) + "</button>";
       }).join("") + "</div></div>" +
       '<div class="stp-field"><span class="stp-flabel">자세한 내용 <em>(선택)</em></span>' +
       '<textarea class="stp-tarea" name="memo" rows="4" maxlength="4000" placeholder="업무에 필요한 내용을 적어 두세요">' + E(M.memo || "") + "</textarea></div>" +

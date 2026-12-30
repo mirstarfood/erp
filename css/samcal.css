@@ -48,9 +48,8 @@ body.sam-lock{overflow:hidden}
 .sam-d.today .sam-dh b{background:#111317;color:#FFFFFF;font-weight:800}
 .sam-mk{width:4px;height:4px;border-radius:50%;background:#E07B12;flex:none}
 .sam-lu{display:block;font-size:9px;line-height:1.15;color:#A3A8B2;text-align:center;margin-top:1px;flex:none;white-space:nowrap;overflow:hidden}
-.sam-cb{display:flex;flex-direction:column;align-items:center;padding:3px 4px 0;flex:none}
-.sam-cb i{display:block;width:72%;height:3px;border-radius:99px;background:var(--c,#2F6AE8)}
-.sam-cb i+i{display:none}
+.sam-cb{display:flex;flex-direction:column;align-items:center;gap:1px;padding:1px 4px 0;flex:none}
+.sam-cb i{display:block;width:72%;height:2px;border-radius:99px;background:var(--c,#2F6AE8)}
 .sam-lu,.sam-mk{display:none}
 
 .sam-detail{display:block;flex:1;min-height:0;padding:0 4px;overflow:hidden}

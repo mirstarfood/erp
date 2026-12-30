@@ -23,7 +23,7 @@
     clock: svg("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"),
     cal: svg("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"),
     people: svg("M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7"),
-    send: svg("M4 12l16-8-6 16-2.5-6.5z"), check: svg("M5 12.5l4.5 4.5L19 7.5"), x: svg("M6 6l12 12M18 6L6 18"),
+    check: svg("M5 12.5l4.5 4.5L19 7.5"), x: svg("M6 6l12 12M18 6L6 18"),
     note: svg("M5 4h11l3 3v13H5zM9 11h6M9 15h6"), back: svg("M15 5l-7 7 7 7"),
     home: svg("M4 11l8-7 8 7v9h-5v-6H9v6H4z")
   };
@@ -111,7 +111,10 @@
     var h = '<div class="' + cls + '" data-sam="day" data-d="' + key + '" role="button" tabindex="0" aria-label="' + E(u.longD(key) + (evs.length ? ", 일정 " + evs.length + "건" : "")) + '">' +
       '<span class="sam-dh"><b>' + dd + '</b>' + (mk ? '<i class="sam-mk" title="' + (mk.exp.length ? "소비기한 " + mk.exp.length + "건 " : "") + (mk.close ? "월마감 전" : "") + '"></i>' : '') + '</span>';
     if (ST.lunar) { var lu = (y.getDay() === 0 || key === T) ? lunar(y) : ""; if (lu) h += '<span class="sam-lu">' + E(lu) + '</span>'; }
-    h += '<span class="sam-cb">' + K.categoryBars(evs).map(function (c) { return '<i class="c-' + E(c) + '" title="' + E(K.CATN[c]) + '"></i>'; }).join("") + '</span>';
+    var bars = K.categoryBars(evs);
+    h += '<span class="sam-cb">' + K.CATS.map(function (c) {
+      return bars.indexOf(c[0]) >= 0 ? '<i class="c-' + E(c[0]) + '" title="' + E(c[1]) + '"></i>' : '<i class="sam-cb-empty" aria-hidden="true"></i>';
+    }).join("") + '</span>';
     return h + '</div>';
   }
   function pane(y, mo) {
@@ -154,7 +157,6 @@
       '<div class="sam-dh2"><b>' + dd.getDate() + '</b><span>' + WD[dd.getDay()] + '요일</span>' +
       (ST.lunar ? '<em>' + E(lunar(dd, true)) + '</em>' : "") +
       (hol ? '<em class="sam-hol">' + E(hol) + '</em>' : "") + '</div>' +
-      '<button type="button" class="sam-task" data-cv="newtask" data-v="' + d + '">' + IC.send + '</button>' +
       '</div>';
     h += '<div class="sam-dlist">';
     if (!S.loaded && !evs.length) h += '<div class="sam-dempty"><span>불러오는 중입니다.</span></div>';
@@ -178,6 +180,9 @@
     var sdp = u.pd(S.sel), prevD = u.ymd(u.add(sdp, -1)), nextD = u.ymd(u.add(sdp, 1));
     var html = '<div class="sam is-collapsed" id="sam">' +
       topBar(y, mo) +
+      '<div class="cv-calendar-legend" role="group" aria-label="일정 색상 안내">' +
+      K.CATS.map(function (c) { return '<span class="c-' + E(c[0]) + '"><i aria-hidden="true"></i>' + E(c[1]) + '</span>'; }).join("") +
+      '</div>' +
       '<div class="sam-stage">' +
       '<div class="sam-cal" id="samCal"><div class="sam-wd">' +
       ["일", "월", "화", "수", "목", "금", "토"].map(function (w, i) { return '<span' + (i === 0 ? ' class="sun"' : i === 6 ? ' class="sat"' : '') + '>' + w + '</span>'; }).join("") +

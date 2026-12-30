@@ -12,42 +12,79 @@
     if(!raw || raw.version!==1 || !dateOk(raw.from) || !dateOk(raw.to) || raw.from>raw.to ||
        typeof raw.updatedAt!=="string" || !Number.isFinite(Date.parse(raw.updatedAt)) ||
        !Array.isArray(raw.entries) || raw.entries.length>10000)throw Error("일정 자료의 형식 또는 기간이 올바르지 않습니다.");
+    // Original v1 snapshots have no per-week row map; keep their original bounds.
+    // New snapshots carry exact source boundaries to validate row directions on import.
+    var weeks=null, boundsByDate=new Map();
+    if(raw.weeks!==undefined){
+      if(!Array.isArray(raw.weeks)||!raw.weeks.length||raw.weeks.length>150)throw Error("주간 일정 경계 정보가 올바르지 않습니다.");
+      weeks=raw.weeks.map(function(w){
+        if(!w||!dateOk(w.start)||w.start<raw.from||w.start>raw.to||new Date(w.start+"T00:00:00Z").getUTCDay()!==1||
+           !Number.isInteger(w.inRow)||!Number.isInteger(w.outRow)||!Number.isInteger(w.legendRow)||w.inRow!==4||
+           !((w.outRow===17&&w.legendRow===33)||(w.outRow===18&&w.legendRow===36)))throw Error("주간 일정 경계 정보가 올바르지 않습니다.");
+        var week={start:w.start,inRow:w.inRow,outRow:w.outRow,legendRow:w.legendRow};
+        for(var i=0;i<5;i++){
+          var date=new Date(Date.parse(w.start+"T00:00:00Z")+i*86400000).toISOString().slice(0,10);
+          if(date>raw.to||boundsByDate.has(date))throw Error("주간 날짜 경계가 올바르지 않습니다.");
+          boundsByDate.set(date,week);
+        }
+        return week;
+      }).sort(function(a,b){return a.start.localeCompare(b.start);});
+      var covered=Array.from(boundsByDate.keys()).sort();
+      if(covered[0]!==raw.from||covered[covered.length-1]!==raw.to)throw Error("연동 기간과 주간 날짜가 다릅니다.");
+    }
     var ids=new Set();
     var entries=raw.entries.map(function(e){
       if(!e || !dateOk(e.date)||e.date<raw.from||e.date>raw.to||!["in","out"].includes(e.direction)||
          typeof e.text!=="string"||!e.text.trim()||e.text.length>1500||
-         !Number.isInteger(e.row)||e.row<(e.direction==="in"?4:17)||e.row>(e.direction==="in"?16:31))
+         !Number.isInteger(e.row))
+        throw Error("일정 날짜, 구분, 내용 또는 원본 행 번호가 올바르지 않습니다.");
+      var w=weeks?boundsByDate.get(e.date):{inRow:4,outRow:17,legendRow:33};
+      // Last row before the legend is the separator, not a schedule row.
+      if(!w||e.row<(e.direction==="in"?w.inRow:w.outRow)||e.row>(e.direction==="in"?w.outRow-1:w.legendRow-2))
         throw Error("일정 날짜, 구분, 내용 또는 원본 행 번호가 올바르지 않습니다.");
       var id=e.date+":"+e.direction+":"+e.row;
       if(ids.has(id))throw Error("중복된 일정 행이 있습니다.");
       ids.add(id);
       return {date:e.date,direction:e.direction,row:e.row,text:e.text.trim()};
     }).sort(function(a,b){return a.date.localeCompare(b.date)||a.row-b.row;});
-    return {version:1,from:raw.from,to:raw.to,updatedAt:new Date(raw.updatedAt).toISOString(),entries:entries};
+    var result={version:1,from:raw.from,to:raw.to,updatedAt:new Date(raw.updatedAt).toISOString(),entries:entries};
+    if(weeks)result.weeks=weeks;
+    return result;
   }
-  // Connector input: [{title, values}] using formatted A1:G31 for each weekly tab.
+  // Connector input: [{title, values}] using formatted A1:G40 for each weekly tab.
   // Verify every date/header; a changed template must fail rather than silently shift schedules.
   function parseSheetTabs(tabs, updatedAt){
     if(!Array.isArray(tabs)||!tabs.length)throw Error("주간 일정 탭이 없습니다.");
-    var entries=[], dates=new Set(), allDates=[];
+    var entries=[], dates=new Set(), allDates=[], weeks=[];
     tabs.forEach(function(tab){
       var m=/^(\d{2})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2})$/.exec(tab.title);
       if(!m||!Array.isArray(tab.values))throw Error("주간 탭 형식 확인 필요: "+tab.title);
       var a="20"+m[1]+"-"+m[2]+"-"+m[3], b="20"+m[4]+"-"+m[5]+"-"+m[6], v=tab.values;
       var start=new Date(a+"T00:00:00Z"), end=new Date(b+"T00:00:00Z");
-      if(!dateOk(a)||!dateOk(b)||start.getUTCDay()!==1||(+end-+start)!==4*86400000||String(v[3]?.[0]).trim()!=="입고"||String(v[16]?.[0]).trim()!=="출고")throw Error("주간 일정 서식 확인 필요: "+tab.title);
+      if(!dateOk(a)||!dateOk(b)||start.getUTCDay()!==1||(+end-+start)!==4*86400000)throw Error("주간 일정 서식 확인 필요: "+tab.title);
+      function uniqueRow(test){
+        var found=[];v.forEach(function(row,i){if(test(row||[]))found.push(i+1);});
+        if(found.length!==1)throw Error("입출고 구분 또는 범례 행 확인 필요: "+tab.title);
+        return found[0];
+      }
+      var inRow=uniqueRow(function(r){return String(r[0]??"").trim()==="입고";});
+      var outRow=uniqueRow(function(r){return String(r[0]??"").trim()==="출고";});
+      var legendRow=uniqueRow(function(r){return r.some(function(c){return String(c??"").trim()==="색깔별 표시한거 상태 ->";});});
+      if(inRow!==4||!((outRow===17&&legendRow===33)||(outRow===18&&legendRow===36)))throw Error("주간 일정 서식 확인 필요: "+tab.title);
+      if((v[legendRow-2]||[]).slice(1,6).some(function(c){return String(c??"").trim();}))throw Error("범례 바로 위 구분 행 확인 필요: "+tab.title);
+      weeks.push({start:a,inRow:inRow,outRow:outRow,legendRow:legendRow});
       ["월","화","수","목","금"].forEach(function(w,i){
         var d=new Date(+start+i*86400000), ds=d.toISOString().slice(0,10);
         if(dates.has(ds)||String(v[1]?.[i+1]).trim()!==w||Number(v[2]?.[i+1])!==d.getUTCDate())throw Error("날짜 열 확인 필요: "+tab.title);
         dates.add(ds);allDates.push(ds);
-        for(var r=4;r<=31;r++){
+        for(var r=inRow;r<=legendRow-2;r++){
           var t=String(v[r-1]?.[i+1]??"").trim();
-          if(t)entries.push({date:ds,direction:r<=16?"in":"out",row:r,text:t});
+          if(t)entries.push({date:ds,direction:r<outRow?"in":"out",row:r,text:t});
         }
       });
     });
     allDates.sort();
-    return validate({version:1,from:allDates[0],to:allDates[allDates.length-1],updatedAt:updatedAt,entries:entries});
+    return validate({version:1,from:allDates[0],to:allDates[allDates.length-1],updatedAt:updatedAt,entries:entries,weeks:weeks});
   }
   function virtualEvents(snapshot){
     if(!snapshot)return [];

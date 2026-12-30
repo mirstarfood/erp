@@ -471,11 +471,11 @@
         esc(q.p) +
         '" placeholder="예: 8500"></label>';
     else {
-      const quick = uniq(partNames(["출고처", "내부"]).concat(st.lists.to || [])).slice(0, 4);
+      const quick = outboundChoices().slice(0, 4);
       fields +=
         '<label class="f"><span class="fl">출고처</span><input type="text" data-qf="to" value="' +
         esc(q.to) +
-        '" placeholder="예: 가공실"></label>';
+        '" placeholder="예: 현장/가공실"></label>';
       if (quick.length)
         fields +=
           '<div class="full qchips">' +
@@ -750,9 +750,9 @@
         '<div class="f"><label class="fl" for="qeQty">출고 수량 (<span class="uu">' + esc(unit) +
         '</span>)</label><input id="qeQty" type="text" inputmode="decimal" data-qf="q" value="' + esc(q.q) +
         '" placeholder="예: 340.5"><div class="e-input-example">수량 칸에 27.2*4처럼 계산식을 넣어도 됩니다.</div></div>';
-      const quick = uniq(partNames(["출고처", "내부"]).concat(st.lists.to || [])).slice(0, 5);
+      const quick = outboundChoices().slice(0, 5);
       fields +=
-        '<label class="f full">출고처<input type="text" list="dl-to" data-qf="to" value="' + esc(q.to) + '" placeholder="예: 가공실"></label>';
+        '<label class="f full">출고처<input type="text" list="dl-to" data-qf="to" value="' + esc(q.to) + '" placeholder="예: 현장/가공실"></label>';
       if (quick.length)
         fields +=
           '<div class="full qchips">' + quick.map((v) =>
@@ -947,7 +947,7 @@
         if (v > cur + 1e-9) return bad((isM ? ROOM[ow] : WHN[ow] || "") + " 재고(" + fq(cur, unitOf(L)) + ")보다 많이 뺄 수 없습니다.");
         const issue = withdrawalIssue(L, ow, qDate, v);
         if (issue) return bad(issue);
-        recs.push({ _id: uid("t"), d: qDate, to: S(q.to), pr: S(q.pr), nt: S(q.nt), by: by, at: at, l: L.id, w: ow, q: -v, k: "출고" });
+        recs.push({ _id: uid("t"), d: qDate, to: outboundDest(q.to), pr: S(q.pr), nt: S(q.nt), by: by, at: at, l: L.id, w: ow, q: -v, k: "출고" });
       }
       const lots=lotRec?[[lotDoc,{[lotId]:lotRec}]]:[];
       await finishQuickSave(scope,sig,inventoryPatches(recs,lots),
@@ -1104,7 +1104,7 @@
     const ww = mvDir(k) || whName(whOfTx(t, L), catOf(L));
     const a = ledgerAmount(t);
     const tm = t.at && t.by && t.by !== "import" ? new Date(t.at).toTimeString().slice(0, 5) : "";
-    const meta = [k, mvDir(k), t.k === "출고" ? t.to || "" : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
+    const meta = [k, mvDir(k), t.k === "출고" ? outboundDest(t.to) : "", t.dr ? "폐기 사유: " + t.dr : "", t.pr || "", t.nt || ""].filter(Boolean).join(" · ");
     const when = fd(t.d).slice(3);
     return (
       '<button type="button" class="pc-row led-row' +
@@ -1149,7 +1149,7 @@
       '<div class="pc-facts led-facts">' +
       f("상품코드", esc(txItemCode(L))) + f("업체", esc(L.v || "-")) + f("보관", esc(ww || "-")) +
       f("소비기한", L.e ? esc(fd(L.e) + " (" + ddText(dday(L.e)) + ")") : "-") +
-      f("출고처", t.k === "출고" ? esc(t.to || "-") : "-") +
+      f("출고처", t.k === "출고" ? esc(outboundDest(t.to) || "-") : "-") +
       (t.dr ? f("폐기 사유", esc(t.dr), 1) : "") +
       f("생산품목·용도", esc(t.pr || "-")) +
       f("작성자", esc(t.by === "import" ? "엑셀 이관" : who(t.by) || "-")) +
@@ -1646,7 +1646,7 @@
       if (!Array.isArray(r) || r.every((c) => S(c) === "")) continue;
       const nt = get(r, "비고");
       if (nt.indexOf("예시 줄입니다") === 0) continue;
-      const rec = { row: i + 1, errs: [], nt: nt, to: get(r, "출고처"), pr: get(r, "생산품목·용도") };
+      const rec = { row: i + 1, errs: [], nt: nt, to: outboundDest(get(r, "출고처")), pr: get(r, "생산품목·용도") };
       if (isIn) {
         const code = get(r, "품목코드");
         const name = get(r, "품목명");
@@ -2088,7 +2088,7 @@
           if (!L) continue;
           const isM = catOf(L) === "M";
           const w = r.w;
-          recs.push({ _id: uid("t"), d: r.date, to: r.to, pr: r.pr, nt: r.nt, by: by, at: at, l: L.id, w: w, q: -r.q, k: "출고" });
+          recs.push({ _id: uid("t"), d: r.date, to: outboundDest(r.to), pr: r.pr, nt: r.nt, by: by, at: at, l: L.id, w: w, q: -r.q, k: "출고" });
         }
       }
       await finishExcelSave(scope,sig,inventoryPatches(recs,lotWrites,true),

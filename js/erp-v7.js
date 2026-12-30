@@ -308,7 +308,7 @@
     return '<span class="' + (q > 0 ? "pos" : "neg") + '">' + sgn(q) + "</span>" + (unit && unit !== "kg" ? '<span class="v7unit">' + esc(unit) + "</span>" : "");
   }
   function destOf(t) {
-    return [t.k === "출고" ? S(t.to) : "", S(t.pr)].filter(Boolean).join(" · ");
+    return [t.k === "출고" ? outboundDest(t.to) : "", S(t.pr)].filter(Boolean).join(" · ");
   }
   function noteOfTx(t) {
     return [t.dr ? "폐기 사유: " + S(t.dr) : "", S(t.nt), t.vd ? "취소" : ""].filter(Boolean).join(" · ");

@@ -553,6 +553,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #toast.on{opacity:1}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
+<link rel="stylesheet" href="css/erp-append-ui.css?v=append_writer1231">
 <link rel="stylesheet" href="css/erp.css?v=parcel_history1229">
 <link rel="stylesheet" href="css/cal.css?v=calendar_palette_1231">
 <link rel="stylesheet" href="css/samcal.css?v=calendar_palette_1231">
@@ -645,9 +646,9 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 </style>
 <script src="js/erp-nav.js?v=thawonly1230"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="js/backend.js?v=ledgereditverify1230"></script>
+<script src="js/backend.js?v=append_writer1231"></script>
 <script src="js/schedule-sync.js?v=calendar_sheet_boundaries_1230"></script>
-<script src="js/cal.js?v=calendar_categories_1230c"></script>
+<script src="js/cal.js?v=append_writer1231"></script>
 <script src="js/calui.js?v=calendar_categories_1230c"></script>
 <script src="js/samcal.js?v=monthclamp1231"></script>
 <script src="js/samcalpc.js?v=palette1231"></script>
@@ -1783,7 +1784,7 @@ function entryKey(){const e=st.ui.entry,I=e.inl,it=st.items.get(e.item),S=x=>Str
 function findLot(k,strictItem=false,wh,extra){
   const price=actualPrice(k.p);
   if(price===null)return null;
-  const S=x=>String(x||'').trim(),it=st.items.get(k.it),spec=packSpec(it||k,k.u);for(const L of (extra&&extra.length?[...st.lots.values(),...extra]:st.lots.values())){if(!L._missing&&actualPrice(L.p)===price&&catOf(L)===k.c&&S(L.n)===k.n&&S(L.o)===k.o&&S(L.v)===k.v&&S(L.b)===k.b&&(L.i||'')===k.i&&(L.e||'')===k.e&&(L.m||'')===k.m&&unitOf(L)===k.u&&(k.c!=='M'||(L.t||'')===k.t)&&(strictItem?(L.it||'')===(k.it||''):(!L.it||!k.it||L.it===k.it))&&(k.c==='M'||(wh||!it?(!wh||wh==='N'||storeOf(L)===wh):(itemWh(it)==='N'||storeOf(L)===itemWh(it))))&&samePack(packSpec(L,k.u),spec))return L}return null}
+  const S=x=>String(x||'').trim(),it=st.items.get(k.it),spec=packSpec(it||k,k.u);for(const L of (extra&&extra.length?[...st.lots.values(),...extra]:st.lots.values())){if(!(window.erpAppendOnly&&erpAppendOnly()&&k.it&&!L.it)&&!L._missing&&actualPrice(L.p)===price&&catOf(L)===k.c&&S(L.n)===k.n&&S(L.o)===k.o&&S(L.v)===k.v&&S(L.b)===k.b&&(L.i||'')===k.i&&(L.e||'')===k.e&&(L.m||'')===k.m&&unitOf(L)===k.u&&(k.c!=='M'||(L.t||'')===k.t)&&(strictItem?(L.it||'')===(k.it||''):(!L.it||!k.it||L.it===k.it))&&(k.c==='M'||(wh||!it?(!wh||wh==='N'||storeOf(L)===wh):(itemWh(it)==='N'||storeOf(L)===itemWh(it))))&&samePack(packSpec(L,k.u),spec))return L}return null}
 function updateMatch(){const b=$('#matchNote');if(!b)return;const e=st.ui.entry;const k=entryKey();const L=k.n&&k.i?findLot(k):null;b.innerHTML=L?'<div class="note match">품목·날짜·단가가 같은 기존 로트에 더합니다. 현재 '+(e.cat==='M'?ROOM[entryWh()]+' 재고 '+fq(stockOf(L.id)[entryWh()],unitOf(L)):'재고 '+fq(totOf(L.id),unitOf(L)))+'</div>':''}
 function updateSug(){
   const box=$('#itemSug'),note=$('#itemNote');if(!box||!note)return;const e=st.ui.entry,I=e.inl,name=I.n.trim(),q=name.toLowerCase();
@@ -2301,7 +2302,7 @@ async function finishEntrySave(e,scope,sig,patches,message,opts){
    Shared lot identities and closed/count-dependent history are never rewritten. */
 function correctionPeriodLocked(d){return [...st.closings.keys()].some(ym=>ym>=ymOf(d))}
 function canEditTransaction(t){
-  return !!(t&&st.canWrite!==false&&st.db?.editLedgerRecordDetails&&st.fresh.led&&st.fresh.lots&&
+  return !!(t&&!(window.erpAppendOnly&&erpAppendOnly())&&st.canWrite!==false&&st.db?.editLedgerRecordDetails&&st.fresh.led&&st.fresh.lots&&
     !t.vd&&!t.lk&&!correctionPeriodLocked(t.d)&&['입고','출고'].includes(t.k)&&
     !isParcelOut(t)&&!/택배/.test([t.to,t.nt].filter(Boolean).join(' '))&&t.q!==0&&
     ['F','R','A'].includes(t.w)&&st.lots.get(t.l)&&!st.lots.get(t.l)._missing);
@@ -3747,6 +3748,7 @@ function focusPriorRow(list,prev){
 function route(){
   const prevRoute=st.ui.route;
   let hs=location.hash.replace(/^#/,'');let pp=hs.split('/');
+  if(window.erpAppendOnly&&erpAppendOnly()&&['adj','opening','count'].includes(pp[0])){hs='stock';pp=['stock'];try{history.replaceState(history.state,'','#stock')}catch(e){}}
   if(pp[0]==='tasks'){pp[0]='cal';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 옛 #tasks 링크·알림은 캘린더로 (일정은 그대로 열립니다) */
   if(pp[0]==='home'){pp[0]='stock';hs=pp.join('/');try{history.replaceState(null,'','#'+hs)}catch(e){}}  /* 홈이 없어졌으므로 옛 #home 링크는 재고현황으로 */
   const h=hs.split('/')[0];let r=ROUTES.includes(h)?h:'stock';const al=ALIAS[h];
@@ -4691,6 +4693,7 @@ connect();
 <script src="js/erp-count.js?v=add_io1229"></script>
 <script src="js/erp-cats.js?v=add_io1229"></script>
 <script src="js/erp-nav7.js?v=thawonly1230"></script>
+<script src="js/erp-append-ui.js?v=append_writer1231"></script>
 <script src="js/erp-v7.js?v=thawlogical1230"></script>
 <script src="js/erp-parcel.js?v=add_io1229"></script>
 <script src="js/erp-analysis.js?v=analysis1229readback"></script>

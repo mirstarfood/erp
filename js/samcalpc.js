@@ -118,7 +118,7 @@
     for (var i = 0; i < 42; i++) {
       var d = u.add(first, i), ds = u.ymd(d);
       var cls = "sp-minid" + (d.getMonth() !== mo ? " out" : "") + (ds === u.today() ? " today" : "") + (ds === S.sel ? " sel" : "") +
-        (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "");
+        (d.getDay() === 0 || K.HOL[ds] ? " sun" : d.getDay() === 6 ? " sat" : "");
       h += '<button type="button" class="' + cls + '" data-pcp="miniday" data-v="' + ds + '">' + d.getDate() + "</button>";
     }
     return h + "</div></div>";
@@ -240,7 +240,7 @@
       h += '<button type="button" class="sp-ycard" data-pcp="ymonth" data-v="' + mo + '"><b>' + (mo + 1) + '월</b><div class="sp-ydays">';
       for (var i = 0; i < 42; i++) {
         var d = u.add(first, i), ds = u.ymd(d);
-        h += '<span class="' + (d.getMonth() !== mo ? "out" : "") + (ds === T ? " today" : "") + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "") + '">' + d.getDate() + "</span>";
+        h += '<span class="' + (d.getMonth() !== mo ? "out" : "") + (ds === T ? " today" : "") + (d.getDay() === 0 || K.HOL[ds] ? " sun" : d.getDay() === 6 ? " sat" : "") + '">' + d.getDate() + "</span>";
       }
       h += "</div></button>";
     }

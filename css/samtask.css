@@ -21,10 +21,10 @@
   --stp-amber:#F0B060; --stp-amber-soft:rgba(240,176,96,.16);
   --stp-shadow:0 20px 48px rgba(0,0,0,.55);
 }
-.stp.dark .c-blue,#stpHost.dark .c-blue{--c:#FF5964;--cs:#46222A;--ct:#FFB0B7}
-.stp.dark .c-green,#stpHost.dark .c-green{--c:#51F5A8;--cs:#133B2A;--ct:#A2F7C6}
-.stp.dark .c-orange,#stpHost.dark .c-orange{--c:#FFE35A;--cs:#423715;--ct:#FFED9A}
-.stp.dark .c-violet,#stpHost.dark .c-violet{--c:#50BFFF;--cs:#15354B;--ct:#A5DEFF}
+.stp.dark .c-blue,#stpHost.dark .c-blue{--c:#EF4444;--cs:#46222A;--ct:#FFB0B7}
+.stp.dark .c-green,#stpHost.dark .c-green{--c:#4ADE80;--cs:#133B2A;--ct:#A2F7C6}
+.stp.dark .c-orange,#stpHost.dark .c-orange{--c:#FDE047;--cs:#423715;--ct:#FFED9A}
+.stp.dark .c-violet,#stpHost.dark .c-violet{--c:#C084FC;--cs:#3B2055;--ct:#E9D5FF}
 .stp.dark .c-red,#stpHost.dark .c-red{--c:#E86A6A;--cs:#3E2222;--ct:#F5BDBD}
 .stp.dark .c-gray,#stpHost.dark .c-gray{--c:#8A92A0;--cs:#2A2D34;--ct:#C6CBD4}
 

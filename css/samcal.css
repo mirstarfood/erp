@@ -29,8 +29,8 @@ body.sam-lock{overflow:hidden}
 .sam-cal{flex:0 0 262px;min-height:0;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y}
 .sam-wd{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 0 5px;flex:none}
 .sam-wd span{text-align:center;font-size:11.5px;font-weight:600;color:#68707B}
-.sam-wd .sun{color:#E53935}
-.sam-wd .sat{color:#1E88E5}
+.sam-wd .sun{color:#EF4444}
+.sam-wd .sat{color:#2563EB}
 .sam-vp{flex:1;min-height:0;overflow:hidden}
 .sam-slide{display:flex;width:300%;height:100%;transform:translateX(-33.333333%);will-change:transform}
 .sam-pane{width:33.333333%;height:100%;display:flex;flex-direction:column;gap:2px;flex:none}
@@ -43,8 +43,8 @@ body.sam-lock{overflow:hidden}
 .sam-d.today.sel{border-color:#111317}
 .sam-dh{display:flex;align-items:center;justify-content:center;gap:3px;flex:none}
 .sam-dh b{min-width:22px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:13px;font-weight:600;line-height:1}
-.sam-d.sun .sam-dh b{color:#E53935}
-.sam-d.sat .sam-dh b{color:#1E88E5}
+.sam-d.sun .sam-dh b{color:#EF4444}
+.sam-d.sat .sam-dh b{color:#2563EB}
 .sam-d.today .sam-dh b{background:#111317;color:#FFFFFF;font-weight:800}
 .sam-mk{width:4px;height:4px;border-radius:50%;background:#E07B12;flex:none}
 .sam-lu{display:block;font-size:9px;line-height:1.15;color:#A3A8B2;text-align:center;margin-top:1px;flex:none;white-space:nowrap;overflow:hidden}
@@ -61,7 +61,7 @@ body.sam-lock{overflow:hidden}
 .sam-dh2 b{font-size:23px;font-weight:800;letter-spacing:-.5px}
 .sam-dh2 span{font-size:13.5px;font-weight:700}
 .sam-dh2 em{font-size:11.5px;color:#A3A8B2;font-style:normal}
-.sam-dh2 em.sam-hol{color:#E53935;font-weight:700}
+.sam-dh2 em.sam-hol{color:#EF4444;font-weight:700}
 .sam-dlist{display:flex;flex-direction:column}
 .sam-dr{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border:0;background:none;text-align:left;font:inherit;font-size:inherit;color:inherit;border-radius:10px;width:100%}
 .sam-dr:active{background:#F4F5F7}
@@ -192,16 +192,16 @@ body.sam-lock{overflow:hidden}
 .sam .cv-calendar-legend>span>i{color:var(--c);border-top:4px solid currentColor;background:none}
 /* Stable keys: green=입고, orange=출고, blue=휴무&연차, violet=업무공지. */
 :root[data-theme="dark"] :is(.sam,.samf){color-scheme:dark only}
-:root[data-theme="dark"] :is(.sam,.samf) .c-green{--c:#51F5A8;--cs:#133B2A;--ct:#A2F7C6}
-:root[data-theme="dark"] :is(.sam,.samf) .c-orange{--c:#FFE35A;--cs:#423715;--ct:#FFED9A}
-:root[data-theme="dark"] :is(.sam,.samf) .c-blue{--c:#FF5964;--cs:#46222A;--ct:#FFB0B7}
-:root[data-theme="dark"] :is(.sam,.samf) .c-violet{--c:#50BFFF;--cs:#15354B;--ct:#A5DEFF}
+:root[data-theme="dark"] :is(.sam,.samf) .c-green{--c:#4ADE80;--cs:#133B2A;--ct:#A2F7C6}
+:root[data-theme="dark"] :is(.sam,.samf) .c-orange{--c:#FDE047;--cs:#423715;--ct:#FFED9A}
+:root[data-theme="dark"] :is(.sam,.samf) .c-blue{--c:#EF4444;--cs:#46222A;--ct:#FFB0B7}
+:root[data-theme="dark"] :is(.sam,.samf) .c-violet{--c:#C084FC;--cs:#3B2055;--ct:#E9D5FF}
 @media(prefers-color-scheme:dark){
   :is(.sam,.samf){color-scheme:dark only;background:#0D141A;color:#E4EBF0}
-  :is(.sam,.samf) .c-green{--c:#51F5A8;--cs:#133B2A;--ct:#A2F7C6}
-  :is(.sam,.samf) .c-orange{--c:#FFE35A;--cs:#423715;--ct:#FFED9A}
-  :is(.sam,.samf) .c-blue{--c:#FF5964;--cs:#46222A;--ct:#FFB0B7}
-  :is(.sam,.samf) .c-violet{--c:#50BFFF;--cs:#15354B;--ct:#A5DEFF}
+  :is(.sam,.samf) .c-green{--c:#4ADE80;--cs:#133B2A;--ct:#A2F7C6}
+  :is(.sam,.samf) .c-orange{--c:#FDE047;--cs:#423715;--ct:#FFED9A}
+  :is(.sam,.samf) .c-blue{--c:#EF4444;--cs:#46222A;--ct:#FFB0B7}
+  :is(.sam,.samf) .c-violet{--c:#C084FC;--cs:#3B2055;--ct:#E9D5FF}
   .sam .sam-d{background:#161E26}
   .sam .sam-d.sel{background:#0D141A;border-color:#8E96A2}
   .sam .sam-d.today .sam-dh b{background:#E4EBF0;color:#0D141A}
@@ -209,8 +209,10 @@ body.sam-lock{overflow:hidden}
   .sam .sam-dhead{background:#0D141A}
   .sam .sam-dr:active,.sam .sam-ic:active,.sam .sam-mo:active{background:#1A232C}
   .sam .sam-lu,.sam .sam-dh2 em,.sam .sam-wd span,.sam .sam-di small,.sam .sam-dempty{color:#9CA9B5}
-  .sam .sam-dh2 em.sam-hol,.sam .sam-wd .sun{color:#FF7777}
-  .sam .sam-wd .sat{color:#5BBEFF}
+  .sam .sam-dh2 em.sam-hol,.sam .sam-wd .sun{color:#F87171}
+  .sam .sam-wd .sat{color:#60A5FA}
+  .sam .sam-d.sun:not(.today) .sam-dh b{color:#F87171}
+  .sam .sam-d.sat:not(.today) .sam-dh b{color:#60A5FA}
   .sam .sam-erp{background:#161E26;color:#E4EBF0}
   .sam .sam-pill-action,.sam .sam-sheet{background:#151F28;border-color:#2C3A47;color:#E4EBF0}
   .sam .sam-pb,.sam .sam-mrow select{background:#1A232C;color:#E4EBF0}
@@ -255,3 +257,6 @@ body.sam-lock{overflow:hidden}
 :root[data-theme="dark"] .samf-chip{background:#1A232C;border-color:#2C3A47;color:#E4EBF0}
 :root[data-theme="dark"] .samf-seg button{background:#151F28;color:#C8D0DA}
 :root[data-theme="dark"] .samf-float{background:linear-gradient(180deg,rgba(13,20,26,0),#0D141A 42%)}
+
+:root[data-theme="dark"] .sam :is(.sam-wd .sun,.sam-dh2 em.sam-hol,.sam-d.sun:not(.today) .sam-dh b){color:#F87171}
+:root[data-theme="dark"] .sam :is(.sam-wd .sat,.sam-d.sat:not(.today) .sam-dh b){color:#60A5FA}

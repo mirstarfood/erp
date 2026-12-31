@@ -1,0 +1,15 @@
+/* Existing managers/admins unaffected; only append-writer controls are hidden. */
+.erp-append-writer :is(
+ a[href="#adj"],a[href="#opening"],a[href="#count"],[data-r="adj"],[data-r="opening"],[data-r="count"],
+ [data-act="editTransaction"],[data-act="void"],[data-act="price"],[data-act="lotEdit"],[data-act="pcLotEdit"],
+ [data-act="mode"][data-v="adj"],[data-go="adj"],[data-act="disposeLot"],[data-act="lotGo"][data-v="adj"],[data-act="pcLotGo"][data-v="adj"],
+ [data-act="newItem"],[data-act="newPart"],[data-act="itemFromEntry"],[data-act="delMaster"],[data-act="tglOff"],
+ [data-act="impPick"],[data-act="impRun"],[data-act="derive"],[data-act="closeMonth"],[data-act="reopen"],
+ [data-v7act="txedit"],[data-v7act="txvoid"],[data-qact="undo"],[data-qact="mode"][data-v="open"],
+ [data-qact="tpl"][data-v="open"],[data-store="open"],[data-store-w],
+ [data-cv="edit"],[data-cv="del"],[data-sam="del"],[data-sheet-schedule-import],#parcelRecipientImport,
+ [data-pp="ruleSave"],[data-pp="ruleEdit"],[data-pp="ruleDel"],[data-pp="bulkPrev"],[data-pp="bulkQueue"],
+ [data-pp="register"],[data-pp="remember"],#ppDrop,
+ #itemForm [type="submit"],#partForm [type="submit"],#lotForm [type="submit"]
+){display:none!important}
+.erp-append-writer details:has(#certForm),.erp-append-writer details:has(#warehouseLinkForm){display:none!important}

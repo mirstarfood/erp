@@ -282,6 +282,7 @@
   function ferr(m) { var b = $("#cvErr"); if (b) b.textContent = m; return false; }
   async function save() {
     var f = $("#cvForm"), M = S.sheet; if (!f || !M || S.busy) return;
+    if (window.erpAppendOnly && erpAppendOnly() && M.id) return ferr("기존 일정은 수정할 수 없습니다.");
     var chk = function (n) { var el = f.elements[n]; if (!el) return true; var r = parseDateTxt(el.value); return !r.err && !r.empty; };
     if (!chk("sd") || (M.kind !== "task" && !chk("ed"))) return ferr("날짜를 확인하세요. 예: 12/15, 1215");
     syncForm();
@@ -297,6 +298,16 @@
       shared: M.kind === "event" ? !!M.shared : false, remind_min: M.remind === "" ? null : +M.remind };
     S.busy = true; var btn = $("#cvSave"); if (btn) btn.disabled = true;
     try {
+      if (window.erpAppendOnly && erpAppendOnly()) {
+        var writerId = M.draftId || (M.draftId = crypto.randomUUID());
+        var create = await sb().rpc("erp_append_event", {
+          p_id: writerId, p_row: row, p_recipients: M.kind === "task" ? Array.from(new Set(M.to)) : []
+        });
+        if (create.error) throw create.error;
+        say(M.kind === "task" ? names(M.to) + "님에게 업무를 보냈습니다" : "일정을 등록했습니다");
+        if (!onCal()) S.sel=M.sd;
+        closeSheet(); reload(true); S.busy=false; return;
+      }
       // Keep the same ID for this draft, including a retry after a lost response.
       var id = M.id || M.draftId, existing = M.e;
       if (M.retrySave && id) {
@@ -343,6 +354,7 @@
   }
   function focusEv() { return (S.sheet && S.sheet.e) || S.focus || null; }
   async function del() {
+    if (window.erpAppendOnly && erpAppendOnly()) return say("기존 일정은 삭제할 수 없습니다.");
     var e = focusEv(); if (!e) return;
     var isT = e.kind === "task";
     if (!await confirmBox(isT ? "이 업무를 취소할까요?" : "이 일정을 삭제할까요?", esc(e.title) + (isT ? "<br>받은 사람에게 취소 알림이 갑니다." : ""), isT ? "업무 취소" : "삭제")) return;
@@ -364,7 +376,10 @@
   async function quickAdd(title) {
     title = (title || "").trim(); if (!title) return;
     var s = pd(S.sel), e = new Date(+add(s, 1) - 1);
-    var r = await sb().from("events").insert({ kind: "event", title: title, memo: "", all_day: true, start_at: s.toISOString(), end_at: e.toISOString(), color: "blue", shared: false, remind_min: null });
+    var row={ kind: "event", title: title, memo: "", all_day: true, start_at: s.toISOString(), end_at: e.toISOString(), color: "blue", shared: false, remind_min: null };
+    var r = window.erpAppendOnly && erpAppendOnly()
+      ? await sb().rpc("erp_append_event", {p_id:crypto.randomUUID(),p_row:row,p_recipients:[]})
+      : await sb().from("events").insert(row);
     if (r.error) { say("등록하지 못했습니다"); return; }
     say(longD(S.sel, true) + "에 등록했습니다"); reload(true);
   }

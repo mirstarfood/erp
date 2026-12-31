@@ -42,6 +42,14 @@
   });
 
   var session = null, profile = null, started = false;
+  function appendOnly() { return !!profile && profile.role === "writer"; }
+  window.erpAppendOnly = appendOnly;
+  function roleLabel(role) { return role === "admin" ? "관리자" : role === "writer" ? "조회·신규 작성" : "직원"; }
+  function assertAmend() {
+    if (!appendOnly()) return;
+    var e = new Error("조회·신규 작성 계정은 기존 자료를 수정하거나 취소할 수 없습니다.");
+    e.code = "42501"; throw e;
+  }
   var markReady;
   var ready = new Promise(function (r) { markReady = r; });
 
@@ -104,12 +112,14 @@
       } catch (e) { return { locked: false }; }
     },
     editLedgerRecord: async function (doc,id,expected,quantity,note,reason) {
+          assertAmend();
       await assertUnlocked();
       var res=await sb.rpc("erp_edit_ledger_record",{p_doc:doc,p_id:id,p_expected:expected,p_quantity:quantity,p_note:note,p_reason:reason});
       if(res.error)throw mapErr(res.error);
       refresh("lots");refresh("ledger");return res.data;
     },
     editLedgerRecordDetails: async function (doc,id,expected,lotExpected,changes,reason) {
+          assertAmend();
       await assertUnlocked();
       var res=await sb.rpc("erp_edit_ledger_record_details",{p_doc:doc,p_id:id,p_expected:expected,p_lot_expected:lotExpected,p_changes:changes,p_reason:reason});
       if(res.error){
@@ -138,7 +148,7 @@
     },
     commitInventory: async function (id, patches) {
       await assertUnlocked();
-      var res = await sb.rpc("erp_commit_inventory", { p_request: id, p_patches: patches });
+      var res = await sb.rpc(appendOnly() ? "erp_append_inventory" : "erp_commit_inventory", { p_request: id, p_patches: patches });
       if (res.error) throw mapErr(res.error);
       refresh("lots"); refresh("ledger");
       return res.data;
@@ -161,6 +171,7 @@
           return { exists: !!res.data, data: function () { return res.data ? res.data.data : undefined; } };
         },
         set: async function (obj) {
+          assertAmend();
           await assertUnlocked();
           var res;
           if (c === "closings") {
@@ -174,12 +185,14 @@
           refresh(c);
         },
         update: async function (patch) {
+          assertAmend();
           await assertUnlocked();
           var res = await sb.rpc("doc_merge", { p_coll: c, p_id: id, p_patch: patch });
           if (res.error) throw mapErr(res.error);
           refresh(c);
         },
         delete: async function () {
+          assertAmend();
           var res = await sb.from("docs").delete().eq("coll", c).eq("id", id).select("id");
           if (res.error) throw mapErr(res.error);
           if (!res.data || !res.data.length) { var e = new Error("not allowed"); e.code = "invalid_argument"; throw e; }
@@ -294,11 +307,11 @@
         '<button type="submit" class="au-btn">로그인</button>' +
         '<div class="au-or"><span></span>처음 사용하시나요?<span></span></div>' +
         '<button type="button" class="au-btn2" data-au="to-signup">계정 만들기</button>' +
-        '<p class="au-muted au-center au-small">처음이면 계정을 만들고 바로 사용할 수 있어요.</p>' +
+        '<p class="au-muted au-center au-small">계정을 만든 뒤 관리자가 승인하면 사용할 수 있어요.</p>' +
         '</form>';
     } else if (v === "signup") {
       h = '<form class="au-form" data-form="signup" novalidate>' +
-        '<div class="au-head"><h1 id="auT">계정 만들기</h1><p>만들면 바로 사용할 수 있어요.</p></div>' +
+        '<div class="au-head"><h1 id="auT">계정 만들기</h1><p>계정을 만든 뒤 관리자의 승인을 받아 주세요.</p></div>' +
         '<div class="au-f"><label for="au-name">이름</label><input id="au-name" name="name" type="text" autocomplete="name" placeholder="예: 김도윤" required></div>' +
         '<div class="au-f"><label for="au-email">이메일</label><input id="au-email" name="email" type="email" autocomplete="username" placeholder="이메일 주소" value="' + esc(lastEmail) + '" required></div>' +
         pwField("au-pw", "비밀번호 <span class=\"au-muted\">(8자 이상)</span>", "new-password") +
@@ -420,6 +433,7 @@
     var el = $("#auth");
     if (el) el.remove();
     document.body.classList.remove("au-on");
+    document.body.classList.toggle("erp-append-writer", appendOnly());
     fillAccount();
     markReady();
     startLive();
@@ -436,7 +450,7 @@
 
   /* ---------- account sheet and user management ---------- */
   function fillAccount() {
-    var role = profile.role === "admin" ? "관리자" : "직원";
+    var role = roleLabel(profile.role);
     document.querySelectorAll(".acct-name").forEach(function (n) { n.textContent = profile.name || "내 계정"; });
     document.querySelectorAll(".acct-role").forEach(function (n) { n.textContent = role; });
     document.querySelectorAll(".acct-av").forEach(function (n) { n.textContent = (profile.name || "?").trim().slice(0, 1); });
@@ -493,10 +507,12 @@
         sorted.map(function (u) {
           var me = u.id === profile.id, acts = "";
           if (!me) {
-            if (u.status !== "approved") acts += '<button type="button" class="ac-b pri" data-ac="approve" data-id="' + u.id + '">승인</button>';
+            if (u.status !== "approved") acts += '<button type="button" class="ac-b pri" data-ac="approve" data-id="' + u.id + '">승인 (' + esc(roleLabel(u.role)) + ')</button>';
             if (u.status === "pending") acts += '<button type="button" class="ac-b" data-ac="reject" data-id="' + u.id + '">거절</button>';
             if (u.status === "approved") {
-              acts += '<button type="button" class="ac-b" data-ac="role" data-id="' + u.id + '">' + (u.role === "admin" ? "직원으로" : "관리자로") + '</button>';
+              ["writer","staff","admin"].filter(function(r){return u.role!==r;}).forEach(function(r){
+                acts += '<button type="button" class="ac-b" data-ac="role" data-id="' + u.id + '" data-role="' + r + '">' + esc(roleLabel(r)) + '로</button>';
+              });
               acts += '<button type="button" class="ac-b" data-ac="reset" data-id="' + u.id + '">비밀번호 초기화</button>';
               acts += '<button type="button" class="ac-b" data-ac="block" data-id="' + u.id + '">사용 중지</button>';
             }
@@ -504,12 +520,12 @@
           var tp = tempPw[u.id] ? '<div class="ac-temp">임시 비밀번호 <code>' + esc(tempPw[u.id]) + '</code> 이 비밀번호를 직원에게 알려 주고, 로그인한 뒤 바꾸라고 해 주세요.</div>' : "";
           var confirm = resetFor === u.id ? '<div class="ac-temp">' + esc(u.name) + '님의 비밀번호를 새 임시 비밀번호로 바꿀까요? <button type="button" class="ac-b pri" data-ac="reset-go" data-id="' + u.id + '">바꾸기</button><button type="button" class="ac-b" data-ac="reset-no">취소</button></div>' : "";
           return '<div class="ac-u"><div class="ac-ui"><b>' + esc(u.name || "(이름 없음)") + (me ? ' <span class="ac-me">나</span>' : '') + '</b><span>' + esc(u.email || "") + '</span></div>' +
-            '<div class="ac-us"><span class="ac-st ' + u.status + '">' + STATUS[u.status] + '</span>' + (u.status === "approved" ? '<span class="ac-role">' + (u.role === "admin" ? "관리자" : "직원") + '</span>' : '') + '</div>' +
+            '<div class="ac-us"><span class="ac-st ' + u.status + '">' + STATUS[u.status] + '</span>' + (u.status === "approved" ? '<span class="ac-role">' + roleLabel(u.role) + '</span>' : '') + '</div>' +
             (acts ? '<div class="ac-ua">' + acts + '</div>' : '') + confirm + tp + '</div>';
         }).join("") + '</div></section>';
     }
     el.innerHTML = '<div class="ac-bd" data-ac="close"></div><div class="ac-panel" role="dialog" aria-modal="true" aria-labelledby="acT">' +
-      '<div class="ac-h"><span class="ac-av" aria-hidden="true">' + esc((profile.name || "?").slice(0, 1)) + '</span><div class="ac-hi"><h2 id="acT">' + esc(profile.name || "내 계정") + '</h2><span>' + esc(profile.email || "") + ' · ' + (isAdmin ? "관리자" : "직원") + '</span></div>' +
+      '<div class="ac-h"><span class="ac-av" aria-hidden="true">' + esc((profile.name || "?").slice(0, 1)) + '</span><div class="ac-hi"><h2 id="acT">' + esc(profile.name || "내 계정") + '</h2><span>' + esc(profile.email || "") + ' · ' + roleLabel(profile.role) + '</span></div>' +
       '<button type="button" class="ac-x" data-ac="close" aria-label="닫기">✕</button></div>' +
       (msg ? '<div class="ac-msg" role="status">' + esc(msg) + '</div>' : '') +
       (typeof erpDiscardSetting === "function" ? erpDiscardSetting(profile.id) : "") +
@@ -536,8 +552,8 @@
     b.disabled = true;
     if (a === "approve" && u) { if (await adminSet(id, "approved", u.role)) renderAccount(u.name + "님을 승인했어요."); }
     else if (a === "reject" && u) { if (await adminSet(id, "rejected", u.role)) renderAccount(u.name + "님을 거절했어요."); }
-    else if (a === "block" && u) { if (await adminSet(id, "rejected", "staff")) renderAccount(u.name + "님의 사용을 중지했어요. 다시 승인하면 쓸 수 있어요."); }
-    else if (a === "role" && u) { var nr = u.role === "admin" ? "staff" : "admin"; if (await adminSet(id, "approved", nr)) renderAccount(u.name + "님을 " + (nr === "admin" ? "관리자로" : "직원으로") + " 바꿨어요."); }
+    else if (a === "block" && u) { if (await adminSet(id, "rejected", u.role)) renderAccount(u.name + "님의 사용을 중지했어요. 다시 승인하면 쓸 수 있어요."); }
+    else if (a === "role" && u) { var nr = b.dataset.role; if (["writer","staff","admin"].includes(nr) && await adminSet(id, "approved", nr)) renderAccount(u.name + "님을 " + roleLabel(nr) + " 권한으로 바꿨어요."); }
     else if (a === "reset") { resetFor = id; renderAccount(); }
     else if (a === "reset-no") { resetFor = null; renderAccount(); }
     else if (a === "reset-go" && u) {

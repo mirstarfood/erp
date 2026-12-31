@@ -1,8 +1,8 @@
 /* MirstarFood ERP 캘린더 (일정관리, 업무공유). 화면과 같은 색·선·글꼴을 씁니다. */
-.c-blue{--c:#DB3545;--cs:#FCE9EB;--ct:#A12432}
-.c-green{--c:#209647;--cs:#E2F5E8;--ct:#16582C}
-.c-orange{--c:#B58B00;--cs:#FFF5CF;--ct:#705300}
-.c-violet{--c:#2469D9;--cs:#E8F0FE;--ct:#194A9D}
+.c-blue{--c:#DC2626;--cs:#FCE9EB;--ct:#A12432}
+.c-green{--c:#15803D;--cs:#E2F5E8;--ct:#16582C}
+.c-orange{--c:#E5C100;--cs:#FFF5CF;--ct:#705300}
+.c-violet{--c:#7E22CE;--cs:#F3E8FF;--ct:#6B21A8}
 .c-red{--c:#D93A3A;--cs:#FCEAEA;--ct:#A82424}
 .c-gray{--c:#6B7280;--cs:#EEF0F3;--ct:#4B5361}
 
@@ -34,7 +34,7 @@
 .cv-month{border:1px solid #E5E8ED;border-radius:8px;background:#FFFFFF;overflow:hidden}
 .cv-wh{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#F7F8FA;border-bottom:1px solid #E5E8ED}
 .cv-wh span{padding:8px 0;text-align:center;font-size:12.5px;font-weight:600;color:#69717E}
-.cv-wh .is-sun{color:#D93A3A}.cv-wh .is-sat{color:#2F6AE8}
+.cv-wh .is-sun{color:#EF4444}.cv-wh .is-sat{color:#2563EB}
 .cv-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:30px repeat(var(--lanes),23px) 22px;row-gap:2px;border-bottom:1px solid #EEF0F3;position:relative}
 .cv-wk:last-child{border-bottom:0}
 .cv-d{grid-row:1/-1;display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;border-right:1px solid #EEF0F3;background:#FFFFFF;font:inherit;color:#191C22;text-align:left;cursor:pointer;min-width:0}
@@ -44,7 +44,7 @@
 .cv-d.is-sel{background:#F3F7FF;box-shadow:inset 0 0 0 2px #2F6AE8}
 .cv-dh{display:flex;align-items:center;gap:4px;height:30px;padding:0 6px;min-width:0}
 .cv-dh b{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:12px;font-size:13px;font-weight:600}
-.cv-d.is-sun .cv-dh b{color:#D93A3A}.cv-d.is-sat .cv-dh b{color:#2F6AE8}
+.cv-d.is-sun .cv-dh b{color:#EF4444}.cv-d.is-sat .cv-dh b{color:#2563EB}
 .cv-d.is-out.is-sun .cv-dh b{color:#EBA7A7}.cv-d.is-out.is-sat .cv-dh b{color:#A9C0F3}
 .cv-d.is-today .cv-dh b{background:#2F6AE8;color:#FFFFFF}
 .cv-dh em{font-style:normal;font-size:11.5px;color:#D93A3A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -127,8 +127,8 @@
 .cv-wch b{font-size:18px;font-weight:700}
 .cv-wch span{font-size:12.5px;color:#69717E}
 .cv-wch em{flex-basis:100%;font-style:normal;font-size:11.5px;color:#D93A3A}
-.cv-wc.is-sun .cv-wch b,.cv-wc.is-sun .cv-wch span{color:#D93A3A}
-.cv-wc.is-sat .cv-wch b,.cv-wc.is-sat .cv-wch span{color:#2F6AE8}
+.cv-wc.is-sun .cv-wch b,.cv-wc.is-sun .cv-wch span{color:#EF4444}
+.cv-wc.is-sat .cv-wch b,.cv-wc.is-sat .cv-wch span{color:#2563EB}
 .cv-wc.is-today .cv-wch{background:#E8EFFD}
 .cv-wc.is-today .cv-wch b{color:#1F54C8}
 .cv-wl{flex:1;display:flex;flex-direction:column;padding:4px 8px;min-width:0}
@@ -508,7 +508,7 @@ main:has(> .cv-ref){max-width:none;background:#F1F3F8}
 .cv-ref-cell.is-today:not(.is-sel) .cv-ref-date b{text-decoration:underline;text-decoration-color:#0061EF;text-underline-offset:3px;color:#0061EF}
 .cv-ref-cell.has-events .cv-ref-date{min-height:25px;padding-bottom:0}
 .cv-ref-cell small{font-size:10px;line-height:1.15;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cv-ref-holiday{color:#D04444}
+.cv-ref-holiday{color:#EF4444}
 .cv-ref-mark{color:#6B7280}
 .cv-ref-cell.is-sel .cv-ref-holiday,.cv-ref-cell.is-sel .cv-ref-mark{color:#fff}
 .cv-ref-event{margin:1px 4px 3px;display:flex;align-items:center;gap:4px;min-height:19px;padding:1px 4px;border:0;border-radius:3px;background:var(--cs,#E8EFFD);color:var(--ct,#1F54C8);font-size:11px;font-weight:600;line-height:1.2;cursor:pointer;min-width:0}

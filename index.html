@@ -554,10 +554,10 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 @media (min-width:760px){#toast{bottom:28px}}
 </style>
 <link rel="stylesheet" href="css/erp.css?v=parcel_history1229">
-<link rel="stylesheet" href="css/cal.css?v=calendar_palette_1230">
-<link rel="stylesheet" href="css/samcal.css?v=calendar_palette_1230">
-<link rel="stylesheet" href="css/samcalpc.css?v=calendar_palette_1230">
-<link rel="stylesheet" href="css/samtask.css?v=calendar_palette_1230">
+<link rel="stylesheet" href="css/cal.css?v=calendar_palette_1231">
+<link rel="stylesheet" href="css/samcal.css?v=calendar_palette_1231">
+<link rel="stylesheet" href="css/samcalpc.css?v=calendar_palette_1231">
+<link rel="stylesheet" href="css/samtask.css?v=calendar_palette_1231">
 <link rel="stylesheet" href="css/erp-nav.css?v=add_io1229">
 <link rel="stylesheet" href="css/erp-cats.css?v=add_io1229">
 <link rel="stylesheet" href="css/erp-v7.css?v=calendar_header_wrap_1230">
@@ -650,7 +650,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 <script src="js/cal.js?v=calendar_categories_1230c"></script>
 <script src="js/calui.js?v=calendar_categories_1230c"></script>
 <script src="js/samcal.js?v=monthclamp1231"></script>
-<script src="js/samcalpc.js?v=monthclamp1231"></script>
+<script src="js/samcalpc.js?v=palette1231"></script>
 <script src="js/samtask.js?v=calendar_categories_1230c"></script>
 </head>
 <body class="no-dl">
@@ -1269,7 +1269,9 @@ const LF=[
   {k:'k',label:'종류',get:t=>kindOf(t),order:['입고','출고','택배출고','해동','이전 이동','이동 확인 필요','조정','폐기','기초']},
   {k:'w',label:'보관방법',get:movementFilterRooms,order:['냉동고','냉장고','냉동','냉장','실온','확인요망']},
   {k:'n',label:'품목명',get:(t,L)=>L.n||'(미기재)'},
+  {k:'o',label:'원산지',get:(t,L)=>erpOriginValues(L),order:['국내산','수입산']},
   {k:'v',label:'업체',get:(t,L)=>L.v||'(미기재)'},
+  {k:'b',label:'브랜드',get:(t,L)=>String(L.b||'').trim()||'(미기재)'},
   {k:'to',label:'출고처',get:t=>t.k==='출고'?(outboundDest(t.to)||'(미기재)'):null},
   {k:'pr',label:'생산품목·용도',get:t=>t.pr||'(미기재)'},
   {k:'by',label:'작성자',get:t=>t.by==='import'?'엑셀 이관':(t.by?who(t.by):'(미기재)')}
@@ -1294,7 +1296,7 @@ function fieldValues(scope,key){
   const m=new Map();
   for(const it of items){const L=scope==='stock'?it:(st.lots.get(it.l)||{});const v=d.get(it,L);if(v==null)continue;for(const x of (Array.isArray(v)?v:[v]))m.set(x,(m.get(x)||0)+1)}
   if(scope==='stock'&&key==='w')for(const x of (st.ui.cat==='M'?[]:['냉동','냉장','실온']).concat(['all','M'].includes(st.ui.cat)?['냉동고','냉장고']:[]))if(!m.has(x))m.set(x,0);
-  if(scope==='stock'&&key==='o')for(const x of ['국내산','수입산'])if(!m.has(x))m.set(x,0);
+  if(key==='o')for(const x of ['국내산','수입산'])if(!m.has(x))m.set(x,0);
   for(const x of ((st.fp&&st.fp.draft[key])||[]))if(!m.has(x))m.set(x,0);
   const arr=[...m.entries()];
   if(d.order)arr.sort((a,b)=>{const ia=d.order.indexOf(a[0]),ib=d.order.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)||(a[0]<b[0]?-1:1)});
